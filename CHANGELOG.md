@@ -2,6 +2,10 @@
 
 What changed in each version, in plain language. Newest first.
 
+## 2026-11-28.9
+
+- Fixed quick double octave shifts during second-day reviews: if an older step uses a narrower octave range than your current octave, the review waits until you have earned the next octave shift instead of shifting again after 1–3 questions, and resets the clean-answer counter when it shifts.
+
 ## 2026-11-28.8
 
 Fixes from a full audit of the app.

@@ -56,7 +56,7 @@ Companion to Steve's Ear Trainer (`autodax/ear`), but a clean-slate standalone a
 Steve asked for every audit finding to be fixed. Where a fix needed a judgment call, this is what was chosen:
 
 - **Scoring:** one scored result per question. Scores saved before this version were left as they were.
-- **Confirmation questions:** run in blocks of one cadence length using the step's own keys (in turn) and octaves; still about 65% of questions while one is due. Ordinary review questions keep the steady key, as decided earlier.
+- **Confirmation questions:** run in blocks of one cadence length using the step's own keys (in turn) and octaves; still about 65% of questions while one is due. If the current octave is outside that older step's octave range, wait until the current octave has earned its shift (`cleanInOctave` + streak) before starting the confirmation block, and reset `cleanInOctave` on the shift so quick double shifts never happen. Ordinary review questions keep the steady key, as decided earlier.
 - **Warm-up length:** 3 questions after more than 10 minutes away, 4 after a day, 5 after three days.
 - **Cadence during answer playback:** the cadence plays before the next question.
 - **Cadence styles in the five church modes:** list reduced to Mode cadence, I chord, Seventh chord on I, Several tonics, Single tonic.

@@ -1160,7 +1160,7 @@
   </div>
 
   <script>
-    const APP_VERSION = '2026-11-28.8';
+    const APP_VERSION = '2026-11-28.9';
 
     // =========================================================================
     // 1. Real Salamander Grand Piano Audio Engine + iOS Silent-Switch Bypass
@@ -2907,6 +2907,16 @@
       }
     }
 
+    function octaveShiftEarned(spec) {
+      if (!spec) return false;
+      const isMultiKey = !Array.isArray(spec.keys) || spec.keys.length > 1;
+      const cadEvery = Number(state.settings.cadenceEvery !== undefined ? state.settings.cadenceEvery : 5);
+      const rotateEvery = cadEvery > 0 ? cadEvery : 5;
+      const atKeyBoundary = !isMultiKey || spec.newKeyEveryRound || cadKeyPc === null || sinceCad >= rotateEvery;
+      const minClean = isMultiKey ? Math.max(5, Math.min(CLEAN_PER_OCTAVE, rotateEvery)) : CLEAN_PER_OCTAVE;
+      return atKeyBoundary && cleanInOctave >= minClean && recentCleanStreak >= 2;
+    }
+
     function maybeRotateOctave() {
       pendingOctaveShift = null;
       if (state.settings.varyOctaves === false) {
@@ -2918,7 +2928,12 @@
       if (isConfirming()) {
         // A confirmation question uses that step's own octaves
         octavePool = allowedOctavesForSpec(currentSpec);
-        if (!octavePool.includes(currentOctave)) currentOctave = octavePool.includes(4) ? 4 : octavePool[0];
+        if (!octavePool.includes(currentOctave)) {
+          const prevOct = currentOctave;
+          currentOctave = octavePool.includes(4) ? 4 : octavePool[0];
+          cleanInOctave = 0;
+          pendingOctaveShift = { fromOct: prevOct, toOct: currentOctave };
+        }
         return;
       }
       const octSpec = selectedMode === 'auto' ? FRONTIER[activeFrontierIndex()] : currentSpec;
@@ -2938,12 +2953,7 @@
         cleanInOctave = 0;
         return;
       }
-      const isMultiKey = !Array.isArray(octSpec.keys) || octSpec.keys.length > 1;
-      const cadEvery = Number(state.settings.cadenceEvery !== undefined ? state.settings.cadenceEvery : 5);
-      const rotateEvery = cadEvery > 0 ? cadEvery : 5;
-      const atKeyBoundary = !isMultiKey || octSpec.newKeyEveryRound || cadKeyPc === null || sinceCad >= rotateEvery;
-      const minClean = isMultiKey ? Math.max(5, Math.min(CLEAN_PER_OCTAVE, rotateEvery)) : CLEAN_PER_OCTAVE;
-      if (atKeyBoundary && cleanInOctave >= minClean && recentCleanStreak >= 2) {
+      if (octaveShiftEarned(octSpec)) {
         const prevOct = currentOctave;
         const nextOct = pickNoRepeat(pool, currentOctave);
         if (nextOct !== undefined && nextOct !== currentOctave) {
@@ -3163,11 +3173,15 @@
       if (!confirmBlock) {
         const due = FRONTIER.find(isConfirmationDue);
         if (due) {
-          // Run in blocks (one cadence's worth) so the key stays steady; still about 65% of questions
-          const every = Number(state.settings.cadenceEvery !== undefined ? state.settings.cadenceEvery : 5);
-          const len = every > 0 ? every : 5;
-          if (Math.random() < 0.65 / (len * 0.35 + 0.65)) {
-            confirmBlock = { id: due.id, left: len, keyPc: nextConfirmKey(due) };
+          const dueOcts = state.settings.varyOctaves === false ? [4] : allowedOctavesForSpec(due);
+          const canEnterDueOctave = dueOcts.includes(currentOctave) || octaveShiftEarned(FRONTIER[frontierIdx]);
+          if (canEnterDueOctave) {
+            // Run in blocks (one cadence's worth) so the key stays steady; still about 65% of questions
+            const every = Number(state.settings.cadenceEvery !== undefined ? state.settings.cadenceEvery : 5);
+            const len = every > 0 ? every : 5;
+            if (Math.random() < 0.65 / (len * 0.35 + 0.65)) {
+              confirmBlock = { id: due.id, left: len, keyPc: nextConfirmKey(due) };
+            }
           }
         }
       }
