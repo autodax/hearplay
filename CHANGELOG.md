@@ -2,6 +2,10 @@
 
 What changed in each version, in plain language. Newest first.
 
+## 2026-11-28.16
+
+- When the microphone is off, HearPlay switches to listening even sooner (right away on single notes and chords, and slightly before the last tone on phrases) so fast answers are never treated as interruptions.
+
 ## 2026-11-28.15
 
 - You can now answer as soon as the last tone of a note, phrase, or chord starts sounding—even while it is still ringing—without triggering a replay.

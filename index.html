@@ -1163,7 +1163,7 @@
   </div>
 
   <script>
-    const APP_VERSION = '2026-11-28.15';
+    const APP_VERSION = '2026-11-28.16';
 
     // =========================================================================
     // 1. Real Salamander Grand Piano Audio Engine + iOS Silent-Switch Bypass
@@ -3570,13 +3570,16 @@
         const base = ctx.currentTime + 0.08;
         const nt = Number(state.settings.noteTempo) || 1;
 
+        const micActive = typeof PianoMic !== 'undefined' && PianoMic.wantSession();
+        const readyLeadSec = micActive ? 0.08 : -0.18;
+
         if (promptChords.length > 0) {
           const extra = (currentSpec.arpeggio ? 1.45 : 1.15) / nt;
           const lastIdx = promptChords.length - 1;
           const lastDt = (promptTimes[lastIdx] || 0) / nt;
           const lastChord = promptChords[lastIdx] || [];
           const lastToneSec = lastDt + (currentSpec.arpeggio && lastChord.length > 1 ? ((lastChord.length - 1) * 0.28) / nt : 0);
-          const listenMs = Math.round((0.08 + lastToneSec) * 1000);
+          const listenMs = Math.max(0, Math.round((lastToneSec + readyLeadSec) * 1000));
           const endMs = (lastDt + extra) * 1000;
           PianoMic.muteFor(Math.round(endMs) + 420);
           PianoMic.updateButton();
@@ -3588,7 +3591,8 @@
               AudioEngine.chord(ch, base + dt, 1.5 / nt, 0.62);
             }
           });
-          timers.push(setTimeout(() => { if (onDone) onDone(); }, listenMs));
+          if (listenMs === 0) { if (onDone) onDone(); }
+          else timers.push(setTimeout(() => { if (onDone) onDone(); }, listenMs));
           return;
         }
 
@@ -3597,7 +3601,7 @@
         }
 
         const lastDt = (promptTimes[promptTimes.length - 1] || 0) / nt;
-        const listenMs = Math.round((0.08 + lastDt) * 1000);
+        const listenMs = Math.max(0, Math.round((lastDt + readyLeadSec) * 1000));
         const endMs = (lastDt + (currentSpec.kind === 'single' ? 0.65 : 0.56) / nt) * 1000;
         PianoMic.muteFor(Math.round(endMs) + 420);
         PianoMic.updateButton();
@@ -3609,7 +3613,8 @@
           }
         });
 
-        timers.push(setTimeout(() => { if (onDone) onDone(); }, listenMs));
+        if (listenMs === 0) { if (onDone) onDone(); }
+        else timers.push(setTimeout(() => { if (onDone) onDone(); }, listenMs));
       });
     }
 
