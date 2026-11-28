@@ -1,6 +1,6 @@
-# Kease
+# HearPlay
 
-A standalone, landscape-first piano-by-ear web app built for one learner (Steve), designed for iPhone and hosted on GitHub Pages (`https://autodax.github.io/kease/`).
+A standalone, landscape-first piano-by-ear web app built for one learner (Steve), designed for iPhone and hosted on GitHub Pages (`https://autodax.github.io/hearplay/`).
 
 The app is live. Read `AGENTS.md` for working rules, `notes/keys.md` for every decision, brainstormed idea, and open question, and `CHANGELOG.md` for what changed in each version.
 

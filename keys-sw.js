@@ -1,9 +1,9 @@
 const CACHE_PREFIX = 'keys-cache-';
-const CACHE = CACHE_PREFIX + 'v73';
+const CACHE = CACHE_PREFIX + 'v74';
 const ASSETS = [
   './',
   './index.html',
-  './manifest.json?v=2',
+  './manifest.json?v=3',
   './icon-180.png?v=1',
   './icon-512.png?v=1',
   './piano/21.m4a',
@@ -45,7 +45,7 @@ self.addEventListener('install', (e) => {
 self.addEventListener('activate', (e) => {
   e.waitUntil(
     caches.keys()
-      // Other apps on this site keep their own saved files: only remove Kease's old ones
+      // Other apps on this site keep their own saved files: only remove HearPlay's old ones
       .then(keys => Promise.all(keys.filter(k => k.startsWith(CACHE_PREFIX) && k !== CACHE).map(k => caches.delete(k))))
       .then(() => self.clients.claim())
   );
@@ -55,7 +55,7 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   if (url.origin !== location.origin) return;
   if (url.searchParams.has('check')) return;
-  if (e.request.mode === 'navigate' || url.pathname.endsWith('/index.html') || url.pathname.endsWith('/kease/')) {
+  if (e.request.mode === 'navigate' || url.pathname.endsWith('/index.html') || url.pathname.endsWith('/hearplay/')) {
     e.respondWith(
       fetch(e.request, { cache: 'no-store' }).then(r => {
         if (r && r.ok) {

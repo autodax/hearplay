@@ -5,12 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="Kease" />
+  <meta name="apple-mobile-web-app-title" content="HearPlay" />
   <meta name="theme-color" content="#101321" />
   <link rel="apple-touch-icon" href="icon-180.png?v=1" />
   <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png?v=1" />
-  <link rel="manifest" href="manifest.json?v=2" />
-  <title>Kease</title>
+  <link rel="manifest" href="manifest.json?v=3" />
+  <title>HearPlay</title>
   <style>
     :root {
       --bg: #101321;
@@ -866,14 +866,14 @@
 <body>
   <div class="rotate-overlay" aria-live="polite">
     <div class="portrait-hero">
-      <img class="brand-icon" src="icon-180.png?v=1" alt="Kease app icon" />
-      <h1 class="brand-title">Kease</h1>
+      <img class="brand-icon" src="icon-180.png?v=1" alt="HearPlay app icon" />
+      <h1 class="brand-title">HearPlay</h1>
       <p class="brand-sub">Learn Keyboard with Ease</p>
     </div>
 
     <section class="p-card">
       <h2>What it is</h2>
-      <p>Kease trains you to play piano by ear—no sheet music, no note names to memorize, and no theory jargon. The goal is simple: hear a melody or chord in your head and let your fingers find it on the keys naturally, the way you can hum a tune without thinking. Every note is heard in the context of a key established by a cadence, and single notes resolve stepwise back to the home key so your ear feels where every pitch wants to go.</p>
+      <p>HearPlay trains you to play piano by ear—no sheet music, no note names to memorize, and no theory jargon. The goal is simple: hear a melody or chord in your head and let your fingers find it on the keys naturally, the way you can hum a tune without thinking. Every note is heard in the context of a key established by a cadence, and single notes resolve stepwise back to the home key so your ear feels where every pitch wants to go.</p>
       <p class="p-muted" style="margin-top:10px;font-size:12px;">Version <span id="versionLabel"></span></p>
     </section>
 
@@ -1103,7 +1103,7 @@
     </section>
 
     <section class="p-card p-about">
-      <h2>About Kease</h2>
+      <h2>About HearPlay</h2>
       <p class="p-muted">Play-by-ear piano trainer built for landscape iPhone. Add to your Home Screen from Safari's Share menu for full-height keys and offline play.</p>
       <p class="p-muted">Piano sound: Salamander Grand Piano (Alexander Holm, CC BY 3.0).</p>
     </section>
@@ -1160,7 +1160,7 @@
   </div>
 
   <script>
-    const APP_VERSION = '2026-11-28.9';
+    const APP_VERSION = '2026-11-28.10';
 
     // =========================================================================
     // 1. Real Salamander Grand Piano Audio Engine + iOS Silent-Switch Bypass
@@ -1268,7 +1268,7 @@
         try {
           if (navigator.mediaSession && window.MediaMetadata) {
             navigator.mediaSession.metadata = new MediaMetadata({
-              title: 'Kease',
+              title: 'HearPlay',
               artist: 'Learn Keyboard with Ease',
               artwork: [
                 { src: new URL('icon-512.png?v=1', location.href).href, sizes: '512x512', type: 'image/png' },
@@ -3973,18 +3973,18 @@
 
     exportBtn.addEventListener('click', async () => {
       const payload = {
-        app: 'kease',
+        app: 'hearplay',
         version: APP_VERSION,
         exportedAt: new Date().toISOString(),
         state
       };
       const json = JSON.stringify(payload, null, 2);
       const dateStr = new Date().toISOString().slice(0, 10);
-      const fileName = `kease-progress-${dateStr}.json`;
+      const fileName = `hearplay-progress-${dateStr}.json`;
       try {
         const file = new File([json], fileName, { type: 'application/json' });
         if (navigator.canShare && navigator.canShare({ files: [file] })) {
-          await navigator.share({ files: [file], title: 'Kease progress' });
+          await navigator.share({ files: [file], title: 'HearPlay progress' });
           flashBackupMsg('Backup saved');
           return;
         }
@@ -4008,10 +4008,10 @@
     let pendingImport = null;
     const isPlainObject = v => !!v && typeof v === 'object' && !Array.isArray(v);
 
-    // Returns the saved progress inside a Kease backup, or null for any other file
+    // Returns the saved progress inside a HearPlay backup, or null for any other file
     function readBackup(parsed) {
       if (!isPlainObject(parsed)) return null;
-      if (parsed.app !== undefined && parsed.app !== 'kease' && parsed.app !== 'keys') return null;
+      if (parsed.app !== undefined && parsed.app !== 'hearplay' && parsed.app !== 'kease' && parsed.app !== 'keys') return null;
       const saved = isPlainObject(parsed.state) ? parsed.state : parsed;
       if (!Number.isFinite(saved.skill) || !isPlainObject(saved.stats) || !isPlainObject(saved.settings)) return null;
       const optional = ['hist', 'ready', 'mastered', 'modeStore'];
@@ -4042,7 +4042,7 @@
         const parsed = JSON.parse(await file.text());
         const saved = readBackup(parsed);
         if (!saved) {
-          flashBackupMsg('Not a valid Kease backup file');
+          flashBackupMsg('Not a valid HearPlay backup file');
           return;
         }
         const when = new Date(parsed.exportedAt || saved.lastPlayed || NaN);
