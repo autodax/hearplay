@@ -8,7 +8,7 @@ Companion to Steve's Ear Trainer (`autodax/ear`), but a clean-slate standalone a
 - `index.html`: standalone landscape iPhone web app (`APP_VERSION` in script).
 - `manifest.json`: landscape home-screen web app settings (`name: HearPlay`, `scope: /hearplay/`).
 - `keys-sw.js`: offline service worker caching the page, icons, and Salamander piano samples for the full 88-key range.
-- `icon-180.png`, `icon-512.png`: Option B chosen by Steve Nov 26 2026 — periwinkle piano keys with one burnt orange lit home key and deep indigo sharp keys on a pure black background (`?v=1`). Also set as `MediaMetadata` artwork in `AudioEngine` for the Dynamic Island and lock screen while playing.
+- `icon-180.png`, `icon-512.png`: Updated Nov 28 2026 (Option B) — all-periwinkle-blue piano keys with two deep indigo sharp keys inside a bold burnt-orange ear outline on a pure black background (`?v=2`). Also set as `MediaMetadata` artwork in `AudioEngine` for the Dynamic Island and lock screen while playing.
 - `piano/`: Salamander Grand Piano `.m4a` samples (CC BY 3.0, Alexander Holm, copied from `autodax/ear`).
 - `CHANGELOG.md`: plain-language list of changes per version.
 - `assets/piano-warm-ivory.png`: reference keyboard artwork showing two keys pressed (one white, one black).
@@ -16,7 +16,7 @@ Companion to Steve's Ear Trainer (`autodax/ear`), but a clean-slate standalone a
 
 ## Decisions (Steve's, Nov 25–26 2026)
 
-- **Name & opening screen:** Renamed from **Kease** to **HearPlay** (Nov 28 2026), and removed the *"Learn Keyboard with Ease"* catchphrase. Portrait opening screen leads with the centered app icon and large **HearPlay** title directly above **How it works** (with the landscape/lying-down guidance combined as the first bullet with an inline landscape phone icon) and larger section headings.
+- **Name & opening screen:** Renamed from **Kease** to **HearPlay** (Nov 28 2026), and removed the *"Learn Keyboard with Ease"* catchphrase. Portrait opening screen leads with the large **HearPlay** title above the centered app icon, directly above **How it works** (with the landscape/lying-down guidance combined as the first bullet with an inline landscape phone icon) and larger section headings.
 - **Standalone app:** Clean slate, separate from `ear`, focused purely on playing the piano by ear and internalizing the sounds of all the keys to pick out melodies quickly and ultimately chords.
 - **Landscape orientation, minimal top strip:** The app operates in landscape orientation on the iPhone with really minimal information in the space above the keyboard.
 - **GarageBand-style 3D keys:** Clean ivory-white keys with a subtle top cast shadow and recessed grey pressed state, paired with sculpted 3D black keys (raised satin top face, angled glossy bottom bevel, darker flattened pressed state) modeled after Steve's GarageBand reference screenshot.
