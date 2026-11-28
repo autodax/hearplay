@@ -1163,7 +1163,7 @@
   </div>
 
   <script>
-    const APP_VERSION = '2026-11-28.14';
+    const APP_VERSION = '2026-11-28.15';
 
     // =========================================================================
     // 1. Real Salamander Grand Piano Audio Engine + iOS Silent-Switch Bypass
@@ -3572,7 +3572,12 @@
 
         if (promptChords.length > 0) {
           const extra = (currentSpec.arpeggio ? 1.45 : 1.15) / nt;
-          const endMs = (((promptTimes[promptTimes.length - 1] || 0) / nt) + extra) * 1000;
+          const lastIdx = promptChords.length - 1;
+          const lastDt = (promptTimes[lastIdx] || 0) / nt;
+          const lastChord = promptChords[lastIdx] || [];
+          const lastToneSec = lastDt + (currentSpec.arpeggio && lastChord.length > 1 ? ((lastChord.length - 1) * 0.28) / nt : 0);
+          const listenMs = Math.round((0.08 + lastToneSec) * 1000);
+          const endMs = (lastDt + extra) * 1000;
           PianoMic.muteFor(Math.round(endMs) + 420);
           PianoMic.updateButton();
           promptChords.forEach((ch, idx) => {
@@ -3583,7 +3588,7 @@
               AudioEngine.chord(ch, base + dt, 1.5 / nt, 0.62);
             }
           });
-          timers.push(setTimeout(() => { if (onDone) onDone(); }, endMs));
+          timers.push(setTimeout(() => { if (onDone) onDone(); }, listenMs));
           return;
         }
 
@@ -3591,7 +3596,9 @@
           playLivingBacking(tonicMidiFor(currentKeyPc, currentOctave), base);
         }
 
-        const endMs = (((promptTimes[promptTimes.length - 1] || 0) / nt) + (currentSpec.kind === 'single' ? 0.65 : 0.56) / nt) * 1000;
+        const lastDt = (promptTimes[promptTimes.length - 1] || 0) / nt;
+        const listenMs = Math.round((0.08 + lastDt) * 1000);
+        const endMs = (lastDt + (currentSpec.kind === 'single' ? 0.65 : 0.56) / nt) * 1000;
         PianoMic.muteFor(Math.round(endMs) + 420);
         PianoMic.updateButton();
         promptNotes.forEach((midi, idx) => {
@@ -3602,7 +3609,7 @@
           }
         });
 
-        timers.push(setTimeout(() => { if (onDone) onDone(); }, endMs));
+        timers.push(setTimeout(() => { if (onDone) onDone(); }, listenMs));
       });
     }
 

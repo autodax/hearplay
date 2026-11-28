@@ -2,6 +2,10 @@
 
 What changed in each version, in plain language. Newest first.
 
+## 2026-11-28.15
+
+- You can now answer as soon as the last tone of a note, phrase, or chord starts sounding—even while it is still ringing—without triggering a replay.
+
 ## 2026-11-28.14
 
 - Scaled the mini piano slightly smaller inside the burnt-orange ear in the app icon, and placed the smaller icon beside the HearPlay title at the same height on the portrait screen.
