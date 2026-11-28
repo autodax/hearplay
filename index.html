@@ -1183,7 +1183,7 @@
   </div>
 
   <script>
-    const APP_VERSION = '2026-11-28.19';
+    const APP_VERSION = '2026-11-28.20';
 
     // =========================================================================
     // 1. Real Salamander Grand Piano Audio Engine + iOS Silent-Switch Bypass
@@ -3937,8 +3937,15 @@
         setStatus('Try again', false, specIconKey(currentSpec));
       };
 
+      const micActive = typeof PianoMic !== 'undefined' && PianoMic.wantSession();
+
       if (promptChords.length > 0) {
-        const endMs = ((promptTimes[promptTimes.length - 1] || 0) + 1.25) * 1000;
+        const lastIdx = promptChords.length - 1;
+        const lastDt = promptTimes[lastIdx] || 0;
+        const lastChord = promptChords[lastIdx] || [];
+        const lastToneSec = lastDt + (currentSpec.arpeggio && lastChord.length > 1 ? (lastChord.length - 1) * 0.25 : 0);
+        const listenMs = micActive ? Math.max(0, Math.round((lastToneSec + 0.05) * 1000)) : 0;
+        const endMs = (lastDt + 1.25) * 1000;
         PianoMic.muteFor(Math.round(endMs) + 350);
         PianoMic.updateButton();
         promptChords.forEach((ch, idx) => {
@@ -3951,7 +3958,8 @@
           const toLight = currentSpec.kind === 'chord-build' ? ch : [ch[0]];
           toLight.forEach(m => timers.push(setTimeout(() => flashKey(m, 'hit', 520), dt * 1000 + 30)));
         });
-        timers.push(setTimeout(backToListening, endMs));
+        if (listenMs === 0) backToListening();
+        else timers.push(setTimeout(backToListening, listenMs));
         return;
       }
 
@@ -3965,7 +3973,9 @@
       if (currentSpec.overChord || state.settings.backing) {
         playLivingBacking(tonicMidiFor(currentKeyPc, currentOctave), base);
       }
-      const endMs = ((promptTimes[promptTimes.length - 1] || 0) + 0.9) * 1000;
+      const lastDt = promptTimes[promptTimes.length - 1] || 0;
+      const listenMs = micActive ? Math.max(0, Math.round((lastDt + 0.05) * 1000)) : 0;
+      const endMs = (lastDt + 0.9) * 1000;
       PianoMic.muteFor(Math.round(endMs) + 350);
       PianoMic.updateButton();
       promptNotes.forEach((midi, idx) => {
@@ -3973,7 +3983,8 @@
         AudioEngine.note(midi, base + dt, 0.72, 0.82);
         timers.push(setTimeout(() => flashKey(midi, 'hit', 340), dt * 1000 + 30));
       });
-      timers.push(setTimeout(backToListening, endMs));
+      if (listenMs === 0) backToListening();
+      else timers.push(setTimeout(backToListening, listenMs));
     }
 
     // =========================================================================

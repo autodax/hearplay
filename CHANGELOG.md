@@ -2,6 +2,10 @@
 
 What changed in each version, in plain language. Newest first.
 
+## 2026-11-28.20
+
+- In **Watch & listen** (after a miss or **Show Me**), HearPlay now switches to **Try again** right away when the microphone is off (or as soon as the last tone starts when the microphone is on) instead of waiting for the last note to finish ringing.
+
 ## 2026-11-28.19
 
 - Fixed the synth envelope so the fundamental tone rings out smoothly without cutting off early.
