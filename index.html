@@ -1183,7 +1183,7 @@
   </div>
 
   <script>
-    const APP_VERSION = '2026-11-28.18';
+    const APP_VERSION = '2026-11-28.19';
 
     // =========================================================================
     // 1. Real Salamander Grand Piano Audio Engine + iOS Silent-Switch Bypass
@@ -1405,21 +1405,21 @@
         const registerScale = Math.max(0.55, 1.25 - (midi - 48) * 0.015);
         const rel = releaseSec !== null
           ? releaseSec * 1.6
-          : Math.max(0.35, Math.min(1.6, 1.15 - (midi - 48) * 0.015));
-        const totalSec = durationSec !== null ? (durationSec + rel) : (4.2 * registerScale);
+          : Math.max(0.45, Math.min(1.8, 1.25 - (midi - 48) * 0.015));
+        const totalSec = durationSec !== null ? (durationSec + rel) : (4.8 * registerScale);
 
         const env = ctx.createGain();
-        const peakGain = 0.28 * velocity;
+        const peakGain = 0.34 * velocity;
         env.gain.setValueAtTime(0.0001, t0);
         env.gain.linearRampToValueAtTime(peakGain, t0 + 0.010);
         if (durationSec === null) {
-          env.gain.exponentialRampToValueAtTime(peakGain * 0.24, t0 + totalSec * 0.55);
+          env.gain.exponentialRampToValueAtTime(peakGain * 0.30, t0 + totalSec * 0.55);
           env.gain.exponentialRampToValueAtTime(0.0008, t0 + totalSec);
         } else if (releaseSec !== null) {
-          env.gain.exponentialRampToValueAtTime(peakGain * 0.72, t0 + durationSec);
+          env.gain.exponentialRampToValueAtTime(peakGain * 0.80, t0 + durationSec);
           env.gain.setTargetAtTime(0.0001, t0 + durationSec, Math.max(0.03, releaseSec / 4));
         } else {
-          env.gain.exponentialRampToValueAtTime(peakGain * 0.72, t0 + durationSec * 0.65);
+          env.gain.exponentialRampToValueAtTime(peakGain * 0.80, t0 + durationSec * 0.65);
           env.gain.exponentialRampToValueAtTime(0.0008, t0 + totalSec);
         }
 
@@ -1432,22 +1432,24 @@
         filter.frequency.exponentialRampToValueAtTime(settleCutoff, t0 + Math.min(0.45, totalSec));
 
         const oscs = [
-          { r: 1, g: 1.00, t: 'triangle', df: 1.00 },
-          { r: 2, g: 0.42 * (0.6 + b * 0.6), t: 'sine', df: 0.68 },
-          { r: 3, g: 0.18 * (0.4 + b * 0.8), t: 'sine', df: 0.45 },
-          { r: 4, g: 0.09 * (0.2 + b * 1.0), t: 'sine', df: 0.28 }
+          { r: 1, g: 1.00, t: 'triangle', df: null },
+          { r: 2, g: 0.42 * (0.6 + b * 0.6), t: 'sine', df: 0.72 },
+          { r: 3, g: 0.18 * (0.4 + b * 0.8), t: 'sine', df: 0.50 },
+          { r: 4, g: 0.09 * (0.2 + b * 1.0), t: 'sine', df: 0.34 }
         ].map(p => {
           const osc = ctx.createOscillator();
           const g = ctx.createGain();
           osc.type = p.t;
           osc.frequency.setValueAtTime(freq * p.r, t0);
-          const hDecay = Math.max(0.28, totalSec * p.df);
           g.gain.setValueAtTime(Math.max(0.0001, p.g), t0);
-          g.gain.exponentialRampToValueAtTime(0.0008, t0 + hDecay);
+          if (p.df !== null) {
+            const hDecay = Math.max(0.32, totalSec * p.df);
+            g.gain.exponentialRampToValueAtTime(0.0008, t0 + hDecay);
+          }
           osc.connect(g);
           g.connect(filter);
           osc.start(t0);
-          osc.stop(t0 + totalSec + 0.08);
+          osc.stop(t0 + totalSec + 0.1);
           return osc;
         });
 
@@ -1496,12 +1498,11 @@
             if (stopped || !AudioEngine.ctx || AudioEngine.ctx.state === 'closed') return;
             stopped = true;
             const now = Math.max(t0 + 0.50, AudioEngine.ctx.currentTime);
-            const rel = 0.90;
+            const rel = 0.95;
             try {
               env.gain.cancelScheduledValues(now);
-              env.gain.setValueAtTime(Math.max(0.0005, env.gain.value), now);
-              env.gain.exponentialRampToValueAtTime(0.0001, now + rel);
-              oscs.forEach(o => { try { o.stop(now + rel + 0.06); } catch (e) {} });
+              env.gain.setTargetAtTime(0.0001, now, rel / 4);
+              oscs.forEach(o => { try { o.stop(now + rel * 1.6); } catch (e) {} });
             } catch (e) {}
           }
         };
@@ -3615,7 +3616,6 @@
         const nt = Number(state.settings.noteTempo) || 1;
 
         const micActive = typeof PianoMic !== 'undefined' && PianoMic.wantSession();
-        const readyLeadSec = micActive ? 0.08 : -0.18;
 
         if (promptChords.length > 0) {
           const extra = (currentSpec.arpeggio ? 1.45 : 1.15) / nt;
@@ -3623,7 +3623,7 @@
           const lastDt = (promptTimes[lastIdx] || 0) / nt;
           const lastChord = promptChords[lastIdx] || [];
           const lastToneSec = lastDt + (currentSpec.arpeggio && lastChord.length > 1 ? ((lastChord.length - 1) * 0.28) / nt : 0);
-          const listenMs = Math.max(0, Math.round((lastToneSec + readyLeadSec) * 1000));
+          const listenMs = micActive ? Math.max(0, Math.round((lastToneSec + 0.05) * 1000)) : 0;
           const endMs = (lastDt + extra) * 1000;
           PianoMic.muteFor(Math.round(endMs) + 420);
           PianoMic.updateButton();
@@ -3645,7 +3645,7 @@
         }
 
         const lastDt = (promptTimes[promptTimes.length - 1] || 0) / nt;
-        const listenMs = Math.max(0, Math.round((lastDt + readyLeadSec) * 1000));
+        const listenMs = micActive ? Math.max(0, Math.round((lastDt + 0.05) * 1000)) : 0;
         const endMs = (lastDt + (currentSpec.kind === 'single' ? 0.65 : 0.56) / nt) * 1000;
         PianoMic.muteFor(Math.round(endMs) + 420);
         PianoMic.updateButton();

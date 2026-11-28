@@ -2,6 +2,11 @@
 
 What changed in each version, in plain language. Newest first.
 
+## 2026-11-28.19
+
+- Fixed the synth envelope so the fundamental tone rings out smoothly without cutting off early.
+- When the microphone is off, HearPlay now switches to listening right away as soon as a prompt starts, so fast answers are never treated as interruptions.
+
 ## 2026-11-28.18
 
 - Matched the synth's sustain and ring-out duration to the Salamander piano so notes in phrases and resolutions no longer cut off early.
