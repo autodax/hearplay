@@ -568,6 +568,8 @@
       margin: 0 0 12px;
       color: var(--text);
     }
+    .brand-hear { color: var(--accent); }
+    .brand-play { color: var(--accent-deep); }
     .brand-sub {
       font-size: 17px;
       font-weight: 500;
@@ -866,7 +868,7 @@
 <body>
   <div class="rotate-overlay" aria-live="polite">
     <div class="portrait-hero">
-      <h1 class="brand-title">HearPlay</h1>
+      <h1 class="brand-title"><span class="brand-hear">Hear</span><span class="brand-play">Play</span></h1>
       <img class="brand-icon" src="icon-180.png?v=2" alt="HearPlay app icon" />
     </div>
 
@@ -1159,7 +1161,7 @@
   </div>
 
   <script>
-    const APP_VERSION = '2026-11-28.12';
+    const APP_VERSION = '2026-11-28.13';
 
     // =========================================================================
     // 1. Real Salamander Grand Piano Audio Engine + iOS Silent-Switch Bypass

@@ -2,6 +2,10 @@
 
 What changed in each version, in plain language. Newest first.
 
+## 2026-11-28.13
+
+- Styled the HearPlay title on the portrait screen in two-tone periwinkle ("Hear") and blue ("Play").
+
 ## 2026-11-28.12
 
 - Updated the app icon, home-screen icon, opening screen icon, and Dynamic Island/lock-screen icon to the all-periwinkle-blue keyboard with two indigo sharp keys inside the burnt-orange ear, and placed the HearPlay name above the icon on the portrait screen.
