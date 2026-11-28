@@ -2,6 +2,10 @@
 
 What changed in each version, in plain language. Newest first.
 
+## 2026-11-28.14
+
+- Scaled the mini piano slightly smaller inside the burnt-orange ear in the app icon, and placed the smaller icon beside the HearPlay title at the same height on the portrait screen.
+
 ## 2026-11-28.13
 
 - Styled the HearPlay title on the portrait screen in two-tone periwinkle ("Hear") and blue ("Play").

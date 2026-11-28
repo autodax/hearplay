@@ -1,11 +1,11 @@
 const CACHE_PREFIX = 'keys-cache-';
-const CACHE = CACHE_PREFIX + 'v77';
+const CACHE = CACHE_PREFIX + 'v78';
 const ASSETS = [
   './',
   './index.html',
-  './manifest.json?v=4',
-  './icon-180.png?v=2',
-  './icon-512.png?v=2',
+  './manifest.json?v=5',
+  './icon-180.png?v=3',
+  './icon-512.png?v=3',
   './piano/21.m4a',
   './piano/24.m4a',
   './piano/27.m4a',
