@@ -1183,7 +1183,7 @@
   </div>
 
   <script>
-    const APP_VERSION = '2026-11-28.17';
+    const APP_VERSION = '2026-11-28.18';
 
     // =========================================================================
     // 1. Real Salamander Grand Piano Audio Engine + iOS Silent-Switch Bypass
@@ -1399,21 +1399,29 @@
         return pct / 100;
       },
 
-      playSynthVoice(ctx, midi, t0, velocity, holdSec, releaseSec = null) {
+      playSynthVoice(ctx, midi, t0, velocity, durationSec, releaseSec = null) {
         const freq = this.midiToFreq(midi);
         const b = this.synthBrightness();
         const registerScale = Math.max(0.55, 1.25 - (midi - 48) * 0.015);
-        const maxHoldDecay = holdSec !== null ? holdSec : (3.2 * registerScale);
-        const decay = releaseSec !== null ? (maxHoldDecay + releaseSec) : maxHoldDecay;
+        const rel = releaseSec !== null
+          ? releaseSec * 1.6
+          : Math.max(0.35, Math.min(1.6, 1.15 - (midi - 48) * 0.015));
+        const totalSec = durationSec !== null ? (durationSec + rel) : (4.2 * registerScale);
 
         const env = ctx.createGain();
         const peakGain = 0.28 * velocity;
         env.gain.setValueAtTime(0.0001, t0);
         env.gain.linearRampToValueAtTime(peakGain, t0 + 0.010);
-        if (holdSec === null) {
-          env.gain.exponentialRampToValueAtTime(peakGain * 0.18, t0 + decay * 0.55);
+        if (durationSec === null) {
+          env.gain.exponentialRampToValueAtTime(peakGain * 0.24, t0 + totalSec * 0.55);
+          env.gain.exponentialRampToValueAtTime(0.0008, t0 + totalSec);
+        } else if (releaseSec !== null) {
+          env.gain.exponentialRampToValueAtTime(peakGain * 0.72, t0 + durationSec);
+          env.gain.setTargetAtTime(0.0001, t0 + durationSec, Math.max(0.03, releaseSec / 4));
+        } else {
+          env.gain.exponentialRampToValueAtTime(peakGain * 0.72, t0 + durationSec * 0.65);
+          env.gain.exponentialRampToValueAtTime(0.0008, t0 + totalSec);
         }
-        env.gain.exponentialRampToValueAtTime(0.0008, t0 + decay);
 
         const filter = ctx.createBiquadFilter();
         filter.type = 'lowpass';
@@ -1421,25 +1429,25 @@
         const startCutoff = Math.min(14000, freq * (2.5 + b * 7.5));
         const settleCutoff = Math.max(260, freq * (1.2 + b * 1.4));
         filter.frequency.setValueAtTime(startCutoff, t0);
-        filter.frequency.exponentialRampToValueAtTime(settleCutoff, t0 + Math.min(0.45, decay));
+        filter.frequency.exponentialRampToValueAtTime(settleCutoff, t0 + Math.min(0.45, totalSec));
 
         const oscs = [
           { r: 1, g: 1.00, t: 'triangle', df: 1.00 },
-          { r: 2, g: 0.42 * (0.6 + b * 0.6), t: 'sine', df: 0.62 },
-          { r: 3, g: 0.18 * (0.4 + b * 0.8), t: 'sine', df: 0.38 },
-          { r: 4, g: 0.09 * (0.2 + b * 1.0), t: 'sine', df: 0.22 }
+          { r: 2, g: 0.42 * (0.6 + b * 0.6), t: 'sine', df: 0.68 },
+          { r: 3, g: 0.18 * (0.4 + b * 0.8), t: 'sine', df: 0.45 },
+          { r: 4, g: 0.09 * (0.2 + b * 1.0), t: 'sine', df: 0.28 }
         ].map(p => {
           const osc = ctx.createOscillator();
           const g = ctx.createGain();
           osc.type = p.t;
           osc.frequency.setValueAtTime(freq * p.r, t0);
-          const hDecay = Math.max(0.22, decay * p.df);
+          const hDecay = Math.max(0.28, totalSec * p.df);
           g.gain.setValueAtTime(Math.max(0.0001, p.g), t0);
           g.gain.exponentialRampToValueAtTime(0.0008, t0 + hDecay);
           osc.connect(g);
           g.connect(filter);
           osc.start(t0);
-          osc.stop(t0 + decay + 0.1);
+          osc.stop(t0 + totalSec + 0.08);
           return osc;
         });
 
@@ -1487,13 +1495,13 @@
           stop() {
             if (stopped || !AudioEngine.ctx || AudioEngine.ctx.state === 'closed') return;
             stopped = true;
-            const now = Math.max(t0 + 0.16, AudioEngine.ctx.currentTime);
-            const rel = 0.22;
+            const now = Math.max(t0 + 0.50, AudioEngine.ctx.currentTime);
+            const rel = 0.90;
             try {
               env.gain.cancelScheduledValues(now);
               env.gain.setValueAtTime(Math.max(0.0005, env.gain.value), now);
               env.gain.exponentialRampToValueAtTime(0.0001, now + rel);
-              oscs.forEach(o => { try { o.stop(now + rel + 0.04); } catch (e) {} });
+              oscs.forEach(o => { try { o.stop(now + rel + 0.06); } catch (e) {} });
             } catch (e) {}
           }
         };
@@ -1531,8 +1539,7 @@
           return;
         }
 
-        const holdSec = Math.max(0.45, Math.min(2.0, duration * 1.25));
-        this.playSynthVoice(ctx, midi, t0, velocity, holdSec, releaseSec);
+        this.playSynthVoice(ctx, midi, t0, velocity, duration, releaseSec);
       },
 
       chord(midis, when = 0, duration = 1.8, velocity = 0.28, releaseSec = null) {

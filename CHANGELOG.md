@@ -2,6 +2,10 @@
 
 What changed in each version, in plain language. Newest first.
 
+## 2026-11-28.18
+
+- Matched the synth's sustain and ring-out duration to the Salamander piano so notes in phrases and resolutions no longer cut off early.
+
 ## 2026-11-28.17
 
 - Added a **Sound** option in portrait settings to choose between **Piano (Salamander)** and **Synth**, along with a **Synth warmth – brightness** slider.
