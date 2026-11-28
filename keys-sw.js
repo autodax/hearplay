@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'keys-cache-';
-const CACHE = CACHE_PREFIX + 'v74';
+const CACHE = CACHE_PREFIX + 'v75';
 const ASSETS = [
   './',
   './index.html',

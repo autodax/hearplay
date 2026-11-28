@@ -2,6 +2,10 @@
 
 What changed in each version, in plain language. Newest first.
 
+## 2026-11-28.11
+
+- Removed the "Learn Keyboard with Ease" catchphrase from the opening screen and lock-screen player info.
+
 ## 2026-11-28.10
 
 - Renamed the app and repository from Kease to HearPlay, including the home-screen web app address (`/hearplay/`) and exported backup file names. Earlier Kease backups can still be imported.

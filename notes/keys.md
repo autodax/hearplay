@@ -16,7 +16,7 @@ Companion to Steve's Ear Trainer (`autodax/ear`), but a clean-slate standalone a
 
 ## Decisions (Steve's, Nov 25–26 2026)
 
-- **Name & opening screen:** Renamed from **Kease** to **HearPlay** (Nov 28 2026); catchphrase *"Learn Keyboard with Ease"* (Nov 26 2026). Portrait opening screen leads with the centered app icon, large **HearPlay** title, and catchphrase directly above **How it works** (with the landscape/lying-down guidance combined as the first bullet with an inline landscape phone icon) and larger section headings.
+- **Name & opening screen:** Renamed from **Kease** to **HearPlay** (Nov 28 2026), and removed the *"Learn Keyboard with Ease"* catchphrase. Portrait opening screen leads with the centered app icon and large **HearPlay** title directly above **How it works** (with the landscape/lying-down guidance combined as the first bullet with an inline landscape phone icon) and larger section headings.
 - **Standalone app:** Clean slate, separate from `ear`, focused purely on playing the piano by ear and internalizing the sounds of all the keys to pick out melodies quickly and ultimately chords.
 - **Landscape orientation, minimal top strip:** The app operates in landscape orientation on the iPhone with really minimal information in the space above the keyboard.
 - **GarageBand-style 3D keys:** Clean ivory-white keys with a subtle top cast shadow and recessed grey pressed state, paired with sculpted 3D black keys (raised satin top face, angled glossy bottom bevel, darker flattened pressed state) modeled after Steve's GarageBand reference screenshot.
