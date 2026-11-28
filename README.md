@@ -1,8 +1,8 @@
-# Keys
+# Kease
 
-A standalone, landscape-first piano-by-ear web app built for one learner (Steve), designed for iPhone and hosted on GitHub Pages (`https://autodax.github.io/keys/`).
+A standalone, landscape-first piano-by-ear web app built for one learner (Steve), designed for iPhone and hosted on GitHub Pages (`https://autodax.github.io/kease/`).
 
-This repo is currently in the design and planning stage. Read `AGENTS.md` for working rules and `notes/keys.md` for every decision, brainstormed idea, and open question.
+The app is live. Read `AGENTS.md` for working rules, `notes/keys.md` for every decision, brainstormed idea, and open question, and `CHANGELOG.md` for what changed in each version.
 
 ## The goal
 

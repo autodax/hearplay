@@ -1081,13 +1081,20 @@
           <input id="importFile" type="file" accept="application/json,.json" class="hidden" />
         </div>
       </div>
+      <div id="importConfirmRow" class="confirm-row hidden">
+        <span id="importConfirmText" class="p-muted" style="color:var(--text) !important;"></span>
+        <div style="display:flex;gap:6px;">
+          <button id="importCancelBtn" type="button" class="btn btn-mini">Cancel</button>
+          <button id="importConfirmBtn" type="button" class="btn btn-mini p-btn-danger">Yes, replace</button>
+        </div>
+      </div>
       <div id="backupMsg" class="p-muted hidden" style="text-align:right;"></div>
       <div id="resetRow" class="p-row">
         <span id="progressSummary" class="p-muted">Mastery: starting out</span>
         <button id="resetProgressBtn" type="button" class="btn p-btn-danger">Reset</button>
       </div>
       <div id="resetConfirmRow" class="confirm-row hidden">
-        <span class="p-muted" style="color:var(--text) !important;">Reset all progress?</span>
+        <span id="resetConfirmText" class="p-muted" style="color:var(--text) !important;">Reset this mode's progress?</span>
         <div style="display:flex;gap:6px;">
           <button id="resetCancelBtn" type="button" class="btn btn-mini">Cancel</button>
           <button id="resetConfirmBtn" type="button" class="btn btn-mini p-btn-danger">Yes, reset</button>
@@ -1153,7 +1160,7 @@
   </div>
 
   <script>
-    const APP_VERSION = '2026-11-28.7';
+    const APP_VERSION = '2026-11-28.8';
 
     // =========================================================================
     // 1. Real Salamander Grand Piano Audio Engine + iOS Silent-Switch Bypass
@@ -1184,8 +1191,7 @@
         const micOn = this.micOverride === 'off'
           ? false
           : (this.micOverride === 'on'
-              || (typeof state !== 'undefined' && state.settings && state.settings.micOn)
-              || (typeof PianoMic !== 'undefined' && PianoMic.testActive));
+              || (typeof PianoMic !== 'undefined' && PianoMic.wantSession()));
         const rawBoost = (typeof state !== 'undefined' && state.settings) ? Number(state.settings.micBoost) : NaN;
         const boost = Number.isFinite(rawBoost) ? Math.min(1.5, Math.max(0.02, rawBoost)) : 0.15;
         return 0.95 * (micOn ? boost : 1);
@@ -1552,9 +1558,13 @@
       stableCount: 0,
       lastAcceptedMidi: null,
       lastAcceptedAt: 0,
-      lastRms: 0,
-      minAfterAccepted: 1,
-      recentPeakRms: 0,
+      recentNotes: {},   // pitch class -> when it was last counted
+      levels: [],        // short loudness history, used to spot a fresh key strike
+      struckAt: 0,
+      struckLevel: 0,    // loudness of the latest strike
+      countedLevel: 0,   // peak loudness of the last counted note
+      pending: null,     // microphone request still opening
+      generation: 0,     // bumped by stop() so a late-opening microphone is thrown away
 
       supported() {
         return !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
@@ -1577,8 +1587,8 @@
         const on = !!(typeof state !== 'undefined' && state.settings && state.settings.micOn);
         const canListenNow = this.active && performance.now() >= this.muteUntil
           && (this.testActive || freePlay || (typeof phase !== 'undefined' && phase === 'listening'));
-        btn.classList.toggle('mic-on', on);
-        btn.classList.toggle('mic-wait', on && !canListenNow);
+        btn.classList.toggle('mic-on', on && this.active);
+        btn.classList.toggle('mic-wait', on && this.active && !canListenNow);
       },
 
       detectPitch(buf, sampleRate) {
@@ -1664,20 +1674,32 @@
         return matches[0];
       },
 
-      async start({ test = false } = {}) {
+      start({ test = false } = {}) {
         if (test) this.testActive = true;
         if (!this.supported()) {
           this.testActive = false;
-          return { ok: false, reason: 'Microphone is not supported in this browser.' };
+          return Promise.resolve({ ok: false, reason: 'Microphone is not supported in this browser.' });
         }
         try { if (navigator.audioSession) navigator.audioSession.type = 'play-and-record'; } catch (e) {}
         if (this.stream && this.analyser) {
+          const wasActive = this.active;
           this.active = true;
           AudioEngine.updateGain();
-          this.loop();
+          if (!wasActive) this.loop();
           this.updateButton();
-          return { ok: true };
+          return Promise.resolve({ ok: true });
         }
+        if (!this.pending) {
+          const request = this.open();
+          this.pending = request;
+          request.finally(() => { if (this.pending === request) this.pending = null; });
+        }
+        return this.pending;
+      },
+
+      async open() {
+        const generation = this.generation;
+        const cancelled = { ok: false, cancelled: true, reason: 'Microphone start was cancelled.' };
         try {
           let stream;
           try {
@@ -1686,6 +1708,10 @@
             });
           } catch (e) {
             stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          }
+          if (generation !== this.generation) {
+            stream.getTracks().forEach(t => t.stop());
+            return cancelled;
           }
           const ctx = AudioEngine.ensure();
           if (!ctx) {
@@ -1707,6 +1733,7 @@
           this.updateButton();
           return { ok: true };
         } catch (err) {
+          if (generation !== this.generation) return cancelled;
           this.testActive = false;
           this.active = false;
           AudioEngine.updateGain();
@@ -1717,6 +1744,8 @@
       },
 
       stop(keepSetting = false) {
+        this.generation++;
+        this.pending = null;
         this.active = false;
         this.testActive = false;
         if (this.raf) { cancelAnimationFrame(this.raf); this.raf = null; }
@@ -1726,6 +1755,10 @@
         this.buf = null;
         this.stableMidi = null;
         this.stableCount = 0;
+        this.lastAcceptedMidi = null;
+        this.recentNotes = {};
+        this.levels = [];
+        this.struckAt = 0;
         if (!keepSetting && typeof state !== 'undefined' && state.settings) {
           state.settings.micOn = false;
         }
@@ -1733,42 +1766,59 @@
         this.updateButton();
       },
 
+      // A key strike shows up as a quick jump in loudness; a note that is only ringing on does not.
+      trackStrike(now, buf) {
+        let sumSq = 0;
+        for (let i = 0; i < buf.length; i++) sumSq += buf[i] * buf[i];
+        const rms = Math.sqrt(sumSq / buf.length);
+        while (this.levels.length && now - this.levels[0].t > 160) this.levels.shift();
+        if (rms > 0.015 && this.levels.length) {
+          const quietest = Math.min(...this.levels.map(l => l.rms));
+          if (rms > quietest * 1.5) { this.struckAt = now; this.struckLevel = rms; }
+        }
+        if (now - this.lastAcceptedAt < 250) this.countedLevel = Math.max(this.countedLevel, rms);
+        this.levels.push({ t: now, rms });
+      },
+
+      // A note heard a moment ago only counts again after a new strike, however long it rings.
+      shouldCount(midi, now) {
+        const pc = ((midi % 12) + 12) % 12;
+        const struck = this.struckAt > Math.max(this.lastAcceptedAt + 250, this.muteUntil - 250);
+        const isLast = this.lastAcceptedMidi !== null && ((this.lastAcceptedMidi % 12) + 12) % 12 === pc;
+        const heardRecently = this.recentNotes[pc] !== undefined && now - this.recentNotes[pc] < 8000;
+        if (isLast || heardRecently) {
+          // right after a note, a faint swell in its ring is not a second strike
+          const faint = now - this.lastAcceptedAt < 1500 && this.struckLevel < this.countedLevel * 0.5;
+          return struck && !faint && this.stableCount >= 6;
+        }
+        // a different note counts when freshly struck, or once it has clearly held for a moment
+        const since = now - this.lastAcceptedAt;
+        return since >= 130 && (struck || since > 2500 || this.stableCount >= 6);
+      },
+
       loop() {
         if (!this.active || !this.analyser || !this.buf) return;
         this.updateButton();
         const now = performance.now();
         const readyToHear = this.testActive || (!paused && (freePlay || phase === 'listening'));
-
-        if (!readyToHear || now < this.muteUntil) {
-          this.stableMidi = null;
-          this.stableCount = 0;
-          this.raf = requestAnimationFrame(() => this.loop());
-          return;
-        }
+        const next = () => { this.raf = requestAnimationFrame(() => this.loop()); };
+        const forget = () => { this.stableMidi = null; this.stableCount = 0; };
 
         this.analyser.getFloatTimeDomainData(this.buf);
-        const res = this.detectPitch(this.buf, (AudioEngine.ctx && AudioEngine.ctx.sampleRate) || 44100);
+        this.trackStrike(now, this.buf);
 
-        if (res.rms < this.minAfterAccepted) this.minAfterAccepted = res.rms;
+        if (!readyToHear || now < this.muteUntil) { forget(); next(); return; }
+
+        const res = this.detectPitch(this.buf, (AudioEngine.ctx && AudioEngine.ctx.sampleRate) || 44100);
         if (!res.midi) {
-          if (res.rms < 0.008) {
-            this.stableMidi = null;
-            this.stableCount = 0;
-          }
-          this.lastRms = res.rms;
-          this.raf = requestAnimationFrame(() => this.loop());
+          if (res.rms < 0.008) forget();
+          next();
           return;
         }
 
         const mappedMidi = this.resolveMidiForLesson(res.midi);
-        if (mappedMidi === null) {
-          // Outside blue-highlighted keys: ignore silently just like touch mode
-          this.stableMidi = null;
-          this.stableCount = 0;
-          this.lastRms = res.rms;
-          this.raf = requestAnimationFrame(() => this.loop());
-          return;
-        }
+        // Outside blue-highlighted keys: ignore silently just like touch mode
+        if (mappedMidi === null) { forget(); next(); return; }
 
         if (this.stableMidi === mappedMidi) {
           this.stableCount++;
@@ -1777,23 +1827,18 @@
           this.stableCount = 1;
         }
 
-        if (this.stableCount >= 2) {
-          const dt = now - this.lastAcceptedAt;
-          const isSame = this.lastAcceptedMidi === mappedMidi;
-          const reAttack = res.rms > Math.max(0.015, this.minAfterAccepted * 1.45) && dt >= 220;
-          const okRepeat = !isSame ? (dt >= 130) : (reAttack || dt >= 540);
-          if (okRepeat) {
-            this.lastAcceptedMidi = mappedMidi;
-            this.lastAcceptedAt = now;
-            this.minAfterAccepted = res.rms;
-            this.recentPeakRms = res.rms;
-            this.stableCount = 0;
-            this.onDetectedNote(res.midi, mappedMidi);
-          }
+        if (this.stableCount >= 2 && this.shouldCount(mappedMidi, now)) {
+          this.lastAcceptedMidi = mappedMidi;
+          this.lastAcceptedAt = now;
+          this.countedLevel = this.levels.length ? this.levels[this.levels.length - 1].rms : 0;
+          this.recentNotes[((mappedMidi % 12) + 12) % 12] = now;
+          this.stableCount = 0;
+          this.onDetectedNote(res.midi, mappedMidi);
+        } else if (this.lastAcceptedMidi !== null && ((mappedMidi - this.lastAcceptedMidi) % 12) === 0) {
+          // still ringing: keep it marked as recently heard
+          this.recentNotes[((mappedMidi % 12) + 12) % 12] = now;
         }
-
-        this.lastRms = res.rms;
-        this.raf = requestAnimationFrame(() => this.loop());
+        next();
       },
 
       onDetectedNote(rawMidi, mappedMidi) {
@@ -2116,6 +2161,10 @@
       if (type === 'several tonics') return [[t - 12, t, t + 12]];
       if (type === 'tonic') return [[t]];
       if (type === 'I') return [tonic];
+      if (type === 'IM7' && mode !== 'major' && mode !== 'minor') {
+        const st = (SCALES[mode] || SCALES.major).steps;
+        return [[t - 12, t, t + st[2], t + st[4], t + st[6]]];
+      }
       if (mode === 'major' || mode === 'minor') {
         const isMin = mode === 'minor';
         const IV = isMin ? [t - 7, t, t + 5, t + 8] : [t - 7, t, t + 5, t + 9];
@@ -2247,6 +2296,7 @@
       modeStore: {},
       skill: 0,
       lastPlayed: 0,
+      lastPracticed: 0,
       stats: {},
       hist: {},
       ready: {},
@@ -2306,8 +2356,28 @@
       state.hist = incoming.hist || {};
       state.ready = incoming.ready || {};
       state.mastered = incoming.mastered || {};
+      syncCadenceStyleOptions();
       saveState();
       applyModeSelection('auto');
+    }
+
+    // In the five church modes only some cadence styles sound different, so only those are offered
+    function syncCadenceStyleOptions() {
+      const classic = state.mode === 'major' || state.mode === 'minor';
+      const list = classic
+        ? [['I-IV-V-I', 'I – IV – V – I'], ['I-V-I', 'I – V – I'], ['V7-I', 'V7 – I'], ['ii7-V7-I', 'ii7 – V7 – I'],
+           ['I', 'I chord'], ['IM7', 'IM7 chord'], ['several tonics', 'Several tonics'], ['tonic', 'Single tonic']]
+        : [['I-IV-V-I', 'Mode cadence'], ['I', 'I chord'], ['IM7', 'Seventh chord on I'],
+           ['several tonics', 'Several tonics'], ['tonic', 'Single tonic']];
+      cadenceStyleSelect.innerHTML = '';
+      list.forEach(([value, label]) => {
+        const opt = document.createElement('option');
+        opt.value = value;
+        opt.textContent = label;
+        cadenceStyleSelect.appendChild(opt);
+      });
+      const saved = state.settings.cadenceType || 'I-IV-V-I';
+      cadenceStyleSelect.value = list.some(([value]) => value === saved) ? saved : 'I-IV-V-I';
     }
 
     try {
@@ -2318,6 +2388,7 @@
           modeStore: saved.modeStore || {},
           skill: saved.skill,
           lastPlayed: saved.lastPlayed || 0,
+          lastPracticed: saved.lastPracticed || saved.lastPlayed || 0,
           stats: saved.stats || {},
           hist: saved.hist || {},
           ready: saved.ready || {},
@@ -2380,6 +2451,11 @@
     const importBtn = document.getElementById('importBtn');
     const importFile = document.getElementById('importFile');
     const backupMsg = document.getElementById('backupMsg');
+    const resetConfirmText = document.getElementById('resetConfirmText');
+    const importConfirmRow = document.getElementById('importConfirmRow');
+    const importConfirmText = document.getElementById('importConfirmText');
+    const importCancelBtn = document.getElementById('importCancelBtn');
+    const importConfirmBtn = document.getElementById('importConfirmBtn');
     const versionLabel = document.getElementById('versionLabel');
     const playBtn = document.getElementById('playBtn');
     const showBtn = document.getElementById('showBtn');
@@ -2515,7 +2591,7 @@
     versionLabel.textContent = APP_VERSION;
     modeSelect.value = state.mode || 'major';
     syncGoalControls();
-    cadenceStyleSelect.value = state.settings.cadenceType || 'I-IV-V-I';
+    syncCadenceStyleOptions();
     cadenceEverySelect.value = String(state.settings.cadenceEvery !== undefined ? state.settings.cadenceEvery : 5);
     resStyleSelect.value = state.settings.resStyle || 'nearest';
     cadenceTempoSelect.value = String(state.settings.cadenceTempo || 1);
@@ -2550,6 +2626,11 @@
     let cleanInOctave = 0;
     let recentCleanStreak = 0;
     let isRetryOfPrompt = false;
+    let promptScored = false;   // each question is scored once, however many tries it takes
+    let forceCadence = false;   // Cadence tapped while an answer was playing back
+    let cadenceThen = null;     // what to return to after a tapped Cadence
+    let confirmBlock = null;    // short run of second-day confirmation questions
+    const confirmTurns = {};
     let waitingForNextRound = false;
     let inOctaveCadence = false;
     let pendingOctaveShift = null;
@@ -2567,8 +2648,17 @@
     let jamInterval = null;
     let jamBeat = 0;
 
-    const isReturnSession = state.skill >= 2 && (Date.now() - state.lastPlayed > 10 * 60 * 1000 || state.lastPlayed === 0);
-    let warmupStepsLeft = (state.settings.warmup && isReturnSession) ? 3 : 0;
+    const WARMUP_BREAK_MS = 10 * 60 * 1000;
+    const DAY_MS = 24 * 60 * 60 * 1000;
+    let warmupStepsLeft = 0;
+
+    // After a break, whether the app was closed or just left open: 3 warm-up questions, 4 after a day, 5 after three days
+    function queueWarmupIfDue() {
+      if (selectedMode !== 'auto' || !state.settings.warmup || !state.lastPracticed) return;
+      const gap = Date.now() - state.lastPracticed;
+      if (gap <= WARMUP_BREAK_MS) return;
+      warmupStepsLeft = gap > 3 * DAY_MS ? 5 : (gap > DAY_MS ? 4 : 3);
+    }
 
     const PROMPT_ICONS = {
       single: `<span class="p-ico" style="color:#8ec5ff;"><svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor"><path d="M12.5 2.2c-.6 0-1 .4-1 1v11.6c-.8-.5-1.8-.8-2.9-.7-2.2.2-3.8 1.6-3.6 3.3.2 1.6 2 2.8 4.2 2.6 2.1-.2 3.8-1.5 3.8-3.3V7.9c1.9.7 3.7 2.1 3.7 4.2 0 1.2-.5 2.3-1.4 3.2 2.2-1 3.5-2.8 3.5-5.1 0-3.2-2.6-4.7-4.7-6.2-.5-.4-.9-1.1-1-1.6-.1-.2-.3-.2-.6-.2z"/></svg></span>`,
@@ -2652,11 +2742,20 @@
       statusText.innerHTML = `${leadHtml}<span>${safeText}</span>${rollHtml}${trailHtml}`;
     }
 
-    function tonicMidiFor(keyPc = currentKeyPc, oct = currentOctave) {
+    // How far above the home key a step's notes reach
+    function spanForSpec(spec) {
+      if (!spec || spec.kind !== 'chord-build') return 12;
+      const steps = currentScaleSteps();
+      return (spec.chordDegs || [0, 3, 4]).reduce(
+        (top, d) => Math.max(top, steps[(d + 4) % 7] + (d + 4 >= 7 ? 12 : 0)), 12);
+    }
+
+    function tonicMidiFor(keyPc = currentKeyPc, oct = currentOctave, spec = currentSpec) {
       let t = (oct + 1) * 12 + keyPc;
       const { minMidi, maxMidi } = visibleRangeBounds();
+      const span = spanForSpec(spec);
       while (t < minMidi) t += 12;
-      while (t + 12 > maxMidi) t -= 12;
+      while (t + span > maxMidi) t -= 12;
       return t;
     }
 
@@ -2678,7 +2777,7 @@
 
     function activeMidisForSpec(spec, keyPc = currentKeyPc, oct = currentOctave) {
       const steps = currentScaleSteps();
-      const t = tonicMidiFor(keyPc, oct);
+      const t = tonicMidiFor(keyPc, oct, spec);
       const out = new Set();
       if (spec.kind === 'chord-root' || spec.kind === 'chord-change') {
         const degs = spec.chordDegs || [0, 3, 4];
@@ -2730,9 +2829,10 @@
       phase = 'playing';
       syncTrackPosition();
       setStatus(labelText || `Key of ${KEY_NAMES[currentKeyPc]}`, false, 'listen');
+      const myRun = ++promptRunId;
 
       AudioEngine.whenReady((ctx) => {
-        if (paused || freePlay || jamActive) return;
+        if (myRun !== promptRunId || paused || freePlay || jamActive) return;
         const totalMs = Math.round(((chords.length - 1) * stepSec + 1.05 / tempo) * 1000);
         PianoMic.muteFor(totalMs + 450);
         PianoMic.updateButton();
@@ -2787,12 +2887,38 @@
     }
 
     let lastOctaveSpecId = null;
+    let octavePool = [4];
+
+    function isConfirming() {
+      return selectedMode === 'auto' && !!confirmBlock && !!currentSpec && currentSpec.id === confirmBlock.id;
+    }
+
+    // In high keys the top octave does not fit, so use (and announce) the octave that will really sound
+    function settleOctave() {
+      const sounding = o => Math.floor(tonicMidiFor(currentKeyPc, o) / 12) - 1;
+      if (pendingOctaveShift && sounding(currentOctave) === pendingOctaveShift.fromOct) {
+        const others = octavePool.filter(o => sounding(o) !== pendingOctaveShift.fromOct);
+        if (others.length) currentOctave = others[Math.floor(Math.random() * others.length)];
+      }
+      currentOctave = sounding(currentOctave);
+      if (pendingOctaveShift) {
+        if (currentOctave === pendingOctaveShift.fromOct) pendingOctaveShift = null;
+        else pendingOctaveShift.toOct = currentOctave;
+      }
+    }
 
     function maybeRotateOctave() {
       pendingOctaveShift = null;
       if (state.settings.varyOctaves === false) {
         if (currentOctave !== 4) { currentOctave = 4; }
+        octavePool = [4];
         cleanInOctave = 0;
+        return;
+      }
+      if (isConfirming()) {
+        // A confirmation question uses that step's own octaves
+        octavePool = allowedOctavesForSpec(currentSpec);
+        if (!octavePool.includes(currentOctave)) currentOctave = octavePool.includes(4) ? 4 : octavePool[0];
         return;
       }
       const octSpec = selectedMode === 'auto' ? FRONTIER[activeFrontierIndex()] : currentSpec;
@@ -2801,6 +2927,7 @@
         cleanInOctave = 0;
       }
       const pool = allowedOctavesForSpec(octSpec);
+      octavePool = pool;
       if (pool.length <= 1) {
         if (currentOctave !== pool[0]) { currentOctave = pool[0]; }
         cleanInOctave = 0;
@@ -3005,23 +3132,52 @@
       });
     }
 
+    function isConfirmationDue(s) {
+      return !state.mastered[s.id] && !!state.ready[s.id] && todayKey() > state.ready[s.id];
+    }
+
+    // Take the step's own keys in turn, so confirmation covers what the step teaches
+    function nextConfirmKey(spec) {
+      const pool = Array.isArray(spec.keys) ? spec.keys : [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+      const turn = confirmTurns[spec.id] === undefined
+        ? Math.floor(Math.random() * pool.length)
+        : confirmTurns[spec.id] + 1;
+      confirmTurns[spec.id] = turn;
+      return pool[turn % pool.length];
+    }
+
     function pickSpecForPrompt() {
       if (selectedMode !== 'auto') return STAGE_BY_ID[selectedMode] || FRONTIER[0];
-      const today = todayKey();
       const frontierIdx = activeFrontierIndex();
 
-      const day2Confirm = FRONTIER.find(s => !state.mastered[s.id] && state.ready[s.id] && today > state.ready[s.id]);
-      if (day2Confirm && Math.random() < 0.65) {
-        return day2Confirm;
-      }
-
-      if (warmupStepsLeft > 0 && frontierIdx >= 2) {
+      if (state.settings.warmup && warmupStepsLeft > 0 && frontierIdx >= 2) {
         const idx = Math.max(0, frontierIdx - warmupStepsLeft);
         warmupStepsLeft--;
+        confirmBlock = null;
         return FRONTIER[idx];
       }
 
-      const reviewPool = FRONTIER.slice(0, frontierIdx).filter(s => state.mastered[s.id] || state.ready[s.id]);
+      if (confirmBlock && (confirmBlock.left <= 0 || !isConfirmationDue(STAGE_BY_ID[confirmBlock.id]))) {
+        confirmBlock = null;
+      }
+      if (!confirmBlock) {
+        const due = FRONTIER.find(isConfirmationDue);
+        if (due) {
+          // Run in blocks (one cadence's worth) so the key stays steady; still about 65% of questions
+          const every = Number(state.settings.cadenceEvery !== undefined ? state.settings.cadenceEvery : 5);
+          const len = every > 0 ? every : 5;
+          if (Math.random() < 0.65 / (len * 0.35 + 0.65)) {
+            confirmBlock = { id: due.id, left: len, keyPc: nextConfirmKey(due) };
+          }
+        }
+      }
+      if (confirmBlock) {
+        confirmBlock.left--;
+        return STAGE_BY_ID[confirmBlock.id];
+      }
+
+      const reviewPool = FRONTIER.slice(0, frontierIdx)
+        .filter(s => (state.mastered[s.id] || state.ready[s.id]) && !isConfirmationDue(s));
       if (reviewPool.length > 0 && Math.random() < 0.20) {
         return reviewPool[Math.floor(Math.random() * reviewPool.length)];
       }
@@ -3034,6 +3190,7 @@
     function recordOutcome(misses) {
       lastMilestoneMsg = null;
       trackPracticeTime();
+      state.lastPracticed = Date.now();
       ensureTodayDaily().rounds++;
       if (misses === 0) {
         cleanInOctave++;
@@ -3076,6 +3233,12 @@
       saveState();
     }
 
+    function scoreOnce(misses) {
+      if (promptScored) return;
+      promptScored = true;
+      recordOutcome(misses);
+    }
+
     function clearTimers() {
       timers.forEach(t => clearTimeout(t));
       timers = [];
@@ -3110,11 +3273,23 @@
       });
     }
 
+    const flashTimers = new Map();
+
+    // Flash timers are kept apart from lesson timers, so pausing or moving on never leaves a key coloured
     function flashKey(midi, cls, ms = 300) {
       const arr = keyEls.get(midi);
       if (!arr) return;
+      const id = `${midi}:${cls}`;
+      clearTimeout(flashTimers.get(id));
       arr.forEach(el => el.classList.add(cls));
-      timers.push(setTimeout(() => arr.forEach(el => el.classList.remove(cls)), ms));
+      flashTimers.set(id, setTimeout(() => {
+        flashTimers.delete(id);
+        if (cls === 'hit' && foundChordNotes.has(midi)) return;
+        arr.forEach(el => {
+          if (cls === 'pressed') refreshPressedVisual(el);
+          else el.classList.remove(cls);
+        });
+      }, ms));
     }
 
     function updateActionButtons() {
@@ -3158,6 +3333,9 @@
     let lastChordBuildKeyDeg = null;
 
     function pickKeyForSpec(spec) {
+      if (isConfirming()) {
+        return spec.newKeyEveryRound ? pickNoRepeat([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], currentKeyPc) : confirmBlock.keyPc;
+      }
       const keySpec = selectedMode === 'auto' ? FRONTIER[activeFrontierIndex()] : spec;
       const pool = Array.isArray(keySpec.keys)
         ? keySpec.keys
@@ -3227,6 +3405,7 @@
       currentSpec = pickSpecForPrompt();
       maybeRotateOctave();
       currentKeyPc = pickKeyForSpec(currentSpec);
+      settleOctave();
       const tonicMidi = tonicMidiFor(currentKeyPc, currentOctave);
       missesThisPrompt = 0;
       promptChords = [];
@@ -3440,14 +3619,18 @@
       clearTimers();
       waitingForNextRound = false;
       isRetryOfPrompt = false;
+      promptScored = false;
+      cadenceThen = null;
       trackPracticeTime();
+      queueWarmupIfDue();
       buildPrompt();
 
       const cadEvery = Number(state.settings.cadenceEvery !== undefined ? state.settings.cadenceEvery : 5);
       const keyChanged = cadKeyPc !== null && cadKeyPc !== currentKeyPc;
       const octChanged = cadOct !== null && (cadOct !== currentOctave || !!pendingOctaveShift);
       const periodicDue = cadEvery > 0 && sinceCad >= cadEvery;
-      const needCadence = cadKeyPc === null || keyChanged || octChanged || periodicDue;
+      const needCadence = cadKeyPc === null || keyChanged || octChanged || periodicDue || forceCadence;
+      forceCadence = false;
 
       if (needCadence) {
         const octShift = pendingOctaveShift;
@@ -3480,7 +3663,7 @@
       phase = 'jam';
       jamBtn.classList.add('btn-active');
       playBtn.textContent = 'Play';
-      currentSpec = pickSpecForPrompt();
+      currentSpec = selectedMode === 'auto' ? FRONTIER[activeFrontierIndex()] : (STAGE_BY_ID[selectedMode] || FRONTIER[0]);
       currentActiveNotes = activeMidisForSpec(currentSpec, currentKeyPc, currentOctave);
       if (currentActiveNotes.length < 3) currentActiveNotes = [60, 62, 64, 67, 69];
       promptNotes = [currentActiveNotes[0]];
@@ -3492,11 +3675,13 @@
       statusText.textContent = 'Jam along';
 
       const t = tonicMidiFor(currentKeyPc, 3);
+      // I – vi – IV – V built from the selected mode's own notes
+      const s = currentScaleSteps();
       const chords = [
-        [t, t + 4, t + 7],
-        [t - 3, t, t + 4],
-        [t, t + 5, t + 9],
-        [t - 1, t + 2, t + 7]
+        [t, t + s[2], t + s[4]],
+        [t + s[5] - 12, t, t + s[2]],
+        [t, t + s[3], t + s[5]],
+        [t + s[6] - 12, t + s[1], t + s[4]]
       ];
       jamBeat = 0;
       const tick = () => {
@@ -3571,7 +3756,7 @@
       const finishPromptSuccess = () => {
         phase = 'feedback';
         const hadMisses = missesThisPrompt > 0;
-        if (!isRetryOfPrompt) recordOutcome(missesThisPrompt);
+        if (!promptScored) scoreOnce(missesThisPrompt);
         else if (!hadMisses) recentCleanStreak++;
         updateActionButtons();
 
@@ -3623,7 +3808,7 @@
           flashKey(midi, 'nudge', 300);
         } else {
           phase = 'feedback';
-          recordOutcome(2);
+          scoreOnce(2);
           updateActionButtons();
           flashKey(midi, 'nudge', 360);
           setStatus('Watch & listen', false, 'ear');
@@ -3651,7 +3836,7 @@
           flashKey(midi, 'nudge', 300);
         } else {
           phase = 'feedback';
-          recordOutcome(2);
+          scoreOnce(2);
           updateActionButtons();
           flashKey(midi, 'nudge', 360);
           setStatus('Watch & listen', false, 'ear');
@@ -3731,6 +3916,10 @@
       paused = false;
       clearTimers();
       phase = 'idle';
+      promptScored = false;
+      forceCadence = false;
+      cadenceThen = null;
+      confirmBlock = null;
       PianoMic.muteFor(120);
       PianoMic.updateButton();
       cadKeyPc = null;
@@ -3802,22 +3991,71 @@
 
     importBtn.addEventListener('click', () => importFile.click());
 
+    let pendingImport = null;
+    const isPlainObject = v => !!v && typeof v === 'object' && !Array.isArray(v);
+
+    // Returns the saved progress inside a Kease backup, or null for any other file
+    function readBackup(parsed) {
+      if (!isPlainObject(parsed)) return null;
+      if (parsed.app !== undefined && parsed.app !== 'kease' && parsed.app !== 'keys') return null;
+      const saved = isPlainObject(parsed.state) ? parsed.state : parsed;
+      if (!Number.isFinite(saved.skill) || !isPlainObject(saved.stats) || !isPlainObject(saved.settings)) return null;
+      const optional = ['hist', 'ready', 'mastered', 'modeStore'];
+      if (optional.some(k => saved[k] !== undefined && saved[k] !== null && !isPlainObject(saved[k]))) return null;
+      return saved;
+    }
+
+    function countAttempts(saved) {
+      const sets = [saved.stats];
+      Object.entries(saved.modeStore || {}).forEach(([mode, store]) => {
+        if (mode !== (saved.mode || 'major') && store) sets.push(store.stats);
+      });
+      return sets.reduce((total, stats) => total + Object.values(stats || {})
+        .reduce((n, x) => n + (Number(x && x.tries) || 0), 0), 0);
+    }
+
+    function closeImportConfirm() {
+      pendingImport = null;
+      importConfirmRow.classList.add('hidden');
+    }
+
     importFile.addEventListener('change', async () => {
       const file = importFile.files && importFile.files[0];
       importFile.value = '';
       if (!file) return;
+      closeImportConfirm();
       try {
         const parsed = JSON.parse(await file.text());
-        const incoming = parsed && parsed.state ? parsed.state : parsed;
-        if (!incoming || typeof incoming.skill !== 'number') {
+        const saved = readBackup(parsed);
+        if (!saved) {
           flashBackupMsg('Not a valid Kease backup file');
           return;
         }
+        const when = new Date(parsed.exportedAt || saved.lastPlayed || NaN);
+        const date = Number.isNaN(when.getTime()) ? '' : `saved ${when.toLocaleDateString()}, `;
+        const n = countAttempts(saved);
+        pendingImport = saved;
+        importConfirmText.textContent =
+          `Replace your progress and settings with this backup (${date}${n} attempt${n === 1 ? '' : 's'})?`;
+        importConfirmRow.classList.remove('hidden');
+      } catch (e) {
+        flashBackupMsg('Could not read backup file');
+      }
+    });
+
+    importCancelBtn.addEventListener('click', closeImportConfirm);
+
+    importConfirmBtn.addEventListener('click', () => {
+      const incoming = pendingImport;
+      closeImportConfirm();
+      if (!incoming) return;
+      try {
         state = hydrateMasteryState({
           mode: (incoming.mode && SCALES[incoming.mode]) ? incoming.mode : 'major',
           modeStore: incoming.modeStore || {},
           skill: Math.max(0, Math.min(FRONTIER.length - 0.05, incoming.skill)),
           lastPlayed: incoming.lastPlayed || Date.now(),
+          lastPracticed: incoming.lastPracticed || incoming.lastPlayed || 0,
           stats: incoming.stats || {},
           hist: incoming.hist || {},
           ready: incoming.ready || {},
@@ -3827,7 +4065,7 @@
         });
         modeSelect.value = state.mode || 'major';
         syncGoalControls();
-        cadenceStyleSelect.value = state.settings.cadenceType || 'I-IV-V-I';
+        syncCadenceStyleOptions();
         cadenceEverySelect.value = String(state.settings.cadenceEvery !== undefined ? state.settings.cadenceEvery : 5);
         resStyleSelect.value = state.settings.resStyle || 'nearest';
         cadenceTempoSelect.value = String(state.settings.cadenceTempo || 1);
@@ -3843,9 +4081,10 @@
         varyOctavesToggle.checked = state.settings.varyOctaves !== false;
         micOnToggle.checked = !!state.settings.micOn;
         syncMicBoostUI();
-        AudioEngine.updateGain();
+        warmupStepsLeft = 0;
         if (state.settings.micOn) PianoMic.start();
         else PianoMic.stop(true);
+        AudioEngine.updateGain();
         saveState();
         buildKeyboard();
         applyModeSelection(selectedMode);
@@ -3874,6 +4113,7 @@
         saveState();
         const res = await PianoMic.start();
         if (!res.ok) {
+          if (res.cancelled) return false;
           state.settings.micOn = false;
           micOnToggle.checked = false;
           saveState();
@@ -4001,7 +4241,8 @@
       setMicMode(micOnToggle.checked, 'settings');
     });
     micBtn.addEventListener('click', () => {
-      setMicMode(!state.settings.micOn, 'bar');
+      // If the setting is on but nothing is listening yet, one tap starts it
+      setMicMode(!(state.settings.micOn && PianoMic.active), 'bar');
     });
     const onMicBoostSlider = () => {
       const idx = Math.min(MIC_BOOST_STOPS.length - 1, Math.max(0, Math.round(Number(micBoostSlider.value) || 0)));
@@ -4095,6 +4336,8 @@
     });
 
     resetProgressBtn.addEventListener('click', () => {
+      const name = (SCALES[state.mode] || SCALES.major).name;
+      resetConfirmText.textContent = `Reset ${name} progress? Other modes are kept.`;
       resetRow.classList.add('hidden');
       resetConfirmRow.classList.remove('hidden');
     });
@@ -4108,7 +4351,9 @@
       state.hist = {};
       state.ready = {};
       state.mastered = {};
+      delete state.modeStore[state.mode];
       warmupStepsLeft = 0;
+      confirmBlock = null;
       resetConfirmRow.classList.add('hidden');
       resetRow.classList.remove('hidden');
       saveState();
@@ -4143,7 +4388,7 @@
       if (phase !== 'listening') return;
       phase = 'feedback';
       missesThisPrompt = Math.max(2, missesThisPrompt + 1);
-      recordOutcome(2);
+      scoreOnce(2);
       updateActionButtons();
       setStatus('Watch & listen', false, 'ear');
       revealAndRetry();
@@ -4159,14 +4404,31 @@
       if (freePlay) return;
       AudioEngine.ensure();
       if (jamActive) stopJam();
-      const returnPhase = (phase === 'idle' || paused || !promptNotes.length) ? 'idle' : 'listening';
+      if (phase === 'feedback') {
+        // Already answered: the cadence leads into the next question instead of re-asking this one
+        forceCadence = true;
+        if (waitingForNextRound) startNewRound();
+        return;
+      }
+      let then;
+      if (phase === 'playing' && cadenceThen) then = cadenceThen;
+      else if (paused) then = 'paused';
+      else if (phase === 'idle' || !promptNotes.length) then = 'idle';
+      else if (phase === 'listening') then = 'listening';
+      else then = 'question'; // the question has not been fully heard yet
       clearTimers();
+      cadenceThen = then;
+      paused = false;
       playCadence(tonicMidiFor(currentKeyPc, currentOctave), `Key of ${KEY_NAMES[currentKeyPc]}`, () => {
+        cadenceThen = null;
         if (paused || freePlay || jamActive) return;
-        phase = returnPhase;
+        if (then === 'question') { launchCurrentPrompt(); return; }
+        paused = then === 'paused';
+        phase = then === 'listening' ? 'listening' : 'idle';
         renderDots();
         updateActionButtons();
-        if (returnPhase === 'listening') setListeningStatus();
+        if (then === 'listening') setListeningStatus();
+        else if (paused) setStatus('Paused', false);
         else setStatus('Tap Play', false, specIconKey(currentSpec));
       });
       updateActionButtons();
@@ -4195,7 +4457,8 @@
     const portraitMQ = window.matchMedia('(orientation: portrait)');
     const handlePortraitAutoPause = (e) => {
       if (e.matches) {
-        if (!freePlay && !jamActive && phase !== 'idle') pauseSession();
+        stopJam();
+        if (!freePlay && phase !== 'idle') pauseSession();
         checkForUpdate();
       } else {
         stopMicTestUI(false);
@@ -4208,6 +4471,11 @@
     buildKeyboard();
     applyModeSelection('auto');
     updateProgressSummary();
+    if (state.settings.micOn) { // listen again after a relaunch
+      PianoMic.start().then(res => {
+        if (!res.ok && !res.cancelled) micTestMsg.textContent = 'Mic is not listening yet. Tap the Mic button to start it.';
+      });
+    }
 
     // Auto-update check: when opened, rotated upright, brought back to the front, or periodically,
     // compare APP_VERSION on GitHub and load the new version via ?v=<version> when idle.
@@ -4229,14 +4497,22 @@
         }
       } catch (e) {}
     }
+    function busyForUpdate() {
+      return phase !== 'idle' || jamActive || (freePlay && !portraitMQ.matches) || activePointers.size > 0
+        || micMatchBusy || PianoMic.testActive || !!pendingImport || !goalModal.classList.contains('hidden');
+    }
     function applyUpdateIfIdle() {
-      if (!pendingUpdate) return;
-      if (phase !== 'idle' || jamActive) return;
-      if (versionLabel) versionLabel.textContent = `Updating to ${pendingUpdate}…`;
-      setStatus('Updating…', false);
+      if (!pendingUpdate || busyForUpdate()) return;
       const target = pendingUpdate;
       pendingUpdate = null;
+      if (versionLabel) versionLabel.textContent = `Updating to ${target}…`;
+      setStatus('Updating…', false);
       setTimeout(() => {
+        if (busyForUpdate()) { // something started playing in the meantime
+          pendingUpdate = target;
+          versionLabel.textContent = APP_VERSION;
+          return;
+        }
         try { sessionStorage.setItem('keys.updateTried', target); } catch (e) {}
         location.replace(location.pathname + '?v=' + encodeURIComponent(target));
       }, 650);
@@ -4253,7 +4529,7 @@
       }
     });
     setTimeout(checkForUpdate, 1500);
-    setInterval(() => { if (!document.hidden && phase === 'idle' && !jamActive) checkForUpdate(); }, 60000);
+    setInterval(() => { if (!document.hidden && !busyForUpdate()) checkForUpdate(); }, 60000);
     setInterval(applyUpdateIfIdle, 5000);
 
     if ('serviceWorker' in navigator) {

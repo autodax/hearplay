@@ -1,0 +1,37 @@
+# Kease changelog
+
+What changed in each version, in plain language. Newest first.
+
+## 2026-11-28.8
+
+Fixes from a full audit of the app.
+
+### Scoring and lessons
+- Each question is now scored once. A miss followed by the correct retry, or Show Me, counts as one miss and one round (it used to count twice).
+- Chords in high keys can always be finished: the chord moves down an octave when its top note would not fit.
+- The app no longer announces a new top octave while playing a lower one.
+- Second-day confirmation questions now use the step's own keys and octaves, in short blocks with a steady key.
+- The warm-up now also runs when you come back to an open app after a break: 3 questions, 4 after a day away, 5 after three days.
+
+### Microphone mode
+- A single ringing piano note is counted once. The same note counts again when you strike it again.
+- The mic starts listening again after the app is reopened. The button lights only while it is really listening, and one tap switches it.
+
+### Buttons and screens
+- Cadence: after an answer it leads into the next question; during a question it replays the cadence and then the question; while paused it plays and stays paused.
+- Jam follows the selected mode and stops when the phone is turned upright.
+- Keys no longer stay colored or pressed after a pause or a quick answer.
+- App updates wait until you are not playing, including in Free Play.
+
+### Settings and backups
+- Import accepts only Kease backups and asks before replacing your progress.
+- Reset says which mode it clears. Other modes are kept.
+- In Dorian, Phrygian, Lydian, Mixolydian and Locrian, the cadence style list shows only choices that sound different, and the seventh-chord choice now plays a seventh chord.
+
+### Offline and project files
+- Kease no longer deletes other apps' saved offline files on the same website.
+- Updated the overview and working rules, added this changelog and CLAUDE.md.
+
+## Earlier versions
+
+Versions up to 2026-11-28.7 were released before this changelog existed. Their history is in the repository's commit list.

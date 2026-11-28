@@ -10,6 +10,7 @@ Companion to Steve's Ear Trainer (`autodax/ear`), but a clean-slate standalone a
 - `keys-sw.js`: offline service worker caching the page, icons, and Salamander piano samples for the full 88-key range.
 - `icon-180.png`, `icon-512.png`: Option B chosen by Steve Nov 26 2026 — periwinkle piano keys with one burnt orange lit home key and deep indigo sharp keys on a pure black background (`?v=1`). Also set as `MediaMetadata` artwork in `AudioEngine` for the Dynamic Island and lock screen while playing.
 - `piano/`: Salamander Grand Piano `.m4a` samples (CC BY 3.0, Alexander Holm, copied from `autodax/ear`).
+- `CHANGELOG.md`: plain-language list of changes per version.
 - `assets/piano-warm-ivory.png`: reference keyboard artwork showing two keys pressed (one white, one black).
 - `assets/piano-warm-ivory-template.png`: clean two-octave warm ivory template (15 white keys, 10 black keys, aspect ratio ~3.02:1).
 
@@ -50,6 +51,18 @@ Companion to Steve's Ear Trainer (`autodax/ear`), but a clean-slate standalone a
 - **Piano Microphone Mode (Nov 28 2026):** Optional **Listen to real piano** toggle in Portrait → Settings and synced **Mic** button beside **Cadence** in the landscape top bar (sky blue when listening, warm amber while paused for app audio). Uses NSDF McLeod pitch detection (`C2`–`C7`) over Web Audio with continuous `play-and-record` audioSession, `echoCancellation: true`, and strict `PianoMic.muteFor(...)` mute windows during cadence/prompt/resolution/reveal/error/screen-tap audio to prevent self-hearing. Audio gain (`0.95 × (micOn ? boost : 1) -> destination`, no compressor, preserving Kease's clean uncompressed original piano tone when mic is off), **Note loudness with mic** slider (27 perceptual stops from `0.02×` to `1.5×`, centered around Steve's `0.15×` sweet spot with `0.01×` steps nearby), **Match volume** (`[60,64,67]`, `1.2 s`, `0.8`, `900 ms` gap + `700 ms` mic settle with `micOverride` isolation), and **Test piano mic**. Accepts matching pitch classes in **any octave** mapped onto the active keys (for 49/61-key keyboards), ignores notes outside the blue-highlighted keys silently like touch mode, keeps the touchscreen active simultaneously, and displays a warm-amber **Roll chord** tag on simultaneous chord prompts when Mic mode is enabled.
 - **Color preferences (carried over from `ear`):** Blue/periwinkle accent palette (`#7eabff`, `#5a86ee`, `#bfe3ff`), muted orange (`#d9895a`) for gentle miss cues, **no green anywhere**.
 
+## Choices made during the audit fixes (v2026-11-28.8, Nov 28 2026; not yet confirmed by Steve)
+
+Steve asked for every audit finding to be fixed. Where a fix needed a judgment call, this is what was chosen:
+
+- **Scoring:** one scored result per question. Scores saved before this version were left as they were.
+- **Confirmation questions:** run in blocks of one cadence length using the step's own keys (in turn) and octaves; still about 65% of questions while one is due. Ordinary review questions keep the steady key, as decided earlier.
+- **Warm-up length:** 3 questions after more than 10 minutes away, 4 after a day, 5 after three days.
+- **Cadence during answer playback:** the cadence plays before the next question.
+- **Cadence styles in the five church modes:** list reduced to Mode cadence, I chord, Seventh chord on I, Several tonics, Single tonic.
+- **Reset:** clears only the current mode and says so.
+- **Mic counting:** a recently heard note counts again only after a fresh strike. Very soft repeats may need to be played a little louder.
+
 ## Brainstormed progression (ideas, not yet finalized)
 
 How the seamless adaptive engine could expand challenges gradually from zero knowledge to melodies and chords:
@@ -83,7 +96,10 @@ How the seamless adaptive engine could expand challenges gradually from zero kno
 - **Piano audio:** Reuse the Salamander Grand Piano `.m4a` samples (CC BY 3.0, Alexander Holm) and the offline service worker pattern from `autodax/ear` so it sounds like a real grand piano and works offline on iPhone.
 - **iPhone PWA lessons:** Reuse the audio session unlocking (`navigator.audioSession` + silent element for the mute switch), safe-area handling, no-zoom (`maximum-scale=1`), and clean audio release from `autodax/ear/notes/ear.md`. On the keyboard, attach a non-passive `touchstart` listener with `e.preventDefault()` to suppress iOS Safari's long-press magnifying glass (CSS `user-select: none` and `pointerdown` alone are not enough).
 - **Landscape while lying down on iPhone:** iOS Safari does not support `screen.orientation.lock('landscape')` or manifest `orientation: "landscape"`. Holding the iPhone upside down (cameras at the bottom) keeps iOS locked in whichever full-size landscape direction is active without rotating to portrait.
-- **Auto-updates:** Checks GitHub's `APP_VERSION` on open and when returning to the foreground (`checkForUpdate()`), reloading via `?v=<version>` when idle (guarded by `sessionStorage` `keys.updateTried` so it never loops on iOS). Always bump `APP_VERSION` on every push.
+- **Auto-updates:** Checks GitHub's `APP_VERSION` on open and when returning to the foreground (`checkForUpdate()`), reloading via `?v=<version>` when idle (`busyForUpdate()`: never during a lesson, Jam, landscape Free Play, mic test or an open confirmation; guarded by `sessionStorage` `keys.updateTried` so it never loops on iOS). Always bump `APP_VERSION` on every push.
+- **Shared website:** other apps live on the same origin, so `keys-sw.js` may only delete caches starting with `keys-cache-`.
+- **Scoring:** use `scoreOnce()` (never `recordOutcome()` directly) so a question is counted once.
+- **Key flashes:** `flashKey()` keeps its own timers so `clearTimers()` can't leave a key colored.
 - **Landscape viewport:** Design specifically for landscape iPhone (e.g. `874 × 402` / standalone safe areas on left & right for Dynamic Island and home indicator).
 
 ## Open questions to brainstorm next
