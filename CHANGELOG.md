@@ -2,6 +2,10 @@
 
 What changed in each version, in plain language. Newest first.
 
+## 2026-11-28.17
+
+- Added a **Sound** option in portrait settings to choose between **Piano (Salamander)** and **Synth**, along with a **Synth warmth – brightness** slider.
+
 ## 2026-11-28.16
 
 - When the microphone is off, HearPlay switches to listening even sooner (right away on single notes and chords, and slightly before the last tone on phrases) so fast answers are never treated as interruptions.

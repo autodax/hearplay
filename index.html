@@ -993,6 +993,26 @@
         </select>
       </div>
       <div class="p-row">
+        <label for="soundSourceSelect">Sound</label>
+        <select id="soundSourceSelect" class="stage-select" style="max-width:230px;">
+          <option value="piano">Piano (Salamander)</option>
+          <option value="synth">Synth</option>
+        </select>
+      </div>
+      <div id="synthToneRow" class="p-row hidden" style="flex-direction:column;align-items:stretch;gap:6px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <label for="synthToneSlider">Synth warmth – brightness</label>
+          <span id="synthToneVal" class="goal-val">Balanced (60%)</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <span class="p-muted" style="font-size:12px;">Warm</span>
+          <div class="goal-slider-wrap" style="flex:1;">
+            <input id="synthToneSlider" class="goal-slider" type="range" min="15" max="100" step="1" value="60" aria-label="Synth warmth to brightness" />
+          </div>
+          <span class="p-muted" style="font-size:12px;">Bright</span>
+        </div>
+      </div>
+      <div class="p-row">
         <label for="keyboardSelect">Keyboard</label>
         <select id="keyboardSelect" class="stage-select" style="max-width:230px;">
           <option value="single">2 Octaves (Single tier)</option>
@@ -1163,7 +1183,7 @@
   </div>
 
   <script>
-    const APP_VERSION = '2026-11-28.16';
+    const APP_VERSION = '2026-11-28.17';
 
     // =========================================================================
     // 1. Real Salamander Grand Piano Audio Engine + iOS Silent-Switch Bypass
@@ -1369,11 +1389,70 @@
         return bestDist <= 3 ? best : null;
       },
 
+      useSynth() {
+        return typeof state !== 'undefined' && state.settings && state.settings.soundSource === 'synth';
+      },
+
+      synthBrightness() {
+        const raw = (typeof state !== 'undefined' && state.settings) ? Number(state.settings.synthBrightness) : NaN;
+        const pct = Number.isFinite(raw) ? Math.min(100, Math.max(15, raw)) : 60;
+        return pct / 100;
+      },
+
+      playSynthVoice(ctx, midi, t0, velocity, holdSec, releaseSec = null) {
+        const freq = this.midiToFreq(midi);
+        const b = this.synthBrightness();
+        const registerScale = Math.max(0.55, 1.25 - (midi - 48) * 0.015);
+        const maxHoldDecay = holdSec !== null ? holdSec : (3.2 * registerScale);
+        const decay = releaseSec !== null ? (maxHoldDecay + releaseSec) : maxHoldDecay;
+
+        const env = ctx.createGain();
+        const peakGain = 0.28 * velocity;
+        env.gain.setValueAtTime(0.0001, t0);
+        env.gain.linearRampToValueAtTime(peakGain, t0 + 0.010);
+        if (holdSec === null) {
+          env.gain.exponentialRampToValueAtTime(peakGain * 0.18, t0 + decay * 0.55);
+        }
+        env.gain.exponentialRampToValueAtTime(0.0008, t0 + decay);
+
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.Q.setValueAtTime(1.1, t0);
+        const startCutoff = Math.min(14000, freq * (2.5 + b * 7.5));
+        const settleCutoff = Math.max(260, freq * (1.2 + b * 1.4));
+        filter.frequency.setValueAtTime(startCutoff, t0);
+        filter.frequency.exponentialRampToValueAtTime(settleCutoff, t0 + Math.min(0.45, decay));
+
+        const oscs = [
+          { r: 1, g: 1.00, t: 'triangle', df: 1.00 },
+          { r: 2, g: 0.42 * (0.6 + b * 0.6), t: 'sine', df: 0.62 },
+          { r: 3, g: 0.18 * (0.4 + b * 0.8), t: 'sine', df: 0.38 },
+          { r: 4, g: 0.09 * (0.2 + b * 1.0), t: 'sine', df: 0.22 }
+        ].map(p => {
+          const osc = ctx.createOscillator();
+          const g = ctx.createGain();
+          osc.type = p.t;
+          osc.frequency.setValueAtTime(freq * p.r, t0);
+          const hDecay = Math.max(0.22, decay * p.df);
+          g.gain.setValueAtTime(Math.max(0.0001, p.g), t0);
+          g.gain.exponentialRampToValueAtTime(0.0008, t0 + hDecay);
+          osc.connect(g);
+          g.connect(filter);
+          osc.start(t0);
+          osc.stop(t0 + decay + 0.1);
+          return osc;
+        });
+
+        filter.connect(env);
+        env.connect(this.master);
+        return { env, oscs };
+      },
+
       // Live key press: sustains naturally while held, releases smoothly when lifted
       noteOn(midi, velocity = 0.88) {
         const ctx = this.ensure();
         const t0 = ctx.currentTime + 0.004;
-        const sampleMidi = this.nearestSample(midi);
+        const sampleMidi = this.useSynth() ? null : this.nearestSample(midi);
         let stopped = false;
 
         if (sampleMidi !== null) {
@@ -1403,49 +1482,18 @@
           };
         }
 
-        // Warm synth fallback with long sustain while held
-        const freq = this.midiToFreq(midi);
-        const env = ctx.createGain();
-        env.gain.setValueAtTime(0.0001, t0);
-        env.gain.linearRampToValueAtTime(0.28 * velocity, t0 + 0.008);
-        env.gain.exponentialRampToValueAtTime(0.001, t0 + 4.8);
-
-        const filter = ctx.createBiquadFilter();
-        filter.type = 'lowpass';
-        filter.frequency.setValueAtTime(Math.min(5200, freq * 8), t0);
-        filter.frequency.exponentialRampToValueAtTime(Math.max(520, freq * 2.1), t0 + 0.45);
-
-        const oscs = [
-          { r: 1, g: 1.0, t: 'triangle' },
-          { r: 2, g: 0.35, t: 'sine' },
-          { r: 3, g: 0.14, t: 'sine' }
-        ].map(p => {
-          const osc = ctx.createOscillator();
-          const g = ctx.createGain();
-          osc.type = p.t;
-          osc.frequency.setValueAtTime(freq * p.r, t0);
-          g.gain.value = p.g;
-          osc.connect(g);
-          g.connect(filter);
-          osc.start(t0);
-          osc.stop(t0 + 4.9);
-          return osc;
-        });
-
-        filter.connect(env);
-        env.connect(this.master);
-
+        const { env, oscs } = this.playSynthVoice(ctx, midi, t0, velocity, null);
         return {
           stop() {
             if (stopped || !AudioEngine.ctx || AudioEngine.ctx.state === 'closed') return;
             stopped = true;
-            const now = Math.max(t0 + 0.50, AudioEngine.ctx.currentTime);
-            const rel = 0.90;
+            const now = Math.max(t0 + 0.16, AudioEngine.ctx.currentTime);
+            const rel = 0.22;
             try {
               env.gain.cancelScheduledValues(now);
-              env.gain.setValueAtTime(Math.max(0.001, env.gain.value), now);
-              env.gain.exponentialRampToValueAtTime(0.0006, now + rel);
-              oscs.forEach(o => { try { o.stop(now + rel + 0.06); } catch (e) {} });
+              env.gain.setValueAtTime(Math.max(0.0005, env.gain.value), now);
+              env.gain.exponentialRampToValueAtTime(0.0001, now + rel);
+              oscs.forEach(o => { try { o.stop(now + rel + 0.04); } catch (e) {} });
             } catch (e) {}
           }
         };
@@ -1454,7 +1502,7 @@
       note(midi, when = 0, duration = 0.9, velocity = 0.85, releaseSec = null) {
         const ctx = this.ensure();
         const t0 = when > 0 ? when : ctx.currentTime + 0.005;
-        const sampleMidi = this.nearestSample(midi);
+        const sampleMidi = this.useSynth() ? null : this.nearestSample(midi);
 
         if (sampleMidi !== null) {
           const src = ctx.createBufferSource();
@@ -1483,36 +1531,8 @@
           return;
         }
 
-        const freq = this.midiToFreq(midi);
-        const env = ctx.createGain();
-        env.gain.setValueAtTime(0.0001, t0);
-        env.gain.linearRampToValueAtTime(0.28 * velocity, t0 + 0.008);
-        const decay = releaseSec !== null ? (duration + releaseSec) : Math.max(0.45, Math.min(2.0, duration * 1.25));
-        env.gain.exponentialRampToValueAtTime(0.0008, t0 + decay);
-
-        const filter = ctx.createBiquadFilter();
-        filter.type = 'lowpass';
-        filter.frequency.setValueAtTime(Math.min(5200, freq * 8), t0);
-        filter.frequency.exponentialRampToValueAtTime(Math.max(520, freq * 2.1), t0 + 0.35);
-
-        [
-          { r: 1, g: 1.0, t: 'triangle' },
-          { r: 2, g: 0.35, t: 'sine' },
-          { r: 3, g: 0.14, t: 'sine' }
-        ].forEach(p => {
-          const osc = ctx.createOscillator();
-          const g = ctx.createGain();
-          osc.type = p.t;
-          osc.frequency.setValueAtTime(freq * p.r, t0);
-          g.gain.value = p.g;
-          osc.connect(g);
-          g.connect(filter);
-          osc.start(t0);
-          osc.stop(t0 + decay + 0.05);
-        });
-
-        filter.connect(env);
-        env.connect(this.master);
+        const holdSec = Math.max(0.45, Math.min(2.0, duration * 1.25));
+        this.playSynthVoice(ctx, midi, t0, velocity, holdSec, releaseSec);
       },
 
       chord(midis, when = 0, duration = 1.8, velocity = 0.28, releaseSec = null) {
@@ -2289,7 +2309,9 @@
       goalRounds: 40,
       goalMinutes: 15,
       micOn: false,
-      micBoost: 0.15
+      micBoost: 0.15,
+      soundSource: 'piano',
+      synthBrightness: 60
     };
 
     const STORE_KEY = 'keys.state.v2';
@@ -2426,6 +2448,10 @@
     const cadenceTempoSelect = document.getElementById('cadenceTempoSelect');
     const noteTempoSelect = document.getElementById('noteTempoSelect');
     const resTempoSelect = document.getElementById('resTempoSelect');
+    const soundSourceSelect = document.getElementById('soundSourceSelect');
+    const synthToneRow = document.getElementById('synthToneRow');
+    const synthToneSlider = document.getElementById('synthToneSlider');
+    const synthToneVal = document.getElementById('synthToneVal');
     const keyboardSelect = document.getElementById('keyboardSelect');
     const sharedCRow = document.getElementById('sharedCRow');
     const sharedCToggle = document.getElementById('sharedCToggle');
@@ -2599,6 +2625,17 @@
     cadenceTempoSelect.value = String(state.settings.cadenceTempo || 1);
     noteTempoSelect.value = String(state.settings.noteTempo || 1);
     resTempoSelect.value = String(state.settings.resTempo || 1);
+    function syncSynthUI() {
+      const src = state.settings.soundSource === 'synth' ? 'synth' : 'piano';
+      const pct = Math.min(100, Math.max(15, Math.round(Number(state.settings.synthBrightness) || 60)));
+      soundSourceSelect.value = src;
+      synthToneSlider.value = String(pct);
+      const label = pct < 35 ? 'Warm' : (pct <= 70 ? 'Balanced' : 'Bright');
+      synthToneVal.textContent = `${label} (${pct}%)`;
+      synthToneRow.classList.toggle('hidden', src !== 'synth');
+    }
+
+    syncSynthUI();
     keyboardSelect.value = state.settings.keyboard;
     sharedCToggle.checked = state.settings.sharedC;
     sharedCRow.classList.toggle('hidden', state.settings.keyboard === 'single');
@@ -4099,7 +4136,18 @@
         cadenceTempoSelect.value = String(state.settings.cadenceTempo || 1);
         noteTempoSelect.value = String(state.settings.noteTempo || 1);
         resTempoSelect.value = String(state.settings.resTempo || 1);
-        keyboardSelect.value = state.settings.keyboard;
+        function syncSynthUI() {
+      const src = state.settings.soundSource === 'synth' ? 'synth' : 'piano';
+      const pct = Math.min(100, Math.max(15, Math.round(Number(state.settings.synthBrightness) || 60)));
+      soundSourceSelect.value = src;
+      synthToneSlider.value = String(pct);
+      const label = pct < 35 ? 'Warm' : (pct <= 70 ? 'Balanced' : 'Bright');
+      synthToneVal.textContent = `${label} (${pct}%)`;
+      synthToneRow.classList.toggle('hidden', src !== 'synth');
+    }
+
+    syncSynthUI();
+    keyboardSelect.value = state.settings.keyboard;
         sharedCToggle.checked = !!state.settings.sharedC;
         sharedCRow.classList.toggle('hidden', state.settings.keyboard === 'single');
         labelsToggle.checked = state.settings.cLabels !== false;
@@ -4109,6 +4157,7 @@
         varyOctavesToggle.checked = state.settings.varyOctaves !== false;
         micOnToggle.checked = !!state.settings.micOn;
         syncMicBoostUI();
+        syncSynthUI();
         warmupStepsLeft = 0;
         if (state.settings.micOn) PianoMic.start();
         else PianoMic.stop(true);
@@ -4220,6 +4269,17 @@
     });
     resTempoSelect.addEventListener('change', () => {
       state.settings.resTempo = Number(resTempoSelect.value) || 1;
+      saveState();
+    });
+
+    soundSourceSelect.addEventListener('change', () => {
+      state.settings.soundSource = soundSourceSelect.value === 'synth' ? 'synth' : 'piano';
+      syncSynthUI();
+      saveState();
+    });
+    synthToneSlider.addEventListener('input', () => {
+      state.settings.synthBrightness = Math.min(100, Math.max(15, Number(synthToneSlider.value) || 60));
+      syncSynthUI();
       saveState();
     });
 
