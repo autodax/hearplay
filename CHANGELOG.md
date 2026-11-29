@@ -2,6 +2,12 @@
 
 What changed in each version, in plain language. Newest first.
 
+## 2026-11-28.22
+
+- HearPlay now notices your weak spots and gives you a little extra practice on them. It tracks your first try at each scale degree, key, interval (step size), direction (up, down, repeated), phrase length and shape, chord, chord inversion and chord change.
+- When one of these lags well behind your average on the step you're working on, it shows up up to about twice as often. Nothing changes until you have at least 15 answers on the step and about 60% accuracy, and the extra practice fades out as you near 90%.
+- Progress now has a **Skill breakdown** with a bar for each of the seven scale degrees and a short list of your weakest areas.
+
 ## 2026-11-28.21
 
 - Updated the **What it is** description on the portrait screen to say "HearPlay teaches you to play piano by ear."

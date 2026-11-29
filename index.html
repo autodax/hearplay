@@ -770,6 +770,38 @@
       text-transform: uppercase;
       letter-spacing: 0.04em;
     }
+    .item-box {
+      background: rgba(126, 171, 255, 0.08);
+      border: 1px solid rgba(126, 171, 255, 0.28);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin: 8px 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .item-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .deg-bars { display: flex; gap: 6px; }
+    .deg-bar { flex: 1; text-align: center; font-size: 11px; color: var(--muted); }
+    .deg-track {
+      height: 40px;
+      background: var(--border);
+      border-radius: 6px;
+      position: relative;
+      overflow: hidden;
+      margin-bottom: 3px;
+    }
+    .deg-fill { position: absolute; left: 0; right: 0; bottom: 0; }
+    .deg-fill.strong { background: #b4b9ff; }
+    .deg-fill.mid    { background: #7f86e8; }
+    .deg-fill.weak   { background: #d9895a; }
+    .item-weak { font-size: 13px; display: flex; justify-content: space-between; gap: 8px; }
     .confirm-row {
       display: flex;
       align-items: center;
@@ -896,6 +928,7 @@
       <h2 id="progressHeading">Progress</h2>
       <div id="todaySummary" class="p-muted" style="margin:-4px 0 10px;"></div>
       <div id="troubleBox" class="trouble-box hidden"></div>
+      <div id="itemBox" class="item-box hidden"></div>
       <div id="progressList" class="prog-list"></div>
     </section>
 
@@ -1183,7 +1216,7 @@
   </div>
 
   <script>
-    const APP_VERSION = '2026-11-28.21';
+    const APP_VERSION = '2026-11-28.22';
 
     // =========================================================================
     // 1. Real Salamander Grand Piano Audio Engine + iOS Silent-Switch Bypass
@@ -2331,6 +2364,7 @@
       lastPracticed: 0,
       stats: {},
       hist: {},
+      items: {},
       ready: {},
       mastered: {},
       daily: { day: todayKey(), rounds: 0, seconds: 0, celebrated: false },
@@ -2350,6 +2384,7 @@
       st.modeStore = st.modeStore || {};
       st.stats = st.stats || {};
       st.hist = st.hist || {};
+      st.items = st.items || {};
       st.ready = st.ready || {};
       st.mastered = st.mastered || {};
       ensureTodayDaily(st);
@@ -2378,14 +2413,16 @@
         skill: state.skill,
         stats: state.stats,
         hist: state.hist,
+        items: state.items,
         ready: state.ready,
         mastered: state.mastered
       };
       state.mode = newMode;
-      const incoming = state.modeStore[newMode] || { skill: 0, stats: {}, hist: {}, ready: {}, mastered: {} };
+      const incoming = state.modeStore[newMode] || { skill: 0, stats: {}, hist: {}, items: {}, ready: {}, mastered: {} };
       state.skill = incoming.skill || 0;
       state.stats = incoming.stats || {};
       state.hist = incoming.hist || {};
+      state.items = incoming.items || {};
       state.ready = incoming.ready || {};
       state.mastered = incoming.mastered || {};
       syncCadenceStyleOptions();
@@ -2423,6 +2460,7 @@
           lastPracticed: saved.lastPracticed || saved.lastPlayed || 0,
           stats: saved.stats || {},
           hist: saved.hist || {},
+          items: saved.items || {},
           ready: saved.ready || {},
           mastered: saved.mastered || {},
           daily: saved.daily || null,
@@ -2478,6 +2516,7 @@
     const progressSummary = document.getElementById('progressSummary');
     const progressList = document.getElementById('progressList');
     const troubleBox = document.getElementById('troubleBox');
+    const itemBox = document.getElementById('itemBox');
     const resetRow = document.getElementById('resetRow');
     const resetConfirmRow = document.getElementById('resetConfirmRow');
     const resetProgressBtn = document.getElementById('resetProgressBtn');
@@ -3072,6 +3111,83 @@
       return FRONTIER.length - 1;
     }
 
+    // ADAPTIVE-UI-START
+    const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
+    const INTERVAL_NAMES = ['Repeated note', 'Half step', 'Whole step', 'Minor 3rd', 'Major 3rd', 'Perfect 4th', 'Tritone',
+      'Perfect 5th', 'Minor 6th', 'Major 6th', 'Minor 7th', 'Major 7th', 'Octave'];
+    const CONTOUR_NAMES = { up: 'Rising phrases', down: 'Falling phrases', arch: 'Arch phrases', valley: 'Valley phrases',
+      zigzag: 'Zig-zag phrases', repeat: 'Repeated-note phrases' };
+
+    function itemLabel(key) {
+      const [kind, val] = key.split(/:(.+)/);
+      switch (kind) {
+        case 'deg': return `Scale degree ${Number(val) + 1}`;
+        case 'key': return `Key of ${KEY_NAMES[Number(val)]}`;
+        case 'int': return INTERVAL_NAMES[Number(val)] || `${val} semitones`;
+        case 'dir': return val === 'up' ? 'Moving up' : (val === 'down' ? 'Moving down' : 'Repeated notes');
+        case 'len': return `${val}-note phrases`;
+        case 'contour': return CONTOUR_NAMES[val] || val;
+        case 'cdeg': return `${ROMAN[Number(val)]} chord`;
+        case 'inv': return ['Root position', '1st inversion', '2nd inversion'][Number(val)] || 'Inversion';
+        case 'chg': { const [a, b] = val.split('-').map(Number); return `Chord change ${ROMAN[a]} → ${ROMAN[b]}`; }
+        default: return key;
+      }
+    }
+
+    function renderItemInsights() {
+      if (!itemBox) return;
+      const rows = [];
+      Object.entries(state.items || {}).forEach(([key, arr]) => {
+        if (!Array.isArray(arr) || arr.length < ITEM_MIN_ANSWERS) return;
+        const ok = arr.reduce((s, v) => s + v, 0);
+        rows.push({ key, n: arr.length, acc: Math.round((ok / arr.length) * 100) });
+      });
+      if (!rows.length) {
+        itemBox.classList.add('hidden');
+        itemBox.innerHTML = '';
+        return;
+      }
+      itemBox.classList.remove('hidden');
+      itemBox.innerHTML = '<div class="item-title">Skill breakdown (first tries)</div>';
+
+      const degRows = [0, 1, 2, 3, 4, 5, 6].map(d => rows.find(r => r.key === `deg:${d}`) || null);
+      if (degRows.some(Boolean)) {
+        const bars = document.createElement('div');
+        bars.className = 'deg-bars';
+        degRows.forEach((r, d) => {
+          const col = document.createElement('div');
+          col.className = 'deg-bar';
+          const track = document.createElement('div');
+          track.className = 'deg-track';
+          if (r) {
+            const fill = document.createElement('div');
+            fill.className = `deg-fill ${r.acc >= 90 ? 'strong' : (r.acc >= 70 ? 'mid' : 'weak')}`;
+            fill.style.height = `${Math.max(6, r.acc)}%`;
+            track.appendChild(fill);
+          }
+          col.appendChild(track);
+          col.appendChild(document.createTextNode(String(d + 1)));
+          bars.appendChild(col);
+        });
+        itemBox.appendChild(bars);
+      }
+
+      const weak = rows.filter(r => r.acc < 80).sort((a, b) => a.acc - b.acc).slice(0, 4);
+      weak.forEach(r => {
+        const line = document.createElement('div');
+        line.className = 'item-weak';
+        const name = document.createElement('span');
+        name.textContent = itemLabel(r.key);
+        const pct = document.createElement('span');
+        pct.className = 'p-muted';
+        pct.textContent = `${r.acc}% · last ${r.n}`;
+        line.appendChild(name);
+        line.appendChild(pct);
+        itemBox.appendChild(line);
+      });
+    }
+    // ADAPTIVE-UI-END
+
     function updateProgressSummary() {
       const activeMode = state.mode || 'major';
       const modeName = (SCALES[activeMode] || SCALES.major).name;
@@ -3132,6 +3248,8 @@
         troubleBox.classList.add('hidden');
         troubleBox.innerHTML = '';
       }
+
+      renderItemInsights();
 
       progressList.innerHTML = '';
       let lastGroup = '';
@@ -3297,6 +3415,7 @@
     function scoreOnce(misses) {
       if (promptScored) return;
       promptScored = true;
+      recordPromptFeatures(misses === 0);
       recordOutcome(misses);
     }
 
@@ -3379,6 +3498,146 @@
     // =========================================================================
     // 4. Prompt Generation, Cadences, Backing Chords & Playback
     // =========================================================================
+    // ADAPTIVE-START
+    // Adaptive targeting: remember first-try results for each skill feature (scale degree, key, interval,
+    // direction, phrase length, contour, chord degree, inversion, chord change) and steer questions toward weak ones.
+    const ITEM_WINDOW = 12;            // recent first-try answers kept per feature
+    const ITEM_MIN_ANSWERS = 5;        // answers needed before a feature can be called weak
+    const TARGET_MIN_STEP_ANSWERS = 15;
+    const TARGET_MIN_STEP_ACC = 60;    // basics must be established first
+    const TARGET_GAP_START = 15;       // points below the step average where extra practice starts
+    const TARGET_GAP_FULL = 30;        // points below where the weighting reaches its 2x cap
+    const ITEM_PRIOR = 3;              // pulls tiny samples toward the step average
+
+    let promptMeta = null;
+    let triedPos = new Set();
+    let lastPickedInversion = null;
+
+    function recordItem(key, ok) {
+      if (!key) return;
+      if (!state.items) state.items = {};
+      if (!Array.isArray(state.items[key])) state.items[key] = [];
+      const arr = state.items[key];
+      arr.push(ok ? 1 : 0);
+      if (arr.length > ITEM_WINDOW) arr.shift();
+    }
+
+    function stepAccuracyInfo(spec) {
+      const h = spec && state.hist && Array.isArray(state.hist[spec.id]) ? state.hist[spec.id] : [];
+      const ok = h.reduce((s, e) => s + (e && e.ok ? 1 : 0), 0);
+      return { n: h.length, acc: h.length ? (ok / h.length) * 100 : 0 };
+    }
+
+    function targetingState(spec) {
+      const info = stepAccuracyInfo(spec);
+      if (info.n < TARGET_MIN_STEP_ANSWERS || info.acc < TARGET_MIN_STEP_ACC) return { on: false, acc: info.acc, factor: 0 };
+      const factor = info.acc >= 90 ? Math.max(0, 1 - (info.acc - 90) / 10) : 1; // fades out as mastery is reached
+      return { on: factor > 0, acc: info.acc, factor };
+    }
+
+    function itemBonus(key, t) {
+      if (!t.on) return 0;
+      const arr = state.items && state.items[key];
+      if (!Array.isArray(arr) || arr.length < ITEM_MIN_ANSWERS) return 0;
+      const ok = arr.reduce((s, v) => s + v, 0);
+      const smoothed = ((ok + ITEM_PRIOR * (t.acc / 100)) / (arr.length + ITEM_PRIOR)) * 100;
+      const gap = t.acc - smoothed;
+      if (gap <= TARGET_GAP_START) return 0;
+      const ramp = Math.min(1, (gap - TARGET_GAP_START) / (TARGET_GAP_FULL - TARGET_GAP_START));
+      return (0.3 + 0.7 * ramp) * t.factor; // 1.3x at a 15-point gap, up to 2x
+    }
+
+    function featureWeight(keys, t) {
+      if (!t.on) return 1;
+      let sum = 0;
+      new Set(keys).forEach(k => { sum += itemBonus(k, t); });
+      return 1 + Math.min(1, sum);
+    }
+
+    function pickWeighted(arr, keysFor, lastVal) {
+      if (!arr || !arr.length) return undefined;
+      let pool = arr.length > 1 ? arr.filter(x => x !== lastVal) : arr;
+      if (!pool.length) pool = arr;
+      const t = targetingState(currentSpec);
+      if (!t.on) return pool[Math.floor(Math.random() * pool.length)];
+      const ws = pool.map(x => featureWeight(keysFor(x), t));
+      const total = ws.reduce((a, b) => a + b, 0);
+      let r = Math.random() * total;
+      for (let i = 0; i < pool.length; i++) {
+        r -= ws[i];
+        if (r <= 0) return pool[i];
+      }
+      return pool[pool.length - 1];
+    }
+
+    function degreeOfMidi(midi, tonicMidi) {
+      const pc = (((midi - tonicMidi) % 12) + 12) % 12;
+      const i = currentScaleSteps().indexOf(pc);
+      return i >= 0 ? i : null;
+    }
+
+    function phraseContour(notes) {
+      const d = [];
+      for (let i = 1; i < notes.length; i++) {
+        const x = Math.sign(notes[i] - notes[i - 1]);
+        if (x !== 0) d.push(x);
+      }
+      if (!d.length) return 'repeat';
+      if (d.every(x => x > 0)) return 'up';
+      if (d.every(x => x < 0)) return 'down';
+      const flips = d.filter((x, i) => i > 0 && x !== d[i - 1]).length;
+      if (flips === 1) return d[0] > 0 ? 'arch' : 'valley';
+      return 'zigzag';
+    }
+
+    function phraseFeatureKeys(notes, tonicMidi) {
+      const keys = [`contour:${phraseContour(notes)}`];
+      notes.forEach((n, i) => {
+        const dg = degreeOfMidi(n, tonicMidi);
+        if (dg !== null) keys.push(`deg:${dg}`);
+        if (i > 0) {
+          keys.push(`int:${Math.min(12, Math.abs(n - notes[i - 1]))}`);
+          keys.push(`dir:${n > notes[i - 1] ? 'up' : (n < notes[i - 1] ? 'down' : 'same')}`);
+        }
+      });
+      return keys;
+    }
+
+    // Features for the answer at one position of the current prompt
+    function positionFeatureKeys(idx) {
+      const m = promptMeta;
+      if (!m) return [];
+      if (m.kind === 'chord-root' || m.kind === 'chord-change') {
+        return m.chordDegs[idx] !== undefined ? [`cdeg:${m.chordDegs[idx]}`] : [];
+      }
+      const n = promptNotes[idx];
+      if (n === undefined) return [];
+      const keys = [];
+      const dg = degreeOfMidi(n, m.tonicMidi);
+      if (dg !== null) keys.push(`deg:${dg}`);
+      if (idx > 0 && m.kind === 'phrase') {
+        const p = promptNotes[idx - 1];
+        keys.push(`int:${Math.min(12, Math.abs(n - p))}`);
+        keys.push(`dir:${n > p ? 'up' : (n < p ? 'down' : 'same')}`);
+      }
+      return keys;
+    }
+
+    // Features for the whole question (recorded once when it is scored)
+    function recordPromptFeatures(ok) {
+      const m = promptMeta;
+      if (!m) return;
+      recordItem(`key:${m.keyPc}`, ok);
+      if (m.kind === 'phrase') {
+        recordItem(`len:${promptNotes.length}`, ok);
+        recordItem(`contour:${phraseContour(promptNotes)}`, ok);
+      }
+      if (m.kind === 'chord-root' && m.inversion !== null) recordItem(`inv:${m.inversion}`, ok);
+      if (m.kind === 'chord-change' && m.chg) recordItem(m.chg, ok);
+      if (m.kind === 'chord-build') m.chordDegs.forEach(d => recordItem(`cdeg:${d}`, ok));
+    }
+    // ADAPTIVE-END
+
     function pickNoRepeat(arr, lastVal) {
       if (!arr || !arr.length) return undefined;
       if (arr.length === 1) return arr[0];
@@ -3406,7 +3665,7 @@
       const rotateEvery = cadEvery > 0 ? cadEvery : 5;
       const mustSwitch = keySpec.newKeyEveryRound || cadKeyPc === null || !pool.includes(currentKeyPc) || sinceCad >= rotateEvery;
       if (mustSwitch) {
-        return pickNoRepeat(pool, currentKeyPc);
+        return pickWeighted(pool, k => [`key:${k}`], currentKeyPc);
       }
       return currentKeyPc;
     }
@@ -3416,9 +3675,11 @@
       const r = tonicMidi + steps[degIdx];
       const third = tonicMidi + steps[(degIdx + 2) % 7] + (degIdx + 2 >= 7 ? 12 : 0);
       const fifth = tonicMidi + steps[(degIdx + 4) % 7] + (degIdx + 4 >= 7 ? 12 : 0);
+      lastPickedInversion = null;
       if (!invert) return [r, third, fifth];
-      const inv = pickNoRepeat([0, 1, 2], lastInversion);
+      const inv = pickWeighted([0, 1, 2], i => [`inv:${i}`], lastInversion);
       lastInversion = inv;
+      lastPickedInversion = inv;
       if (inv === 1) return [third, fifth, r + 12];
       if (inv === 2) return [fifth - 12, r, third];
       return [r, third, fifth];
@@ -3474,10 +3735,12 @@
       currentShowIndices = Array.isArray(currentSpec.show) ? currentSpec.show.slice() : [];
       currentActiveNotes = activeMidisForSpec(currentSpec, currentKeyPc, currentOctave);
       const activeSet = new Set(currentActiveNotes);
+      triedPos = new Set();
+      promptMeta = { kind: currentSpec.kind, tonicMidi, keyPc: currentKeyPc, chordDegs: [], inversion: null, chg: null };
 
       // 1. SINGLE-NOTE LESSONS (resolve stepwise to home!)
       if (currentSpec.kind === 'single') {
-        const note = pickNoRepeat(currentActiveNotes, lastSingleNote);
+        const note = pickWeighted(currentActiveNotes, n => [`deg:${degreeOfMidi(n, tonicMidi)}`], lastSingleNote);
         lastSingleNote = note;
         currentRoot = tonicMidi;
         promptNotes = [note];
@@ -3491,10 +3754,12 @@
       if (currentSpec.kind === 'chord-root') {
         const degs = currentSpec.chordDegs || [0, 3, 4];
         const choices = degs.filter(d => `${currentKeyPc}-${d}` !== lastChordRootKeyDeg);
-        const deg = (choices.length ? choices : degs)[Math.floor(Math.random() * (choices.length ? choices : degs).length)];
+        const deg = pickWeighted(choices.length ? choices : degs, d => [`cdeg:${d}`], undefined);
         lastChordRootKeyDeg = `${currentKeyPc}-${deg}`;
         const rootMidi = tonicMidi + steps[deg];
         const chord = diatonicTriad(tonicMidi, deg, !!currentSpec.inversions);
+        promptMeta.chordDegs = [deg];
+        promptMeta.inversion = lastPickedInversion;
         currentRoot = rootMidi;
         promptChords = [chord];
         promptNotes = [rootMidi];
@@ -3508,9 +3773,10 @@
       if (currentSpec.kind === 'chord-build') {
         const degs = currentSpec.chordDegs || [0, 3, 4];
         const choices = degs.filter(d => `${currentKeyPc}-${d}` !== lastChordBuildKeyDeg);
-        const deg = (choices.length ? choices : degs)[Math.floor(Math.random() * (choices.length ? choices : degs).length)];
+        const deg = pickWeighted(choices.length ? choices : degs, d => [`cdeg:${d}`], undefined);
         lastChordBuildKeyDeg = `${currentKeyPc}-${deg}`;
         const chord = diatonicTriad(tonicMidi, deg, false);
+        promptMeta.chordDegs = [deg];
         currentRoot = chord[0];
         promptChords = [chord];
         promptNotes = chord;
@@ -3525,15 +3791,17 @@
         const degs = currentSpec.chordDegs || [0, 1, 2, 3, 4, 5];
         let d1 = degs[0], d2 = degs[degs.length - 1];
         for (let a = 0; a < 12; a++) {
-          const c1 = degs[Math.floor(Math.random() * degs.length)];
+          const c1 = pickWeighted(degs, d => [`cdeg:${d}`], undefined);
           const others = degs.filter(x => x !== c1);
-          const c2 = others[Math.floor(Math.random() * others.length)];
+          const c2 = pickWeighted(others, x => [`cdeg:${x}`, `chg:${c1}-${x}`], undefined);
           const sig = `cc:${currentKeyPc}-${c1}-${c2}`;
           d1 = c1; d2 = c2;
           if (sig !== recentSignatures[recentSignatures.length - 1] && (!recentSignatures.includes(sig) || a >= 8)) break;
         }
         const r1 = tonicMidi + steps[d1];
         const r2 = tonicMidi + steps[d2];
+        promptMeta.chordDegs = [d1, d2];
+        promptMeta.chg = `chg:${d1}-${d2}`;
         currentRoot = r1;
         promptChords = [diatonicTriad(tonicMidi, d1, false), diatonicTriad(tonicMidi, d2, false)];
         promptNotes = [r1, r2];
@@ -3562,6 +3830,7 @@
       }
 
       let bestSeq = null;
+      const cands = [];
       for (let attempt = 0; attempt < 14; attempt++) {
         const startNote = currentActiveNotes[Math.floor(Math.random() * currentActiveNotes.length)];
         let seq = null;
@@ -3580,8 +3849,13 @@
         const sig = `m:${seq.join('-')}`;
         bestSeq = seq;
         const lastSig = recentSignatures[recentSignatures.length - 1];
-        if (sig !== lastSig && (!recentSignatures.includes(sig) || attempt >= 8)) break;
+        if (sig !== lastSig && (!recentSignatures.includes(sig) || attempt >= 8)) {
+          cands.push(seq);
+          if (cands.length >= 5) break;
+        }
       }
+      // Several fresh candidates: lean toward the one that practices your weaker intervals, degrees and directions
+      if (cands.length) bestSeq = pickWeighted(cands, s => phraseFeatureKeys(s, tonicMidi), undefined);
 
       currentRoot = bestSeq[0];
       promptNotes = bestSeq;
@@ -3891,6 +4165,12 @@
 
       const expected = promptNotes[stepIndex];
 
+      // Adaptive targeting: only the first try at each position counts
+      if (!triedPos.has(stepIndex)) {
+        triedPos.add(stepIndex);
+        positionFeatureKeys(stepIndex).forEach(k => recordItem(k, midi === expected));
+      }
+
       if (midi === expected) {
         flashKey(midi, 'hit', 280);
         stepIndex++;
@@ -4083,7 +4363,7 @@
       if (parsed.app !== undefined && parsed.app !== 'hearplay' && parsed.app !== 'kease' && parsed.app !== 'keys') return null;
       const saved = isPlainObject(parsed.state) ? parsed.state : parsed;
       if (!Number.isFinite(saved.skill) || !isPlainObject(saved.stats) || !isPlainObject(saved.settings)) return null;
-      const optional = ['hist', 'ready', 'mastered', 'modeStore'];
+      const optional = ['hist', 'items', 'ready', 'mastered', 'modeStore'];
       if (optional.some(k => saved[k] !== undefined && saved[k] !== null && !isPlainObject(saved[k]))) return null;
       return saved;
     }
@@ -4141,6 +4421,7 @@
           lastPracticed: incoming.lastPracticed || incoming.lastPlayed || 0,
           stats: incoming.stats || {},
           hist: incoming.hist || {},
+          items: incoming.items || {},
           ready: incoming.ready || {},
           mastered: incoming.mastered || {},
           daily: incoming.daily || null,
@@ -4455,6 +4736,7 @@
       state.skill = 0;
       state.stats = {};
       state.hist = {};
+      state.items = {};
       state.ready = {};
       state.mastered = {};
       delete state.modeStore[state.mode];
