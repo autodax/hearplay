@@ -1,5 +1,1 @@
-# CLAUDE.md
-
-All working rules for this repo are in [AGENTS.md](AGENTS.md). Read it before doing anything.
-
-@AGENTS.md
+All project rules, context, decisions, and handoff guidance live in AGENTS.md. Read AGENTS.md first and keep it current; do not add rules here.

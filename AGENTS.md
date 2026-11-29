@@ -1,6 +1,8 @@
-# HearPlay: rules for AI agents (AGENTS.md)
+# HearPlay: rules and handoff guide for AI agents (`AGENTS.md`)
 
-This repo is **HearPlay**, Steve's standalone play-by-ear piano keyboard web app for GitHub Pages (`https://autodax.github.io/hearplay/`).
+This file (`AGENTS.md`) is the single AI source of truth for all project rules, context, decisions, and status; `CLAUDE.md` just points here. Read this file first, and keep it current.
+
+This repo is **HearPlay**, Steve's standalone play-by-ear piano keyboard web app for GitHub Pages (`https://autodax.github.io/hearplay/`). Companion to Steve's Ear Trainer (`autodax/ear`), but a clean-slate standalone app focused on playing directly on a piano keyboard by ear.
 
 **This repo is public.** Anything written here, including these notes, can be read by anyone.
 Never put personal details in the repo: no addresses, account numbers, balances, salary, or tokens.
@@ -15,13 +17,64 @@ Never put personal details in the repo: no addresses, account numbers, balances,
 
 ## Start here
 
-Read `README.md` for the overview and `notes/keys.md` for every decision, brainstormed idea, and open question before changing anything. `CHANGELOG.md` lists what changed in each version.
+Read `README.md` for the human overview and `CHANGELOG.md` for what changed in each version.
+
+## Files and organization
+
+- `index.html`: standalone landscape iPhone web app (`APP_VERSION` in script).
+- `manifest.json`: landscape home-screen web app settings (`name: HearPlay`, `scope: /hearplay/`).
+- `keys-sw.js`: offline service worker caching the page, icons, and Salamander piano samples for the full 88-key range. **This site hosts other apps too: HearPlay may only create or delete saved offline files whose names start with `keys-cache-`.**
+- `icon-180.png`, `icon-512.png`: Updated Nov 28 2026 (Option B, refined) — all-periwinkle-blue piano keys with two deep indigo sharp keys scaled slightly smaller inside a bold burnt-orange ear outline on a pure black background (`?v=3`). Also set as `MediaMetadata` artwork in `AudioEngine` for the Dynamic Island and lock screen while playing.
+- `piano/`: Salamander Grand Piano `.m4a` samples (CC BY 3.0, Alexander Holm, copied from `autodax/ear`).
+- `CHANGELOG.md`: plain-language list of changes per version.
+- `assets/piano-warm-ivory.png`, `assets/piano-warm-ivory-template.png`: reference and clean two-octave warm ivory keyboard artwork.
 
 ## Every change
 
 1. `git fetch` and rebase onto `origin/main` before pushing.
 2. Test before pushing, using a landscape iPhone-sized viewport (e.g. `874 × 402` or home-screen landscape dimensions).
 3. Commit messages in plain language, describing what changed for the user.
-4. Keep `notes/keys.md` current in the same commit whenever a decision is made, a preference is learned, or an idea evolves. Only record Steve's stated decisions under **Decisions**; keep proposals and guesses separate.
+4. Keep this `AGENTS.md` current in the same commit whenever a decision is made, a preference is learned, or an idea evolves. Only record Steve's stated decisions under **Decisions**; keep proposals and guesses separate.
 5. With every push: raise `APP_VERSION` in `index.html`, add a plain-language entry at the top of `CHANGELOG.md`, and if any saved offline file changed, raise the cache number in `keys-sw.js`.
-6. This site hosts other apps too: HearPlay may only create or delete saved offline files whose names start with `keys-cache-`.
+
+## Status, decisions, and open ideas
+
+### Decisions (Steve's, Nov 25–29 2026)
+- **Name & opening screen:** Renamed from **Kease** to **HearPlay** (Nov 28 2026), and removed the *"Learn Keyboard with Ease"* catchphrase. Portrait opening screen leads with the large two-tone **HearPlay** title ("Hear" in periwinkle `#7eabff`, "Play" in blue `#5a86ee`) beside a matching-height (`40px`) app icon, directly above **How it works** (with landscape/lying-down guidance and inline landscape phone icon) and larger section headings.
+- **Landscape orientation, minimal top strip (Option B + Set B custom icons, Nov 27 2026):** Landscape orientation on iPhone with minimal top strip. Removed Level dropdown, step dots, and Pause button from the landscape top bar (Level stays in Portrait → Settings and Progress Practice buttons; rotating to portrait or leaving auto-pauses cleanly). Top strip has **Jam** and **Cadence** on the left, bigger 17 px bold status text with Set B sky/amber SVG icons spaced 11 px from text, and **Show Me**, **Play/Replay**, and **Free Play** on the right.
+- **GarageBand-style 3D keys & 2-octave visibility:** Ivory-white keys with subtle top cast shadow and recessed grey pressed state, sculpted 3D black keys, all keys bright (no dimming). Active keys marked with a periwinkle bottom lip (**Highlight active keys** toggle in Portrait → Settings); during lessons with highlights on, non-active keys are ignored silently. **C key labels** (`C2`–`C6`) default On, toggleable in Settings; no dot on illuminated keys. Two-octave key height sits at `302px` with side margin `max(12px, 36% safe-area)`. Optional **Two-tier 4-octave keyboard** in Portrait → Settings.
+- **Playing lying down:** No orientation lock button; holding the iPhone upside down (cameras at the bottom) keeps iOS in whichever full-size landscape direction is active.
+- **Audio, Synth & Mute switch:** Must play with mute switch on (`navigator.audioSession.type = 'playback'` + silent looping `<audio>` retried on `touchstart`/`touchend`/`click`). **Sound** selector in Portrait → Settings: **Piano (Salamander)** default, or **Synth** (4-harmonic additive piano voice) with **Synth warmth – brightness** slider (`15%`–`100%`, default `60%`).
+- **Drag across keys & hold-to-sustain:** Sliding plays each key smoothly; holding sustains full natural ring with gentle damper fade-out on lift.
+- **No replay on correct & polite wait:** ~1.85 s calm pause after correct answer (no phrase replay). Tapping keys while pausing delays next test ~1.4 s; when mic is off, HearPlay switches to listening immediately as the prompt or **Watch & listen** starts; when mic is on, tapping before the last tone cancels/waits until that last tone starts.
+- **Earned octave shifts & hunt retry:** Shift octave only after 6+ clean answers and 2 clean in a row, playing a `I-IV-V-I` cadence in the new octave. In Hunt mode, extra tries say *"Got it — once more"* and replay once cleanly. No "Higher / Lower" text during hunting; **Show me** rescue button in top strip.
+- **Two-day 90% mastery & expanding review (updated Nov 29 2026):** Unlock **Day 1 Ready** at **≥85%** clean accuracy across rolling window (**40** prompts for 1–2 note skills, **30** for 3–6 note melodies/chords), then **≥90% on a separate calendar day** (that day's answers only, ≥1/3 of window) to stamp **Mastered**. Expanding re-checks at **3, 7, and 21 days**; slipping below **80%** demotes to **Day 1 Ready**.
+- **33-step Spiral Sequence & 7 Musical Modes (Nov 27 2026):** `m01`–`m33` across 4 chapters (Home & Triad → Pentatonic → Full Scale & Melodies → Chords & Harmony; no rhythm drills, no outside-scale chromatic drills). All **7 Musical Modes** (Major, Dorian, Phrygian, Lydian, Mixolydian, Minor, Locrian) in Portrait → Settings with separate saved progress (`state.mode` + `state.modeStore`). Includes **Cadence style**, **Cadence frequency**, **Resolution style**, and **Cadence / Notes / Resolution speed** selectors, plus **Backing chord** toggle.
+- **Single-note resolution & error sound (Nov 27 2026):** Stepwise resolution starts on the next note toward nearest tonic; wrong guess in Clean mode plays low error tone then full resolution from correct note.
+- **Full 88-key track, C2–C7 lessons, fractional-octave centering:** Smooth 1.5 s glide centering active keys (**Vary octaves** toggle in Settings), smart non-repeating exercise supply (`pickNoRepeat`), 48 melody hooks, on-demand **Jam** groove.
+- **Portrait = guide, progress, settings & backups:** Progress bars use Ear Trainer palette (`#7eabff`, `#5a86ee`, `#bfe3ff`, `#d9895a`, **no green anywhere**), two-step Reset confirmation, **Export** / **Import** JSON backups.
+- **Daily goals & popup (Nov 27 2026):** **Daily rounds** (Off or 10–100, default 40) and **Daily duration** (Off or 10–60 min, default 15) sliders, celebrating once per day when first target is reached.
+- **Piano Microphone Mode (Nov 28 2026):** Optional **Listen to real piano** toggle + synced **Mic** button in top bar. NSDF McLeod pitch detection (`C2`–`C7`), `play-and-record` audioSession, `echoCancellation: true`, strict `PianoMic.muteFor(...)` windows, **Note loudness with mic** slider (`0.02×`–`1.5×`, `0.15×` sweet spot), **Match volume**, **Test piano mic**. Accepts pitch classes in any octave mapped onto active keys, touchscreen remains active, shows **Roll chord** tag on simultaneous chords.
+- **Adaptive weak-spot targeting (built Nov 29 2026):** Tracks first-try answers per mode in `state.items` (last 12 per feature: `deg`, `key`, `int`, `dir`, `len`, `contour`, `cdeg`, `inv`, `chg`). Activates at ≥15 answers and ≥60% step accuracy; weights lagging features (≥5 answers, ≥15 pts behind) up to 2× (fading out from 90% to 100%).
+
+### Choices made during audit fixes (`v2026-11-28.8`, Nov 28 2026; unconfirmed by Steve)
+- **Scoring:** one scored result per question (`scoreOnce()`, never `recordOutcome()` directly).
+- **Confirmation questions:** blocks of one cadence length using the step's own keys/octaves (~65% while due); waits for earned octave shift if outside range and resets `cleanInOctave`.
+- **Warm-up length:** 3 questions after >10 min away, 4 after a day, 5 after three days.
+- **Cadence during answer playback:** plays before the next question.
+- **Church-mode cadence styles:** reduced to Mode cadence, I chord, Seventh chord on I, Several tonics, Single tonic.
+- **Reset:** clears only the current mode and says so.
+- **Mic counting:** recently heard note counts again only after a fresh strike.
+
+### Technical notes & iPhone PWA lessons
+- **Touch suppression:** attach non-passive `touchstart` with `e.preventDefault()` on the keyboard to suppress iOS Safari's long-press magnifying glass.
+- **Auto-updates:** checks GitHub `APP_VERSION` on open and foreground (`checkForUpdate()`), reloads via `?v=<version>` when idle (`busyForUpdate()`), guarded by `sessionStorage` `keys.updateTried`.
+- **Key flashes:** `flashKey()` keeps its own timers so `clearTimers()` can't leave a key colored.
+- **Landscape viewport:** design for `874 × 402` / standalone safe areas for Dynamic Island and home indicator.
+
+### Open ideas and questions
+- Long-term goal: seamless, level-less adaptive progression without hard level walls (sprinkled ~20–25% confidence review, automatic warm-up/recap, temporary hunting on new skills).
+- Open question: should progress sync across devices (like `ear`'s private GitHub gist) or stay local storage for now?
+
+### Keeping this current
+- Update this `AGENTS.md` and `CHANGELOG.md` in the same commit whenever a decision is made, a preference is learned, or an idea evolves.
