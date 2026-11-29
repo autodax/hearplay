@@ -2,6 +2,12 @@
 
 What changed in each version, in plain language. Newest first.
 
+## 2026-11-29.5
+
+- **Fewer, clearer levels (33 → 26):** Removed the separate "lit key" hint levels so every level stays purely by ear.
+- **Smoother phrase & melody ramp-up:** Whenever you start a phrase or melody level—or rotate to a new key—HearPlay starts with one single-note check in that key, then lights up only the first key of phrases in that key until you've played a couple cleanly, before dropping the lit key.
+- **Confidence reviews:** Mixed-in review phrases from earlier levels light up their first key again as a quick anchor.
+
 ## 2026-11-29.4
 
 - **Weekly backup reminder:** Progress now gently reminds you every 7 days to save a backup copy (with one-tap **Back up now** and **Later** buttons, a small dot on the **Progress** tab when due, and a **Last saved** label next to Export/Import).
