@@ -2,6 +2,13 @@
 
 What changed in each version, in plain language. Newest first.
 
+## 2026-11-29.6
+
+- **Each key must pass on its own:** Multi-key levels (like C, F, G or D, B♭, A, E♭) now require at least 10 answers at 85% or higher in *each* key individually before unlocking the next level, and Progress shows each key's status beneath the bar.
+- **More focus on new keys:** Multi-key levels now start on and spend most of their time on keys you haven't passed yet (like F and G) instead of letting familiar C carry the score.
+- **C-only two-note bridge:** Added *Two notes: 1, 3, 5 · C* right before two-note phrases in C, F, and G (27 steps total).
+- **Automatic step-back when rusty:** If you struggle for a stretch on your current level (below 55% over 10+ answers), HearPlay automatically steps back one level to refresh—and can step back further if needed—until you hit 85% over 10+ answers, then brings you smoothly back up. A rough patch inside a level (below 60% over your last 8 answers) also softens back to Hunt mode.
+
 ## 2026-11-29.5
 
 - **Fewer, clearer levels (33 → 26):** Removed the separate "lit key" hint levels so every level stays purely by ear.
