@@ -2,6 +2,11 @@
 
 What changed in each version, in plain language. Newest first.
 
+## 2026-11-28.23
+
+- **Unlock at 85%, master at 90% (Day 2 only):** New steps now unlock at 85% accuracy, while Mastered still requires 90% on a separate day—using only that day's answers.
+- **Expanding review (3, 7, 21 days):** Mastered steps are re-checked after 3, 7, and 21 days. If a step slips below 80% during a check-in, it returns to Day 1 Ready for another confirmation.
+
 ## 2026-11-28.22
 
 - HearPlay now notices your weak spots and gives you a little extra practice on them. It tracks your first try at each scale degree, key, interval (step size), direction (up, down, repeated), phrase length and shape, chord, chord inversion and chord change.
