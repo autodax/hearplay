@@ -606,12 +606,91 @@
     .p-card p, .p-card li { margin: 0; font-size: 15.5px; line-height: 1.48; color: var(--text); }
     .p-card ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 8px; }
     .p-muted { color: var(--muted) !important; font-size: 14px !important; }
-    .p-about {
-      padding: 12px 15px;
-      gap: 6px;
+    .p-tabs {
+      position: sticky;
+      top: max(6px, env(safe-area-inset-top));
+      z-index: 10;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+      padding: 4px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      box-shadow: 0 6px 18px rgba(8, 11, 22, 0.55);
+      flex: 0 0 auto;
     }
-    .p-about h2 { font-size: 13.5px; }
-    .p-about p, .p-about .p-muted { font-size: 12px !important; line-height: 1.4; }
+    .p-tab {
+      appearance: none;
+      -webkit-appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      border-radius: 9px;
+      padding: 8px 6px;
+      font-size: 14.5px;
+      font-weight: 600;
+      line-height: 1.15;
+      cursor: pointer;
+      transition: background 140ms ease, color 140ms ease, transform 80ms ease;
+    }
+    .p-tab:active { transform: scale(0.97); }
+    .p-tab.active {
+      background: linear-gradient(180deg, var(--accent) 0%, var(--accent-deep) 100%);
+      color: #0b1020;
+    }
+    .tab-dot {
+      display: inline-block;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent);
+      margin-left: 5px;
+      vertical-align: 1px;
+    }
+    .p-tab.active .tab-dot {
+      background: #0b1020;
+    }
+    .p-tab-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .backup-remind-box {
+      background: rgba(217, 137, 90, 0.11);
+      border: 1px solid rgba(217, 137, 90, 0.4);
+      border-radius: 12px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .backup-remind-title {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--nudge);
+    }
+    .backup-remind-text {
+      margin: 0;
+      font-size: 14px;
+      line-height: 1.42;
+      color: var(--text);
+    }
+    .backup-remind-btns {
+      display: flex;
+      gap: 8px;
+      margin-top: 2px;
+    }
+    .settings-credit {
+      font-size: 12.5px !important;
+      line-height: 1.4;
+      padding: 2px 8px 6px;
+      margin: 0 !important;
+      text-align: center;
+    }
+    #todaySummary:empty { display: none; }
     .p-row {
       display: flex;
       align-items: center;
@@ -906,263 +985,298 @@
       <img class="brand-icon" src="icon-180.png?v=3" alt="HearPlay app icon" />
     </div>
 
-    <section class="p-card">
-      <h2>What it is</h2>
-      <p>HearPlay teaches you to play piano by ear—no sheet music, no note names to memorize, and no theory jargon. The goal is simple: hear a melody or chord in your head and let your fingers find it on the keys naturally, the way you can hum a tune without thinking. Every note is heard in the context of a key established by a cadence, and single notes resolve stepwise back to the home key so your ear feels where every pitch wants to go.</p>
-      <p class="p-muted" style="margin-top:10px;font-size:12px;">Version <span id="versionLabel"></span></p>
-    </section>
+    <div class="p-tabs" role="tablist" aria-label="Portrait sections">
+      <button id="tabBtnAbout" type="button" class="p-tab active" role="tab" aria-selected="true" aria-controls="tabAbout">About</button>
+      <button id="tabBtnSettings" type="button" class="p-tab" role="tab" aria-selected="false" aria-controls="tabSettings">Settings</button>
+      <button id="tabBtnProgress" type="button" class="p-tab" role="tab" aria-selected="false" aria-controls="tabProgress">Progress<span id="backupTabDot" class="tab-dot hidden" aria-hidden="true"></span></button>
+    </div>
 
-    <section class="p-card">
-      <h2>How it works</h2>
-      <ul>
-        <li><span class="phone-inline" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="6" width="16" height="12" rx="2.5"></rect><path d="M17.5 11.5v1"></path></svg></span><strong>Turn sideways to play:</strong> Landscape is the pure keyboard; portrait holds your guide and settings. Lying down? Hold the phone upside down (cameras at the bottom) and iPhone keeps the full-size landscape keyboard open on either side.</li>
-        <li><strong>Cadence &amp; resolution:</strong> A short chord cadence sets the home key. On single-note lessons, each note resolves stepwise back to the nearest home key—lighting up the piano keys as it walks home.</li>
-        <li><strong>Hunt → Clean on every step:</strong> Every new skill opens in <em>Hunt</em> so you can tap around freely to find the sound by ear. Once it clicks, it automatically tightens to <em>Clean</em> (one-shot) for two-day 90% mastery.</li>
-        <li><strong>Jam &amp; Free Play:</strong> Tap <em>Jam</em> for a warm backing groove over the active keys, or <em>Free Play</em> to explore the full keyboard with octave arrows and note names.</li>
-      </ul>
-      <div class="icon-legend-title">Prompt icons</div>
-      <div id="iconLegendGrid" class="icon-legend-grid"></div>
-    </section>
+    <div id="tabAbout" class="p-tab-panel" role="tabpanel" aria-labelledby="tabBtnAbout">
+      <section class="p-card">
+        <h2>What it is</h2>
+        <p>HearPlay teaches you to play piano by ear—no sheet music, no note names to memorize, and no theory jargon. The goal is simple: hear a melody or chord in your head and let your fingers find it on the keys naturally, the way you can hum a tune without thinking. Every note is heard in the context of a key established by a cadence, and single notes resolve stepwise back to the home key so your ear feels where every pitch wants to go.</p>
+        <p class="p-muted" style="margin-top:10px;font-size:12px;">Version <span id="versionLabel"></span></p>
+      </section>
 
-    <section class="p-card">
-      <h2 id="progressHeading">Progress</h2>
-      <div id="todaySummary" class="p-muted" style="margin:-4px 0 10px;"></div>
-      <div id="troubleBox" class="trouble-box hidden"></div>
-      <div id="itemBox" class="item-box hidden"></div>
-      <div id="progressList" class="prog-list"></div>
-    </section>
+      <section class="p-card">
+        <h2>How it works</h2>
+        <ul>
+          <li><span class="phone-inline" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="6" width="16" height="12" rx="2.5"></rect><path d="M17.5 11.5v1"></path></svg></span><strong>Turn sideways to play:</strong> Landscape is the pure keyboard; portrait holds your guide and settings. Lying down? Hold the phone upside down (cameras at the bottom) and iPhone keeps the full-size landscape keyboard open on either side.</li>
+          <li><strong>Cadence &amp; resolution:</strong> A short chord cadence sets the home key. On single-note lessons, each note resolves stepwise back to the nearest home key—lighting up the piano keys as it walks home.</li>
+          <li><strong>Hunt → Clean on every step:</strong> Every new skill opens in <em>Hunt</em> so you can tap around freely to find the sound by ear. Once it clicks, it automatically tightens to <em>Clean</em> (one-shot) for two-day 90% mastery.</li>
+          <li><strong>Jam &amp; Free Play:</strong> Tap <em>Jam</em> for a warm backing groove over the active keys, or <em>Free Play</em> to explore the full keyboard with octave arrows and note names.</li>
+        </ul>
+        <div class="icon-legend-title">Prompt icons</div>
+        <div id="iconLegendGrid" class="icon-legend-grid"></div>
+      </section>
+    </div>
 
-    <section class="p-card">
-      <h2>Settings</h2>
-      <div class="p-row">
-        <label for="portraitStageSelect">Level</label>
-        <select id="portraitStageSelect" class="stage-select" style="max-width:230px;">
-          <option value="auto">Auto · Adaptive</option>
-        </select>
-      </div>
-      <div class="p-row">
-        <label for="modeSelect">Mode</label>
-        <select id="modeSelect" class="stage-select" style="max-width:230px;">
-          <option value="major">Major (Ionian)</option>
-          <option value="dorian">Dorian</option>
-          <option value="phrygian">Phrygian</option>
-          <option value="lydian">Lydian</option>
-          <option value="mixolydian">Mixolydian</option>
-          <option value="minor">Minor (Aeolian)</option>
-          <option value="locrian">Locrian</option>
-        </select>
-      </div>
-      <div class="p-row" style="flex-direction:column;align-items:stretch;gap:6px;">
-        <div style="display:flex;justify-content:space-between;align-items:center;">
-          <label for="goalRoundsSlider">Daily rounds</label>
-          <span id="goalRoundsVal" class="goal-val">40 rounds</span>
+    <div id="tabSettings" class="p-tab-panel hidden" role="tabpanel" aria-labelledby="tabBtnSettings">
+      <section class="p-card">
+        <h2>Practice</h2>
+        <div class="p-row">
+          <label for="portraitStageSelect">Level</label>
+          <select id="portraitStageSelect" class="stage-select" style="max-width:230px;">
+            <option value="auto">Auto · Adaptive</option>
+          </select>
         </div>
-        <input id="goalRoundsSlider" class="goal-slider" type="range" min="5" max="100" step="5" value="40" aria-label="Daily rounds goal" />
-      </div>
-      <div class="p-row" style="flex-direction:column;align-items:stretch;gap:6px;">
-        <div style="display:flex;justify-content:space-between;align-items:center;">
-          <label for="goalTimeSlider">Daily duration</label>
-          <span id="goalTimeVal" class="goal-val">15 min</span>
+        <div class="p-row">
+          <label for="modeSelect">Mode</label>
+          <select id="modeSelect" class="stage-select" style="max-width:230px;">
+            <option value="major">Major (Ionian)</option>
+            <option value="dorian">Dorian</option>
+            <option value="phrygian">Phrygian</option>
+            <option value="lydian">Lydian</option>
+            <option value="mixolydian">Mixolydian</option>
+            <option value="minor">Minor (Aeolian)</option>
+            <option value="locrian">Locrian</option>
+          </select>
         </div>
-        <input id="goalTimeSlider" class="goal-slider" type="range" min="5" max="60" step="5" value="15" aria-label="Daily duration goal" />
-      </div>
-      <div class="p-row">
-        <label for="cadenceStyleSelect">Cadence style</label>
-        <select id="cadenceStyleSelect" class="stage-select" style="max-width:230px;">
-          <option value="I-IV-V-I">I – IV – V – I</option>
-          <option value="I-V-I">I – V – I</option>
-          <option value="V7-I">V7 – I</option>
-          <option value="ii7-V7-I">ii7 – V7 – I</option>
-          <option value="I">I chord</option>
-          <option value="IM7">IM7 chord</option>
-          <option value="several tonics">Several tonics</option>
-          <option value="tonic">Single tonic</option>
-        </select>
-      </div>
-      <div class="p-row">
-        <label for="cadenceEverySelect">Cadence frequency</label>
-        <select id="cadenceEverySelect" class="stage-select" style="max-width:230px;">
-          <option value="1">Every question</option>
-          <option value="3">Every 3 questions</option>
-          <option value="5">Every 5 questions</option>
-          <option value="10">Every 10 questions</option>
-          <option value="0">Only on key change</option>
-        </select>
-      </div>
-      <div class="p-row">
-        <label for="resStyleSelect">Resolution style</label>
-        <select id="resStyleSelect" class="stage-select" style="max-width:230px;">
-          <option value="nearest">Nearest home (stepwise)</option>
-          <option value="down">Always down to 1</option>
-          <option value="up">Always up to 1↑</option>
-          <option value="jump">Jump straight to home</option>
-        </select>
-      </div>
-      <div class="p-row">
-        <label for="cadenceTempoSelect">Cadence speed</label>
-        <select id="cadenceTempoSelect" class="stage-select" style="max-width:230px;">
-          <option value="0.75">Slow</option>
-          <option value="1">Normal</option>
-          <option value="1.3">Fast</option>
-          <option value="1.65">Very fast</option>
-        </select>
-      </div>
-      <div class="p-row">
-        <label for="noteTempoSelect">Notes speed</label>
-        <select id="noteTempoSelect" class="stage-select" style="max-width:230px;">
-          <option value="0.75">Slow</option>
-          <option value="1">Normal</option>
-          <option value="1.3">Fast</option>
-          <option value="1.65">Very fast</option>
-        </select>
-      </div>
-      <div class="p-row">
-        <label for="resTempoSelect">Resolution speed</label>
-        <select id="resTempoSelect" class="stage-select" style="max-width:230px;">
-          <option value="0.75">Slow</option>
-          <option value="1">Normal</option>
-          <option value="1.3">Fast</option>
-          <option value="1.65">Very fast</option>
-        </select>
-      </div>
-      <div class="p-row">
-        <label for="soundSourceSelect">Sound</label>
-        <select id="soundSourceSelect" class="stage-select" style="max-width:230px;">
-          <option value="piano">Piano (Salamander)</option>
-          <option value="synth">Synth</option>
-        </select>
-      </div>
-      <div id="synthToneRow" class="p-row hidden" style="flex-direction:column;align-items:stretch;gap:6px;">
-        <div style="display:flex;justify-content:space-between;align-items:center;">
-          <label for="synthToneSlider">Synth warmth – brightness</label>
-          <span id="synthToneVal" class="goal-val">Balanced (60%)</span>
-        </div>
-        <div style="display:flex;align-items:center;gap:10px;">
-          <span class="p-muted" style="font-size:12px;">Warm</span>
-          <div class="goal-slider-wrap" style="flex:1;">
-            <input id="synthToneSlider" class="goal-slider" type="range" min="15" max="100" step="1" value="60" aria-label="Synth warmth to brightness" />
+        <div class="p-row" style="flex-direction:column;align-items:stretch;gap:6px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <label for="goalRoundsSlider">Daily rounds</label>
+            <span id="goalRoundsVal" class="goal-val">40 rounds</span>
           </div>
-          <span class="p-muted" style="font-size:12px;">Bright</span>
+          <input id="goalRoundsSlider" class="goal-slider" type="range" min="5" max="100" step="5" value="40" aria-label="Daily rounds goal" />
         </div>
-      </div>
-      <div class="p-row">
-        <label for="keyboardSelect">Keyboard</label>
-        <select id="keyboardSelect" class="stage-select" style="max-width:230px;">
-          <option value="single">2 Octaves (Single tier)</option>
-          <option value="two-high">4 Octaves (High on top)</option>
-          <option value="two-low">4 Octaves (Low on top)</option>
-        </select>
-      </div>
-      <div id="sharedCRow" class="p-row hidden">
-        <label for="sharedCToggle">Shared Middle C (15 keys/tier)</label>
-        <label class="switch">
-          <input id="sharedCToggle" type="checkbox" />
-          <span class="slider"></span>
-        </label>
-      </div>
-      <div class="p-row">
-        <label for="labelsToggle">C key labels</label>
-        <label class="switch">
-          <input id="labelsToggle" type="checkbox" checked />
-          <span class="slider"></span>
-        </label>
-      </div>
-      <div class="p-row">
-        <label for="activeKeysToggle">Highlight active keys</label>
-        <label class="switch">
-          <input id="activeKeysToggle" type="checkbox" checked />
-          <span class="slider"></span>
-        </label>
-      </div>
-      <div class="p-row">
-        <label for="backingToggle">Soft backing chord</label>
-        <label class="switch">
-          <input id="backingToggle" type="checkbox" checked />
-          <span class="slider"></span>
-        </label>
-      </div>
-      <div class="p-row">
-        <label for="warmupToggle">Quick warm-up on return</label>
-        <label class="switch">
-          <input id="warmupToggle" type="checkbox" checked />
-          <span class="slider"></span>
-        </label>
-      </div>
-      <div class="p-row">
-        <label for="varyOctavesToggle">Vary octaves (C2 – C6)</label>
-        <label class="switch">
-          <input id="varyOctavesToggle" type="checkbox" checked />
-          <span class="slider"></span>
-        </label>
-      </div>
-      <div class="p-row">
-        <div>
-          <label for="micOnToggle">Listen to real piano</label>
-          <div class="p-muted" style="font-size:12px;">Touchscreen still works anytime</div>
+        <div class="p-row" style="flex-direction:column;align-items:stretch;gap:6px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <label for="goalTimeSlider">Daily duration</label>
+            <span id="goalTimeVal" class="goal-val">15 min</span>
+          </div>
+          <input id="goalTimeSlider" class="goal-slider" type="range" min="5" max="60" step="5" value="15" aria-label="Daily duration goal" />
         </div>
-        <label class="switch">
-          <input id="micOnToggle" type="checkbox" />
-          <span class="slider"></span>
-        </label>
-      </div>
-      <div class="p-row" style="flex-direction:column;align-items:stretch;gap:6px;">
-        <div style="display:flex;justify-content:space-between;align-items:center;">
-          <label for="micBoostSlider">Note loudness with mic</label>
-          <span id="micBoostVal" class="goal-val">0.15×</span>
+        <div class="p-row">
+          <label for="varyOctavesToggle">Vary octaves (C2 – C6)</label>
+          <label class="switch">
+            <input id="varyOctavesToggle" type="checkbox" checked />
+            <span class="slider"></span>
+          </label>
         </div>
-        <div class="p-muted" style="font-size:12px;">Balances mic mode against normal playback (0.02× – 1.5×)</div>
-        <div class="goal-slider-wrap">
-          <input id="micBoostSlider" class="goal-slider" type="range" min="0" max="26" step="1" value="12" aria-label="Note loudness with mic" />
+        <div class="p-row">
+          <label for="warmupToggle">Quick warm-up on return</label>
+          <label class="switch">
+            <input id="warmupToggle" type="checkbox" checked />
+            <span class="slider"></span>
+          </label>
         </div>
-      </div>
-      <div class="p-row">
-        <div>
-          <div style="font-size:16px;color:var(--text);">Match volume</div>
-          <div id="micMatchMsg" class="p-muted" style="font-size:12px;">Plays chord with mic off, then on</div>
-        </div>
-        <button id="micMatchBtn" type="button" class="btn btn-mini">Match</button>
-      </div>
-      <div class="p-row">
-        <div>
-          <div style="font-size:16px;color:var(--text);">Test piano mic</div>
-          <div id="micTestMsg" class="p-muted" style="font-size:12px;">Tap Test, then play any piano key</div>
-        </div>
-        <button id="micTestBtn" type="button" class="btn btn-mini">Test</button>
-      </div>
-      <div class="p-row">
-        <span class="p-muted">Progress backup</span>
-        <div style="display:flex;gap:6px;">
-          <button id="exportBtn" type="button" class="btn btn-mini">Export</button>
-          <button id="importBtn" type="button" class="btn btn-mini">Import</button>
-          <input id="importFile" type="file" accept="application/json,.json" class="hidden" />
-        </div>
-      </div>
-      <div id="importConfirmRow" class="confirm-row hidden">
-        <span id="importConfirmText" class="p-muted" style="color:var(--text) !important;"></span>
-        <div style="display:flex;gap:6px;">
-          <button id="importCancelBtn" type="button" class="btn btn-mini">Cancel</button>
-          <button id="importConfirmBtn" type="button" class="btn btn-mini p-btn-danger">Yes, replace</button>
-        </div>
-      </div>
-      <div id="backupMsg" class="p-muted hidden" style="text-align:right;"></div>
-      <div id="resetRow" class="p-row">
-        <span id="progressSummary" class="p-muted">Mastery: starting out</span>
-        <button id="resetProgressBtn" type="button" class="btn p-btn-danger">Reset</button>
-      </div>
-      <div id="resetConfirmRow" class="confirm-row hidden">
-        <span id="resetConfirmText" class="p-muted" style="color:var(--text) !important;">Reset this mode's progress?</span>
-        <div style="display:flex;gap:6px;">
-          <button id="resetCancelBtn" type="button" class="btn btn-mini">Cancel</button>
-          <button id="resetConfirmBtn" type="button" class="btn btn-mini p-btn-danger">Yes, reset</button>
-        </div>
-      </div>
-    </section>
+      </section>
 
-    <section class="p-card p-about">
-      <h2>About HearPlay</h2>
-      <p class="p-muted">Play-by-ear piano trainer built for landscape iPhone. Add to your Home Screen from Safari's Share menu for full-height keys and offline play.</p>
-      <p class="p-muted">Piano sound: Salamander Grand Piano (Alexander Holm, CC BY 3.0).</p>
-    </section>
+      <section class="p-card">
+        <h2>Cadence &amp; pacing</h2>
+        <div class="p-row">
+          <label for="cadenceStyleSelect">Cadence style</label>
+          <select id="cadenceStyleSelect" class="stage-select" style="max-width:230px;">
+            <option value="I-IV-V-I">I – IV – V – I</option>
+            <option value="I-V-I">I – V – I</option>
+            <option value="V7-I">V7 – I</option>
+            <option value="ii7-V7-I">ii7 – V7 – I</option>
+            <option value="I">I chord</option>
+            <option value="IM7">IM7 chord</option>
+            <option value="several tonics">Several tonics</option>
+            <option value="tonic">Single tonic</option>
+          </select>
+        </div>
+        <div class="p-row">
+          <label for="cadenceEverySelect">Cadence frequency</label>
+          <select id="cadenceEverySelect" class="stage-select" style="max-width:230px;">
+            <option value="1">Every question</option>
+            <option value="3">Every 3 questions</option>
+            <option value="5">Every 5 questions</option>
+            <option value="10">Every 10 questions</option>
+            <option value="0">Only on key change</option>
+          </select>
+        </div>
+        <div class="p-row">
+          <label for="resStyleSelect">Resolution style</label>
+          <select id="resStyleSelect" class="stage-select" style="max-width:230px;">
+            <option value="nearest">Nearest home (stepwise)</option>
+            <option value="down">Always down to 1</option>
+            <option value="up">Always up to 1↑</option>
+            <option value="jump">Jump straight to home</option>
+          </select>
+        </div>
+        <div class="p-row">
+          <label for="cadenceTempoSelect">Cadence speed</label>
+          <select id="cadenceTempoSelect" class="stage-select" style="max-width:230px;">
+            <option value="0.75">Slow</option>
+            <option value="1">Normal</option>
+            <option value="1.3">Fast</option>
+            <option value="1.65">Very fast</option>
+          </select>
+        </div>
+        <div class="p-row">
+          <label for="noteTempoSelect">Notes speed</label>
+          <select id="noteTempoSelect" class="stage-select" style="max-width:230px;">
+            <option value="0.75">Slow</option>
+            <option value="1">Normal</option>
+            <option value="1.3">Fast</option>
+            <option value="1.65">Very fast</option>
+          </select>
+        </div>
+        <div class="p-row">
+          <label for="resTempoSelect">Resolution speed</label>
+          <select id="resTempoSelect" class="stage-select" style="max-width:230px;">
+            <option value="0.75">Slow</option>
+            <option value="1">Normal</option>
+            <option value="1.3">Fast</option>
+            <option value="1.65">Very fast</option>
+          </select>
+        </div>
+      </section>
+
+      <section class="p-card">
+        <h2>Sound &amp; keyboard</h2>
+        <div class="p-row">
+          <label for="soundSourceSelect">Sound</label>
+          <select id="soundSourceSelect" class="stage-select" style="max-width:230px;">
+            <option value="piano">Piano (Salamander)</option>
+            <option value="synth">Synth</option>
+          </select>
+        </div>
+        <div id="synthToneRow" class="p-row hidden" style="flex-direction:column;align-items:stretch;gap:6px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <label for="synthToneSlider">Synth warmth – brightness</label>
+            <span id="synthToneVal" class="goal-val">Balanced (60%)</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:10px;">
+            <span class="p-muted" style="font-size:12px;">Warm</span>
+            <div class="goal-slider-wrap" style="flex:1;">
+              <input id="synthToneSlider" class="goal-slider" type="range" min="15" max="100" step="1" value="60" aria-label="Synth warmth to brightness" />
+            </div>
+            <span class="p-muted" style="font-size:12px;">Bright</span>
+          </div>
+        </div>
+        <div class="p-row">
+          <label for="backingToggle">Soft backing chord</label>
+          <label class="switch">
+            <input id="backingToggle" type="checkbox" checked />
+            <span class="slider"></span>
+          </label>
+        </div>
+        <div class="p-row">
+          <label for="keyboardSelect">Keyboard</label>
+          <select id="keyboardSelect" class="stage-select" style="max-width:230px;">
+            <option value="single">2 Octaves (Single tier)</option>
+            <option value="two-high">4 Octaves (High on top)</option>
+            <option value="two-low">4 Octaves (Low on top)</option>
+          </select>
+        </div>
+        <div id="sharedCRow" class="p-row hidden">
+          <label for="sharedCToggle">Shared Middle C (15 keys/tier)</label>
+          <label class="switch">
+            <input id="sharedCToggle" type="checkbox" />
+            <span class="slider"></span>
+          </label>
+        </div>
+        <div class="p-row">
+          <label for="labelsToggle">C key labels</label>
+          <label class="switch">
+            <input id="labelsToggle" type="checkbox" checked />
+            <span class="slider"></span>
+          </label>
+        </div>
+        <div class="p-row">
+          <label for="activeKeysToggle">Highlight active keys</label>
+          <label class="switch">
+            <input id="activeKeysToggle" type="checkbox" checked />
+            <span class="slider"></span>
+          </label>
+        </div>
+      </section>
+
+      <section class="p-card">
+        <h2>Real piano mic</h2>
+        <div class="p-row">
+          <div>
+            <label for="micOnToggle">Listen to real piano</label>
+            <div class="p-muted" style="font-size:12px;">Touchscreen still works anytime</div>
+          </div>
+          <label class="switch">
+            <input id="micOnToggle" type="checkbox" />
+            <span class="slider"></span>
+          </label>
+        </div>
+        <div class="p-row" style="flex-direction:column;align-items:stretch;gap:6px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <label for="micBoostSlider">Note loudness with mic</label>
+            <span id="micBoostVal" class="goal-val">0.15×</span>
+          </div>
+          <div class="p-muted" style="font-size:12px;">Balances mic mode against normal playback (0.02× – 1.5×)</div>
+          <div class="goal-slider-wrap">
+            <input id="micBoostSlider" class="goal-slider" type="range" min="0" max="26" step="1" value="12" aria-label="Note loudness with mic" />
+          </div>
+        </div>
+        <div class="p-row">
+          <div>
+            <div style="font-size:16px;color:var(--text);">Match volume</div>
+            <div id="micMatchMsg" class="p-muted" style="font-size:12px;">Plays chord with mic off, then on</div>
+          </div>
+          <button id="micMatchBtn" type="button" class="btn btn-mini">Match</button>
+        </div>
+        <div class="p-row">
+          <div>
+            <div style="font-size:16px;color:var(--text);">Test piano mic</div>
+            <div id="micTestMsg" class="p-muted" style="font-size:12px;">Tap Test, then play any piano key</div>
+          </div>
+          <button id="micTestBtn" type="button" class="btn btn-mini">Test</button>
+        </div>
+      </section>
+
+      <p class="p-muted settings-credit">Piano sound: Salamander Grand Piano<br />(Alexander Holm, CC BY 3.0).</p>
+    </div>
+
+    <div id="tabProgress" class="p-tab-panel hidden" role="tabpanel" aria-labelledby="tabBtnProgress">
+      <div id="backupReminderBox" class="backup-remind-box hidden">
+        <span class="backup-remind-title">Weekly backup reminder</span>
+        <p id="backupReminderText" class="backup-remind-text"></p>
+        <div class="backup-remind-btns">
+          <button id="backupRemindNowBtn" type="button" class="btn btn-mini btn-primary">Back up now</button>
+          <button id="backupRemindLaterBtn" type="button" class="btn btn-mini btn-subtle">Later</button>
+        </div>
+      </div>
+
+      <section class="p-card">
+        <div id="todaySummary" class="p-muted"></div>
+        <div id="troubleBox" class="trouble-box hidden"></div>
+        <div id="itemBox" class="item-box hidden"></div>
+        <div id="progressList" class="prog-list"></div>
+      </section>
+
+      <section class="p-card">
+        <h2>Backup &amp; reset</h2>
+        <div class="p-row">
+          <div>
+            <div class="p-muted">Progress backup</div>
+            <div id="lastBackupLabel" class="p-muted" style="font-size:12px !important;"></div>
+          </div>
+          <div style="display:flex;gap:6px;">
+            <button id="exportBtn" type="button" class="btn btn-mini">Export</button>
+            <button id="importBtn" type="button" class="btn btn-mini">Import</button>
+            <input id="importFile" type="file" accept="application/json,.json" class="hidden" />
+          </div>
+        </div>
+        <div id="importConfirmRow" class="confirm-row hidden">
+          <span id="importConfirmText" class="p-muted" style="color:var(--text) !important;"></span>
+          <div style="display:flex;gap:6px;">
+            <button id="importCancelBtn" type="button" class="btn btn-mini">Cancel</button>
+            <button id="importConfirmBtn" type="button" class="btn btn-mini p-btn-danger">Yes, replace</button>
+          </div>
+        </div>
+        <div id="backupMsg" class="p-muted hidden" style="text-align:right;"></div>
+        <div id="resetRow" class="p-row">
+          <span id="progressSummary" class="p-muted">Mastery: starting out</span>
+          <button id="resetProgressBtn" type="button" class="btn p-btn-danger">Reset</button>
+        </div>
+        <div id="resetConfirmRow" class="confirm-row hidden">
+          <span id="resetConfirmText" class="p-muted" style="color:var(--text) !important;">Reset this mode's progress?</span>
+          <div style="display:flex;gap:6px;">
+            <button id="resetCancelBtn" type="button" class="btn btn-mini">Cancel</button>
+            <button id="resetConfirmBtn" type="button" class="btn btn-mini p-btn-danger">Yes, reset</button>
+          </div>
+        </div>
+      </section>
+    </div>
   </div>
 
   <div class="app">
@@ -1216,7 +1330,7 @@
   </div>
 
   <script>
-    const APP_VERSION = '2026-11-28.23';
+    const APP_VERSION = '2026-11-29.4';
 
     // =========================================================================
     // 1. Real Salamander Grand Piano Audio Engine + iOS Silent-Switch Bypass
@@ -2483,7 +2597,6 @@
     // Elements
     const portraitStageSelect = document.getElementById('portraitStageSelect');
     const modeSelect = document.getElementById('modeSelect');
-    const progressHeading = document.getElementById('progressHeading');
     const todaySummary = document.getElementById('todaySummary');
     const goalRoundsSlider = document.getElementById('goalRoundsSlider');
     const goalRoundsVal = document.getElementById('goalRoundsVal');
@@ -2531,6 +2644,12 @@
     const importBtn = document.getElementById('importBtn');
     const importFile = document.getElementById('importFile');
     const backupMsg = document.getElementById('backupMsg');
+    const backupTabDot = document.getElementById('backupTabDot');
+    const backupReminderBox = document.getElementById('backupReminderBox');
+    const backupReminderText = document.getElementById('backupReminderText');
+    const backupRemindNowBtn = document.getElementById('backupRemindNowBtn');
+    const backupRemindLaterBtn = document.getElementById('backupRemindLaterBtn');
+    const lastBackupLabel = document.getElementById('lastBackupLabel');
     const resetConfirmText = document.getElementById('resetConfirmText');
     const importConfirmRow = document.getElementById('importConfirmRow');
     const importConfirmText = document.getElementById('importConfirmText');
@@ -3201,9 +3320,6 @@
     function updateProgressSummary() {
       const activeMode = state.mode || 'major';
       const modeName = (SCALES[activeMode] || SCALES.major).name;
-      if (progressHeading) {
-        progressHeading.textContent = activeMode === 'major' ? 'Progress' : `Progress · ${modeName}`;
-      }
       if (todaySummary) {
         const d = ensureTodayDaily();
         const mins = Math.floor(d.seconds / 60);
@@ -3212,13 +3328,18 @@
         const parts = [];
         if (targetRounds >= 10) parts.push(`${d.rounds} / ${targetRounds} rounds`);
         if (targetMins >= 10) parts.push(`${mins} / ${targetMins} min`);
+        let text = '';
         if (parts.length > 0) {
-          todaySummary.textContent = isGoalReached()
+          text = isGoalReached()
             ? `Today: ${parts.join(' · ')} · goal reached ✓`
             : `Today: ${parts.join(' · ')}`;
-        } else {
-          todaySummary.textContent = d.rounds > 0 ? `Today: ${d.rounds} round${d.rounds === 1 ? '' : 's'} · ${mins} min` : '';
+        } else if (d.rounds > 0) {
+          text = `Today: ${d.rounds} round${d.rounds === 1 ? '' : 's'} · ${mins} min`;
         }
+        if (activeMode !== 'major') {
+          text = text ? `${modeName} · ${text}` : `${modeName} mode`;
+        }
+        todaySummary.textContent = text;
       }
       const tried = FRONTIER.map(spec => skillMasteryInfo(spec));
       const totalBar = tried.reduce((s, x) => s + x.barPct, 0);
@@ -3315,6 +3436,7 @@
         wrap.appendChild(track);
         progressList.appendChild(wrap);
       });
+      if (typeof updateBackupReminder === 'function') updateBackupReminder();
     }
 
     const REVIEW_INTERVALS = [3, 7, 21];
@@ -4358,6 +4480,85 @@
       statusText.textContent = 'Tap Play';
     }
 
+    const BACKUP_META_KEY = 'keys.backupMeta';
+    const BACKUP_REMIND_MS = 7 * 86400000;
+
+    function loadBackupMeta() {
+      try {
+        const raw = localStorage.getItem(BACKUP_META_KEY);
+        const parsed = raw ? JSON.parse(raw) : null;
+        return (parsed && typeof parsed === 'object') ? parsed : {};
+      } catch (e) {
+        return {};
+      }
+    }
+
+    function saveBackupMeta(meta) {
+      try { localStorage.setItem(BACKUP_META_KEY, JSON.stringify(meta)); } catch (e) {}
+    }
+
+    function markBackupDone(ts = Date.now()) {
+      const meta = loadBackupMeta();
+      meta.lastExportAt = ts;
+      meta.remindAfter = ts + BACKUP_REMIND_MS;
+      if (!meta.firstProgressAt) meta.firstProgressAt = ts;
+      saveBackupMeta(meta);
+      updateBackupReminder();
+    }
+
+    function snoozeBackupReminder() {
+      const meta = loadBackupMeta();
+      meta.remindAfter = Date.now() + BACKUP_REMIND_MS;
+      saveBackupMeta(meta);
+      updateBackupReminder();
+    }
+
+    function updateBackupReminder() {
+      const now = Date.now();
+      const meta = loadBackupMeta();
+      const attempts = countAttempts(state);
+      const last = Number(meta.lastExportAt) || 0;
+
+      if (lastBackupLabel) {
+        if (last > 0) {
+          const days = Math.max(0, Math.floor((now - last) / 86400000));
+          lastBackupLabel.textContent = days === 0
+            ? 'Last saved: today'
+            : (days === 1 ? 'Last saved: yesterday' : `Last saved: ${days} days ago`);
+        } else {
+          lastBackupLabel.textContent = 'No backup saved yet';
+        }
+      }
+
+      let due = false;
+      let msg = '';
+      if (attempts >= 10) {
+        if (!meta.firstProgressAt) {
+          meta.firstProgressAt = now;
+          if (!last && attempts < 25) meta.remindAfter = now + BACKUP_REMIND_MS;
+          saveBackupMeta(meta);
+        }
+        const snoozeUntil = Number(meta.remindAfter) || 0;
+        if (now >= snoozeUntil) {
+          if (last > 0 && now >= last + BACKUP_REMIND_MS) {
+            const days = Math.floor((now - last) / 86400000);
+            due = true;
+            msg = `It’s been ${days} day${days === 1 ? '' : 's'} since your last progress backup. Save a copy to keep your mastery safe.`;
+          } else if (!last) {
+            due = true;
+            msg = 'Save a backup copy of your progress so your mastery stays safe if Safari clears site data.';
+          }
+        }
+      }
+
+      if (backupReminderBox) backupReminderBox.classList.toggle('hidden', !due);
+      if (backupReminderText && due) backupReminderText.textContent = msg;
+      if (backupTabDot) backupTabDot.classList.toggle('hidden', !due);
+    }
+
+    if (backupRemindNowBtn) backupRemindNowBtn.addEventListener('click', () => exportBtn.click());
+    if (backupRemindLaterBtn) backupRemindLaterBtn.addEventListener('click', snoozeBackupReminder);
+
     function flashBackupMsg(msg) {
       backupMsg.textContent = msg;
       backupMsg.classList.remove('hidden');
@@ -4378,6 +4579,7 @@
         const file = new File([json], fileName, { type: 'application/json' });
         if (navigator.canShare && navigator.canShare({ files: [file] })) {
           await navigator.share({ files: [file], title: 'HearPlay progress' });
+          markBackupDone();
           flashBackupMsg('Backup saved');
           return;
         }
@@ -4393,6 +4595,7 @@
       a.click();
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 1500);
+      markBackupDone();
       flashBackupMsg('Backup exported');
     });
 
@@ -4507,6 +4710,7 @@
         else PianoMic.stop(true);
         AudioEngine.updateGain();
         saveState();
+        markBackupDone();
         buildKeyboard();
         applyModeSelection(selectedMode);
         flashBackupMsg('Backup restored');
@@ -4893,6 +5097,7 @@
       if (e.matches) {
         stopJam();
         if (!freePlay && phase !== 'idle') pauseSession();
+        updateBackupReminder();
         checkForUpdate();
       } else {
         stopMicTestUI(false);
@@ -4900,6 +5105,39 @@
     };
     if (portraitMQ.addEventListener) portraitMQ.addEventListener('change', handlePortraitAutoPause);
     else if (portraitMQ.addListener) portraitMQ.addListener(handlePortraitAutoPause);
+
+    // Portrait tabs (About / Settings / Progress)
+    const PORTRAIT_TAB_KEY = 'keys.portraitTab';
+    const rotateOverlay = document.querySelector('.rotate-overlay');
+    const portraitTabs = {
+      about: { btn: document.getElementById('tabBtnAbout'), panel: document.getElementById('tabAbout') },
+      settings: { btn: document.getElementById('tabBtnSettings'), panel: document.getElementById('tabSettings') },
+      progress: { btn: document.getElementById('tabBtnProgress'), panel: document.getElementById('tabProgress') },
+    };
+    function setPortraitTab(tab, persist = true) {
+      const target = portraitTabs[tab] ? tab : 'about';
+      Object.entries(portraitTabs).forEach(([key, pair]) => {
+        const active = key === target;
+        if (pair.btn) {
+          pair.btn.classList.toggle('active', active);
+          pair.btn.setAttribute('aria-selected', active ? 'true' : 'false');
+        }
+        if (pair.panel) pair.panel.classList.toggle('hidden', !active);
+      });
+      if (persist) {
+        try { localStorage.setItem(PORTRAIT_TAB_KEY, target); } catch (e) {}
+      }
+      if (rotateOverlay && rotateOverlay.scrollTop > 0) rotateOverlay.scrollTop = 0;
+    }
+    Object.entries(portraitTabs).forEach(([key, pair]) => {
+      if (pair.btn) pair.btn.addEventListener('click', () => setPortraitTab(key, true));
+    });
+    let initialPortraitTab = 'about';
+    try {
+      const savedTab = localStorage.getItem(PORTRAIT_TAB_KEY);
+      if (savedTab && portraitTabs[savedTab]) initialPortraitTab = savedTab;
+    } catch (e) {}
+    setPortraitTab(initialPortraitTab, false);
 
     // Initial render
     buildKeyboard();

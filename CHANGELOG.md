@@ -2,6 +2,25 @@
 
 What changed in each version, in plain language. Newest first.
 
+## 2026-11-29.4
+
+- **Weekly backup reminder:** Progress now gently reminds you every 7 days to save a backup copy (with one-tap **Back up now** and **Later** buttons, a small dot on the **Progress** tab when due, and a **Last saved** label next to Export/Import).
+- **Settings cleanup:** Moved **Soft backing chord** into **Sound & keyboard**.
+
+## 2026-11-29.3
+
+- **Grouped Settings sections:** Removed the redundant Settings heading and grouped settings into **Practice**, **Cadence & pacing**, **Sound & keyboard**, and **Real piano mic** cards, with the Salamander Grand Piano credit beneath the last card.
+- **Progress tab updates:** Moved **Backup & reset** (Export, Import, and Reset) to the bottom of the Progress tab and removed the redundant Progress heading.
+
+## 2026-11-29.2
+
+- Wrapped the Salamander Grand Piano credit line onto two balanced lines at the bottom of the Settings tab.
+
+## 2026-11-29.1
+
+- **Portrait tabs:** Added **About**, **Settings**, and **Progress** tabs at the top of the upright screen so each section is easy to reach without scrolling past everything else.
+- **Cleaner Settings footer:** Removed the extra About box at the bottom and moved the Salamander piano sound credit to a single line at the bottom of the Settings tab.
+
 ## 2026-11-28.23
 
 - **Unlock at 85%, master at 90% (Day 2 only):** New steps now unlock at 85% accuracy, while Mastered still requires 90% on a separate day—using only that day's answers.

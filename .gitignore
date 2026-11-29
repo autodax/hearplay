@@ -1,0 +1,15 @@
+# Local reference graphics, screenshots, and notes for AI only
+_reference/
+screenshots/
+Screenshot*.png
+Screen Shot*.png
+IMG_*.png
+IMG_*.jpg
+IMG_*.jpeg
+.DS_Store
+
+# Google AI Studio preview wrapper (not needed for browser or GitHub Pages)
+server.js
+package.json
+package-lock.json
+node_modules/
