@@ -8,8 +8,7 @@ IMG_*.jpg
 IMG_*.jpeg
 .DS_Store
 
-# Google AI Studio preview wrapper (not needed for browser or GitHub Pages)
-server.js
-package.json
+# Local generated package artifacts (not needed on GitHub)
 package-lock.json
+bun.lock
 node_modules/
