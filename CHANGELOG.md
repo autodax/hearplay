@@ -2,6 +2,10 @@
 
 What changed in each version, in plain language. Newest first.
 
+## 2026-12-01.11
+
+- In **Free Play** with the mic on, the keyboard now stays still if the heard note is already fully on screen, and only slides to center it when it is partially or fully off screen.
+
 ## 2026-12-01.10
 
 - In **Free Play** with the mic on, the displayed keyboard now slides smoothly to center whichever note is heard.
