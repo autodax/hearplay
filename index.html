@@ -1076,6 +1076,13 @@
             <span class="slider"></span>
           </label>
         </div>
+        <div class="p-row">
+          <label for="phraseBridgeToggle">Build phrases step by step</label>
+          <label class="switch">
+            <input id="phraseBridgeToggle" type="checkbox" checked />
+            <span class="slider"></span>
+          </label>
+        </div>
       </section>
 
       <section class="p-card">
@@ -1346,7 +1353,7 @@
   </div>
 
   <script>
-    const APP_VERSION = '2026-11-29.6';
+    const APP_VERSION = '2026-11-30.1';
 
     // =========================================================================
     // 1. Real Salamander Grand Piano Audio Engine + iOS Silent-Switch Bypass
@@ -2459,6 +2466,7 @@
     const DEFAULT_SETTINGS = {
       backing: false,
       warmup: true,
+      phraseBridge: true,
       varyOctaves: true,
       keyboard: 'single',
       sharedC: false,
@@ -2664,6 +2672,7 @@
     const activeKeysToggle = document.getElementById('activeKeysToggle');
     const backingToggle = document.getElementById('backingToggle');
     const warmupToggle = document.getElementById('warmupToggle');
+    const phraseBridgeToggle = document.getElementById('phraseBridgeToggle');
     const varyOctavesToggle = document.getElementById('varyOctavesToggle');
     const micOnToggle = document.getElementById('micOnToggle');
     const micBoostSlider = document.getElementById('micBoostSlider');
@@ -2855,6 +2864,7 @@
     activeKeysToggle.checked = state.settings.showActive !== false;
     backingToggle.checked = !!state.settings.backing;
     warmupToggle.checked = state.settings.warmup !== false;
+    phraseBridgeToggle.checked = state.settings.phraseBridge !== false;
     varyOctavesToggle.checked = state.settings.varyOctaves !== false;
     micOnToggle.checked = !!state.settings.micOn;
     syncMicBoostUI();
@@ -2899,6 +2909,8 @@
     let foundChordNotes = new Set();
     let stepIndex = 0;
     let missesThisPrompt = 0;
+    let phraseTargetLen = 0;
+    let lastMissedIdx = -1;
     let timers = [];
     let jamInterval = null;
     let jamBeat = 0;
@@ -2949,17 +2961,37 @@
       return 'chord';
     }
 
+    function activePhraseLen() {
+      return (phraseTargetLen > 0 && phraseTargetLen < promptNotes.length)
+        ? phraseTargetLen
+        : promptNotes.length;
+    }
+
+    function isPhraseBuilding() {
+      return state.settings.phraseBridge !== false
+        && currentSpec
+        && currentSpec.kind === 'phrase'
+        && !isKeyIntroSingle
+        && promptNotes.length >= 3
+        && effectiveMode(currentSpec) === 'hunt';
+    }
+
     function listeningPromptState() {
       const icon = specIconKey(currentSpec);
       const trail = effectiveMode(currentSpec) === 'hunt' ? 'hunt' : null;
       const rollHint = !!(state.settings.micOn && currentSpec && currentSpec.kind === 'chord-build' && !currentSpec.arpeggio);
-      const total = promptNotes.length || 1;
+      const total = currentSpec && currentSpec.kind === 'phrase'
+        ? (activePhraseLen() || 1)
+        : (promptNotes.length || 1);
       if (currentSpec && currentSpec.kind === 'chord-build') {
         const done = foundChordNotes.size;
         return { text: done > 0 ? `${done} of ${total} notes` : 'Play chord', icon, trail, rollHint };
       }
       if (total > 1) {
         const cur = Math.min(total, stepIndex + 1);
+        if (currentSpec && currentSpec.kind === 'phrase' && activePhraseLen() < promptNotes.length) {
+          return { text: `Build ${cur} of ${total} (of ${promptNotes.length})`, icon, trail, rollHint };
+        }
         return { text: `Note ${cur} of ${total}`, icon, trail, rollHint };
       }
       return { text: 'Your turn', icon, trail, rollHint };
@@ -3894,7 +3926,9 @@
       if (!stepDots) return;
       stepDots.innerHTML = '';
       if (freePlay || jamActive) return;
-      const total = promptNotes.length || 0;
+      const total = currentSpec && currentSpec.kind === 'phrase'
+        ? (activePhraseLen() || 0)
+        : (promptNotes.length || 0);
       for (let i = 0; i < total; i++) {
         const d = document.createElement('span');
         d.className = 'step-dot';
@@ -4188,6 +4222,8 @@
       settleOctave();
       const tonicMidi = tonicMidiFor(currentKeyPc, currentOctave);
       missesThisPrompt = 0;
+      phraseTargetLen = 0;
+      lastMissedIdx = -1;
       promptChords = [];
       foundChordNotes.clear();
       isKeyIntroSingle = false;
@@ -4297,6 +4333,7 @@
           promptNotes = revisit;
           promptTimes = (MELODY_RHYTHMS[revisit.length] || MELODY_RHYTHMS[3])[0].slice();
           rememberSignature(`m:${revisit.join('-')}`);
+          phraseTargetLen = isPhraseBuilding() ? 2 : 0;
           stepIndex = 0;
           return;
         }
@@ -4334,6 +4371,7 @@
       promptNotes = bestSeq;
       rememberSignature(`m:${bestSeq.join('-')}`);
       promptTimes = (MELODY_RHYTHMS[bestSeq.length] || MELODY_RHYTHMS[3])[0].slice();
+      phraseTargetLen = isPhraseBuilding() ? 2 : 0;
       stepIndex = 0;
     }
 
@@ -4392,16 +4430,22 @@
         }
 
         const isSinglePrompt = currentSpec.kind === 'single' || isKeyIntroSingle;
-        const lastDt = (promptTimes[promptTimes.length - 1] || 0) / nt;
+        const playNotes = currentSpec && currentSpec.kind === 'phrase'
+          ? promptNotes.slice(0, activePhraseLen())
+          : promptNotes;
+        const huntPace = (!isSinglePrompt && currentSpec && currentSpec.kind === 'phrase' && effectiveMode(currentSpec) === 'hunt') ? 0.82 : 1;
+        const pnt = nt * huntPace;
+        const lastIdx = Math.max(0, playNotes.length - 1);
+        const lastDt = (promptTimes[lastIdx] || 0) / pnt;
         const listenMs = micActive ? Math.max(0, Math.round((lastDt + 0.05) * 1000)) : 0;
-        const endMs = (lastDt + (isSinglePrompt ? 0.65 : 0.56) / nt) * 1000;
+        const endMs = (lastDt + (isSinglePrompt ? 0.65 : 0.56) / pnt) * 1000;
         PianoMic.muteFor(Math.round(endMs) + 420);
         PianoMic.updateButton();
-        promptNotes.forEach((midi, idx) => {
-          const dt = (promptTimes[idx] || 0) / nt;
-          AudioEngine.note(midi, base + dt, (isSinglePrompt ? 1.05 : 0.74) / nt, 0.86);
+        playNotes.forEach((midi, idx) => {
+          const dt = (promptTimes[idx] || 0) / pnt;
+          AudioEngine.note(midi, base + dt, (isSinglePrompt ? 1.05 : 0.74) / pnt, 0.86);
           if (currentShowIndices.includes(idx)) {
-            timers.push(setTimeout(() => flashKey(midi, 'hit', Math.round(240 / nt)), dt * 1000 + 50));
+            timers.push(setTimeout(() => flashKey(midi, 'hit', Math.round(240 / pnt)), dt * 1000 + 50));
           }
         });
 
@@ -4650,8 +4694,25 @@
         stepIndex++;
         renderDots();
 
-        if (stepIndex >= promptNotes.length) {
-          finishPromptSuccess();
+        const targetLen = currentSpec && currentSpec.kind === 'phrase' ? activePhraseLen() : promptNotes.length;
+        if (stepIndex >= targetLen) {
+          if (currentSpec && currentSpec.kind === 'phrase' && targetLen < promptNotes.length) {
+            phraseTargetLen = targetLen + 1;
+            phase = 'playing';
+            updateActionButtons();
+            setStatus(
+              phraseTargetLen < promptNotes.length
+                ? `Nice · now ${phraseTargetLen} of ${promptNotes.length}`
+                : `Nice · all ${promptNotes.length} notes`,
+              false,
+              'phrase'
+            );
+            timers.push(setTimeout(() => {
+              if (!paused && !freePlay && !jamActive) launchCurrentPrompt();
+            }, 950));
+          } else {
+            finishPromptSuccess();
+          }
         } else {
           setListeningStatus();
         }
@@ -4661,6 +4722,7 @@
         if (curMode === 'hunt') {
           flashKey(midi, 'nudge', 300);
         } else {
+          lastMissedIdx = stepIndex;
           phase = 'feedback';
           scoreOnce(2);
           updateActionButtons();
@@ -4727,15 +4789,21 @@
       if (currentSpec.overChord || state.settings.backing) {
         playLivingBacking(tonicMidiFor(currentKeyPc, currentOctave), base);
       }
-      const lastDt = promptTimes[promptTimes.length - 1] || 0;
+      const replayNotes = currentSpec && currentSpec.kind === 'phrase'
+        ? promptNotes.slice(0, activePhraseLen())
+        : promptNotes;
+      const lastDt = promptTimes[Math.max(0, replayNotes.length - 1)] || 0;
       const listenMs = micActive ? Math.max(0, Math.round((lastDt + 0.05) * 1000)) : 0;
       const endMs = (lastDt + 0.9) * 1000;
       PianoMic.muteFor(Math.round(endMs) + 350);
       PianoMic.updateButton();
-      promptNotes.forEach((midi, idx) => {
+      const missedIdx = lastMissedIdx;
+      lastMissedIdx = -1;
+      replayNotes.forEach((midi, idx) => {
         const dt = promptTimes[idx] || 0;
         AudioEngine.note(midi, base + dt, 0.72, 0.82);
-        timers.push(setTimeout(() => flashKey(midi, 'hit', 340), dt * 1000 + 30));
+        const ms = idx === missedIdx ? 580 : 280;
+        timers.push(setTimeout(() => flashKey(midi, 'hit', ms), dt * 1000 + 30));
       });
       if (listenMs === 0) backToListening();
       else timers.push(setTimeout(backToListening, listenMs));
@@ -4773,6 +4841,8 @@
       sessionKeyChecked.clear();
       foundChordNotes.clear();
       stepIndex = 0;
+      phraseTargetLen = 0;
+      lastMissedIdx = -1;
       currentSpec = selectedMode === 'auto'
         ? activeAutoSpec()
         : (STAGE_BY_ID[selectedMode] || FRONTIER[0]);
@@ -5016,6 +5086,7 @@
         activeKeysToggle.checked = state.settings.showActive !== false;
         backingToggle.checked = !!state.settings.backing;
         warmupToggle.checked = state.settings.warmup !== false;
+        phraseBridgeToggle.checked = state.settings.phraseBridge !== false;
         varyOctavesToggle.checked = state.settings.varyOctaves !== false;
         micOnToggle.checked = !!state.settings.micOn;
         syncMicBoostUI();
@@ -5174,6 +5245,10 @@
     });
     warmupToggle.addEventListener('change', () => {
       state.settings.warmup = warmupToggle.checked;
+      saveState();
+    });
+    phraseBridgeToggle.addEventListener('change', () => {
+      state.settings.phraseBridge = phraseBridgeToggle.checked;
       saveState();
     });
     varyOctavesToggle.addEventListener('change', () => {
@@ -5346,6 +5421,7 @@
 
     showBtn.addEventListener('click', () => {
       if (phase !== 'listening') return;
+      lastMissedIdx = stepIndex;
       phase = 'feedback';
       missesThisPrompt = Math.max(2, missesThisPrompt + 1);
       scoreOnce(2);

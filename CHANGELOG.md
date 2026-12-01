@@ -2,6 +2,12 @@
 
 What changed in each version, in plain language. Newest first.
 
+## 2026-11-30.1
+
+- **Step-by-step phrase building:** In Hunt mode on 3- to 6-note melodies, HearPlay now starts by playing just the first 2 notes, then adds one note at a time as you nail each piece until you're playing the full melody. You can turn **Build phrases step by step** on or off in Portrait → Settings → Practice.
+- **Calmer phrase pacing in Hunt mode:** Multi-note phrases in Hunt mode now play slightly more unhurriedly so it's easier to hear each note before answering.
+- **Clearer missed-note spotlight:** When Watch & listen replays a phrase after a miss or Show Me, the exact note you missed stays lit longer so it's easy to spot.
+
 ## 2026-11-29.6
 
 - **Each key must pass on its own:** Multi-key levels (like C, F, G or D, B♭, A, E♭) now require at least 10 answers at 85% or higher in *each* key individually before unlocking the next level, and Progress shows each key's status beneath the bar.

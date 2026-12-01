@@ -59,6 +59,7 @@ Read `README.md` for the human overview and `CHANGELOG.md` for what changed in e
 
 ### Choices made during audit fixes (`v2026-11-28.8`, Nov 28 2026; unconfirmed by Steve)
 - **Scoring:** one scored result per question (`scoreOnce()`, never `recordOutcome()` directly).
+- **Step-by-step phrase bridge (`v2026-11-30.1`):** On 3–6 note phrases in Hunt mode, **Build phrases step by step** (`phraseBridgeToggle`, default On) builds from 2 notes up to the full phrase (`phraseTargetLen`), paired with slightly calmer Hunt phrase pacing (`0.82×`) and a longer highlight on the missed note during **Watch & listen**.
 - **Confirmation questions:** blocks of one cadence length using the step's own keys/octaves (~65% while due); waits for earned octave shift if outside range and resets `cleanInOctave`.
 - **Warm-up length:** 3 questions after >10 min away, 4 after a day, 5 after three days.
 - **Cadence during answer playback:** plays before the next question.
@@ -73,6 +74,7 @@ Read `README.md` for the human overview and `CHANGELOG.md` for what changed in e
 - **Landscape viewport:** design for `874 × 402` / standalone safe areas for Dynamic Island and home indicator.
 
 ### Open ideas and questions
+- **Key-by-key piano mic calibration:** Guided key-by-key recording pass saving each key's overtone/brightness fingerprint and strike profile on-device (`localStorage`), then matching live notes against those calibrated profiles restricted to highlighted active keys. Great for single notes, melodies, and rolled chords on Steve's specific piano/room; still struggles with simultaneous block chords, heavy sustain pedal blur, or changing pianos/rooms without re-calibrating.
 - Long-term goal: seamless, level-less adaptive progression without hard level walls (sprinkled ~20–25% confidence review, automatic warm-up/recap, temporary hunting on new skills).
 - Open question: should progress sync across devices (like `ear`'s private GitHub gist) or stay local storage for now?
 
