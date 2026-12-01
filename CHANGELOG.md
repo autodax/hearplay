@@ -2,6 +2,11 @@
 
 What changed in each version, in plain language. Newest first.
 
+## 2026-12-01.3
+
+- Updated the built-in 61-key CT-S1 profile to your new piano recording using log-compressed spectral fingerprints (which scored 61/61 across the keyboard in analysis, alongside PCA testing at 60/61).
+- Reduced Safari's analyzer smoothing (`0.15`) so new key strikes aren't smeared by the previous note, and relaxed the fingerprint match threshold (`0.70`).
+
 ## 2026-12-01.2
 
 - Built in all 61 Casio CT-S1 key fingerprints (`C2`–`C7`) analyzed from your recording, and doubled the frequency analyzer resolution (`8192` FFT) for sharper low-note matching. Any live room noise check or re-trained keys overlay on top of the built-in profile.
