@@ -2,6 +2,11 @@
 
 What changed in each version, in plain language. Newest first.
 
+## 2026-12-01.8
+
+- Raised the mic preamp boost from 4× to **7×** (with a slightly lower quiet floor and strike threshold) so high notes register at normal touch without hitting hard.
+- Expanded the **Note loudness with mic** slider range up to **5.0×** so phone speaker volume can be turned up higher in mic mode.
+
 ## 2026-12-01.7
 
 - Added a **4× microphone preamp boost** (and lowered the quiet floor slightly) so normal and soft piano playing volumes register just as reliably as loud playing.
