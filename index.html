@@ -1474,7 +1474,7 @@
   </div>
 
   <script>
-    const APP_VERSION = '2026-12-01.4';
+    const APP_VERSION = '2026-12-01.5';
 
     // =========================================================================
     // 1. Real Salamander Grand Piano Audio Engine + iOS Silent-Switch Bypass
@@ -1919,7 +1919,7 @@
 
       floorRms() {
         const calFloor = this.profile && this.profile.noiseRms ? this.profile.noiseRms : 0;
-        return Math.max(0.011, calFloor);
+        return Math.max(0.006, calFloor);
       },
 
       loadProfile() {
@@ -2188,8 +2188,7 @@
           this.source = ctx.createMediaStreamSource(stream);
           this.analyser = ctx.createAnalyser();
           this.analyser.fftSize = 8192;
-          this.analyser.smoothingTimeConstant = 0.15;
-          this.analyser.smoothingTimeConstant = 0;
+          this.analyser.smoothingTimeConstant = 0.25;
           this.buf = new Float32Array(this.analyser.fftSize);
           this.freqBuf = new Float32Array(this.analyser.frequencyBinCount);
           this.source.connect(this.analyser);
@@ -2241,28 +2240,28 @@
         for (let i = 0; i < buf.length; i++) sumSq += buf[i] * buf[i];
         const rms = Math.sqrt(sumSq / buf.length);
         while (this.levels.length && now - this.levels[0].t > 180) this.levels.shift();
-        if (rms > Math.max(0.010, this.floorRms() * 1.15) && this.levels.length) {
+        if (rms > Math.max(0.006, this.floorRms() * 1.1) && this.levels.length) {
           const quietest = Math.min(...this.levels.map(l => l.rms));
-          if (rms > quietest * 1.28) { this.struckAt = now; this.struckLevel = rms; }
+          if (rms > quietest * 1.18) { this.struckAt = now; this.struckLevel = rms; }
         }
         if (now - this.lastAcceptedAt < 220) this.countedLevel = Math.max(this.countedLevel, rms);
         this.levels.push({ t: now, rms });
         return rms;
       },
 
-      // A note heard a moment ago only counts again after a new strike or a brief quiet gap.
+      // A note heard a moment ago only counts again after a new strike, a quiet gap, or a clear pause.
       shouldCount(midi, now) {
         const pc = ((midi % 12) + 12) % 12;
-        const struck = this.struckAt > Math.max(this.lastAcceptedAt + 180, this.muteUntil - 200);
+        const struck = this.struckAt > Math.max(this.lastAcceptedAt + 160, this.muteUntil - 200);
         const isLast = this.lastAcceptedMidi !== null && ((this.lastAcceptedMidi % 12) + 12) % 12 === pc;
-        const heardRecently = this.recentNotes[pc] !== undefined && now - this.recentNotes[pc] < 3500;
+        const heardRecently = this.recentNotes[pc] !== undefined && now - this.recentNotes[pc] < 2000;
+        const since = now - this.lastAcceptedAt;
         if (isLast || heardRecently) {
-          const faint = now - this.lastAcceptedAt < 500 && this.struckLevel < this.countedLevel * 0.35;
-          return (now - this.lastAcceptedAt >= 260) && struck && !faint && this.stableCount >= 3;
+          const faint = since < 400 && this.struckLevel < this.countedLevel * 0.30;
+          return since >= 220 && this.stableCount >= 2 && (struck || since > 900) && !faint;
         }
         // a different note counts when freshly struck, or once it has clearly held for a moment
-        const since = now - this.lastAcceptedAt;
-        return since >= 130 && (struck || since > 1200 || this.stableCount >= 3);
+        return since >= 130 && (struck || since > 900 || this.stableCount >= 2);
       },
 
       loop() {
@@ -2285,9 +2284,9 @@
 
         if (!readyToHear || now < this.muteUntil) { forget(); next(); return; }
 
-        if (rms < this.floorRms() * 0.85) {
+        if (rms < this.floorRms() * 1.1) {
           if (!this.silentSince) this.silentSince = now;
-          if (now - this.silentSince > 120) {
+          if (now - this.silentSince > 100) {
             this.lastAcceptedMidi = null;
             this.recentNotes = {};
           }

@@ -2,6 +2,10 @@
 
 What changed in each version, in plain language. Newest first.
 
+## 2026-12-01.5
+
+- Relaxed the mic loudness floor (`0.006`), strike threshold (`1.18×`), and repeat-note lock (allowing soft or slow repeats after ~0.9s or any brief quiet gap), and added light analyzer smoothing (`0.25`) for steadier frame-to-frame matching.
+
 ## 2026-12-01.4
 
 - Fixed a bug in piano mic mode where repeating the same key could get locked out even after a long pause or at softer volumes. A brief quiet gap now resets the repeat lock cleanly, and softer strikes register reliably.
