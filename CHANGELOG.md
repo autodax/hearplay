@@ -2,6 +2,10 @@
 
 What changed in each version, in plain language. Newest first.
 
+## 2026-11-30.3
+
+- **Larger training keyboard:** Made the 61-key piano training keyboard in **Settings → Real piano mic** more than twice as wide and tall (`1368 × 116`) so individual white and black keys are easy to tap, and centered it on Middle C when opened.
+
 ## 2026-11-30.2
 
 - **Train your piano mic (61 keys, C2–C7):** Added a guided key-by-key mic trainer under **Settings → Real piano mic** built for your 61-key Casio CT-S1 sitting near the speakers.

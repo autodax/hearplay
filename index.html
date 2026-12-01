@@ -1017,11 +1017,11 @@
     }
     .cal-map {
       position: relative;
-      width: 576px;
-      height: 52px;
+      width: 1368px;
+      height: 116px;
       background: #14192b;
       border: 1px solid var(--border);
-      border-radius: 8px;
+      border-radius: 10px;
       overflow: hidden;
     }
     .cal-w {
@@ -1051,11 +1051,11 @@
     }
     .cal-c-lbl {
       position: absolute;
-      bottom: 2px;
+      bottom: 5px;
       left: 0;
       right: 0;
       text-align: center;
-      font-size: 9px;
+      font-size: 12px;
       font-weight: 700;
       color: #242938;
       pointer-events: none;
@@ -1474,7 +1474,7 @@
   </div>
 
   <script>
-    const APP_VERSION = '2026-11-30.2';
+    const APP_VERSION = '2026-11-30.3';
 
     // =========================================================================
     // 1. Real Salamander Grand Piano Audio Engine + iOS Silent-Switch Bypass
@@ -5653,11 +5653,14 @@
         el.addEventListener('click', (ev) => { ev.stopPropagation(); startCalibration([m], false); });
         calKeyMap.appendChild(el);
       }
-      if (targetMidi !== null) {
-        const wIdx = whiteMidis.indexOf(WHITE_OFFSETS.includes(targetMidi % 12) ? targetMidi : targetMidi - 1);
+      const focusMidi = targetMidi !== null ? targetMidi : (!calKeyMap.dataset.didInitScroll ? 60 : null);
+      if (focusMidi !== null) {
+        calKeyMap.dataset.didInitScroll = '1';
+        const wIdx = whiteMidis.indexOf(WHITE_OFFSETS.includes(focusMidi % 12) ? focusMidi : focusMidi - 1);
         const wrap = calKeyMap.parentElement;
         if (wrap && wIdx >= 0) {
-          const px = (wIdx / whiteMidis.length) * calKeyMap.offsetWidth - wrap.clientWidth * 0.45;
+          const mapW = calKeyMap.offsetWidth || 1368;
+          const px = (wIdx / whiteMidis.length) * mapW - wrap.clientWidth * 0.45;
           wrap.scrollLeft = Math.max(0, px);
         }
       }
