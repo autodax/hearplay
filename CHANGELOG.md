@@ -2,6 +2,12 @@
 
 What changed in each version, in plain language. Newest first.
 
+## 2026-11-30.2
+
+- **Train your piano mic (61 keys, C2–C7):** Added a guided key-by-key mic trainer under **Settings → Real piano mic** built for your 61-key Casio CT-S1 sitting near the speakers.
+- **Train in sessions or one key at a time:** Start with **Middle (C3–B4)**, then add **Upper (C5–C7)** or **Lower (C2–B2)** whenever you like, or tap any individual key on the 61-key map to train or redo just that key.
+- **2-second room noise check:** Measures your room's quiet background hum so HearPlay ignores it and listens cleanly for real key strikes, then uses each key's saved overtone fingerprint to fix octave jumps and speaker imbalance.
+
 ## 2026-11-30.1
 
 - **Step-by-step phrase building:** In Hunt mode on 3- to 6-note melodies, HearPlay now starts by playing just the first 2 notes, then adds one note at a time as you nail each piece until you're playing the full melody. You can turn **Build phrases step by step** on or off in Portrait → Settings → Practice.
