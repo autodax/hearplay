@@ -2,6 +2,10 @@
 
 What changed in each version, in plain language. Newest first.
 
+## 2026-12-01.2
+
+- Built in all 61 Casio CT-S1 key fingerprints (`C2`–`C7`) analyzed from your recording, and doubled the frequency analyzer resolution (`8192` FFT) for sharper low-note matching. Any live room noise check or re-trained keys overlay on top of the built-in profile.
+
 ## 2026-12-01.1
 
 - Switched the piano mic trainer to **spectral fingerprint matching**: recording a key now saves its full 61-bin frequency fingerprint without rejecting strikes via pitch-guessing, and live detection matches against your trained fingerprints first before falling back to pitch detection.
