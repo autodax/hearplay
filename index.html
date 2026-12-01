@@ -1474,7 +1474,7 @@
   </div>
 
   <script>
-    const APP_VERSION = '2026-12-01.3';
+    const APP_VERSION = '2026-12-01.4';
 
     // =========================================================================
     // 1. Real Salamander Grand Piano Audio Engine + iOS Silent-Switch Bypass
@@ -2240,29 +2240,29 @@
         let sumSq = 0;
         for (let i = 0; i < buf.length; i++) sumSq += buf[i] * buf[i];
         const rms = Math.sqrt(sumSq / buf.length);
-        while (this.levels.length && now - this.levels[0].t > 160) this.levels.shift();
-        if (rms > Math.max(0.015, this.floorRms() * 1.35) && this.levels.length) {
+        while (this.levels.length && now - this.levels[0].t > 180) this.levels.shift();
+        if (rms > Math.max(0.010, this.floorRms() * 1.15) && this.levels.length) {
           const quietest = Math.min(...this.levels.map(l => l.rms));
-          if (rms > quietest * 1.5) { this.struckAt = now; this.struckLevel = rms; }
+          if (rms > quietest * 1.28) { this.struckAt = now; this.struckLevel = rms; }
         }
-        if (now - this.lastAcceptedAt < 250) this.countedLevel = Math.max(this.countedLevel, rms);
+        if (now - this.lastAcceptedAt < 220) this.countedLevel = Math.max(this.countedLevel, rms);
         this.levels.push({ t: now, rms });
+        return rms;
       },
 
-      // A note heard a moment ago only counts again after a new strike, however long it rings.
+      // A note heard a moment ago only counts again after a new strike or a brief quiet gap.
       shouldCount(midi, now) {
         const pc = ((midi % 12) + 12) % 12;
-        const struck = this.struckAt > Math.max(this.lastAcceptedAt + 250, this.muteUntil - 250);
+        const struck = this.struckAt > Math.max(this.lastAcceptedAt + 180, this.muteUntil - 200);
         const isLast = this.lastAcceptedMidi !== null && ((this.lastAcceptedMidi % 12) + 12) % 12 === pc;
-        const heardRecently = this.recentNotes[pc] !== undefined && now - this.recentNotes[pc] < 8000;
+        const heardRecently = this.recentNotes[pc] !== undefined && now - this.recentNotes[pc] < 3500;
         if (isLast || heardRecently) {
-          // right after a note, a faint swell in its ring is not a second strike
-          const faint = now - this.lastAcceptedAt < 1500 && this.struckLevel < this.countedLevel * 0.5;
-          return struck && !faint && this.stableCount >= 6;
+          const faint = now - this.lastAcceptedAt < 500 && this.struckLevel < this.countedLevel * 0.35;
+          return (now - this.lastAcceptedAt >= 260) && struck && !faint && this.stableCount >= 3;
         }
         // a different note counts when freshly struck, or once it has clearly held for a moment
         const since = now - this.lastAcceptedAt;
-        return since >= 130 && (struck || since > 2500 || this.stableCount >= 6);
+        return since >= 130 && (struck || since > 1200 || this.stableCount >= 3);
       },
 
       loop() {
@@ -2275,7 +2275,7 @@
 
         const sr = (AudioEngine.ctx && AudioEngine.ctx.sampleRate) || 44100;
         this.analyser.getFloatTimeDomainData(this.buf);
-        this.trackStrike(now, this.buf);
+        const rms = this.trackStrike(now, this.buf);
 
         if (this.calState && typeof handleCalibrationFrame === 'function') {
           handleCalibrationFrame(now, this.buf, sr);
@@ -2284,6 +2284,18 @@
         }
 
         if (!readyToHear || now < this.muteUntil) { forget(); next(); return; }
+
+        if (rms < this.floorRms() * 0.85) {
+          if (!this.silentSince) this.silentSince = now;
+          if (now - this.silentSince > 120) {
+            this.lastAcceptedMidi = null;
+            this.recentNotes = {};
+          }
+          forget();
+          next();
+          return;
+        }
+        this.silentSince = 0;
 
         let refinedMidi = this.matchFingerprint(sr);
         if (refinedMidi === null) {
@@ -2309,12 +2321,12 @@
         if (this.stableCount >= 2 && this.shouldCount(mappedMidi, now)) {
           this.lastAcceptedMidi = mappedMidi;
           this.lastAcceptedAt = now;
-          this.countedLevel = this.levels.length ? this.levels[this.levels.length - 1].rms : 0;
+          this.countedLevel = rms;
           this.recentNotes[((mappedMidi % 12) + 12) % 12] = now;
           this.stableCount = 0;
           this.onDetectedNote(refinedMidi, mappedMidi);
-        } else if (this.lastAcceptedMidi !== null && ((mappedMidi - this.lastAcceptedMidi) % 12) === 0) {
-          // still ringing: keep it marked as recently heard
+        } else if (this.lastAcceptedMidi !== null && ((mappedMidi - this.lastAcceptedMidi) % 12) === 0 && rms >= this.floorRms() * 1.35) {
+          // still clearly ringing: keep it marked as recently heard
           this.recentNotes[((mappedMidi % 12) + 12) % 12] = now;
         }
         next();

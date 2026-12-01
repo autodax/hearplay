@@ -2,6 +2,10 @@
 
 What changed in each version, in plain language. Newest first.
 
+## 2026-12-01.4
+
+- Fixed a bug in piano mic mode where repeating the same key could get locked out even after a long pause or at softer volumes. A brief quiet gap now resets the repeat lock cleanly, and softer strikes register reliably.
+
 ## 2026-12-01.3
 
 - Updated the built-in 61-key CT-S1 profile to your new piano recording using log-compressed spectral fingerprints (which scored 61/61 across the keyboard in analysis, alongside PCA testing at 60/61).
