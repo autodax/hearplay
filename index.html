@@ -1474,7 +1474,7 @@
   </div>
 
   <script>
-    const APP_VERSION = '2026-12-01.5';
+    const APP_VERSION = '2026-12-01.6';
 
     // =========================================================================
     // 1. Real Salamander Grand Piano Audio Engine + iOS Silent-Switch Bypass
@@ -1972,6 +1972,7 @@
       },
 
       matchFingerprint(sampleRate) {
+        this.lastMatchSim = 0;
         const keys = this.profile && this.profile.keys;
         if (!keys) return null;
         const live = this.extractSpectrum(sampleRate, true);
@@ -1982,6 +1983,7 @@
           const sim = this.cosineSim(live, entry.spec);
           if (sim > bestSim) { bestSim = sim; bestMidi = Number(mStr); }
         }
+        this.lastMatchSim = bestSim;
         return bestSim >= 0.70 ? bestMidi : null;
       },
 
@@ -2170,7 +2172,7 @@
           let stream;
           try {
             stream = await navigator.mediaDevices.getUserMedia({
-              audio: { echoCancellation: true, noiseSuppression: false, autoGainControl: false }
+              audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
             });
           } catch (e) {
             stream = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -2290,6 +2292,11 @@
             this.lastAcceptedMidi = null;
             this.recentNotes = {};
           }
+          if (this.testActive && now - (this.lastTestUiAt || 0) > 160 && now - this.lastAcceptedAt > 1200) {
+            this.lastTestUiAt = now;
+            const el = document.getElementById('micTestMsg');
+            if (el) el.textContent = `Listening… vol ${Math.min(100, Math.round(rms * 500))}%`;
+          }
           forget();
           next();
           return;
@@ -2297,14 +2304,29 @@
         this.silentSince = 0;
 
         let refinedMidi = this.matchFingerprint(sr);
+        let usedFallback = false;
         if (refinedMidi === null) {
           const res = this.detectPitch(this.buf, sr);
           if (!res.midi) {
+            if (this.testActive && now - (this.lastTestUiAt || 0) > 160) {
+              this.lastTestUiAt = now;
+              const el = document.getElementById('micTestMsg');
+              if (el) el.textContent = `Sound (no match) · vol ${Math.min(100, Math.round(rms * 500))}%`;
+            }
             if (res.rms < this.floorRms() * 0.75) forget();
             next();
             return;
           }
+          usedFallback = true;
           refinedMidi = this.refineMidiWithProfile(res.midi, sr);
+        }
+        if (this.testActive && now - (this.lastTestUiAt || 0) > 140) {
+          this.lastTestUiAt = now;
+          const el = document.getElementById('micTestMsg');
+          if (el) {
+            const tag = usedFallback ? 'pitch' : `${Math.round((this.lastMatchSim || 0) * 100)}%`;
+            el.textContent = `Heard: ${noteLabel(refinedMidi)} (${tag} · vol ${Math.min(100, Math.round(rms * 500))}%)`;
+          }
         }
         const mappedMidi = this.resolveMidiForLesson(refinedMidi);
         // Outside blue-highlighted keys: ignore silently just like touch mode

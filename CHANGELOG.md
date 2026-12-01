@@ -2,6 +2,11 @@
 
 What changed in each version, in plain language. Newest first.
 
+## 2026-12-01.6
+
+- Turned off iOS echo cancellation on the microphone so steady or repeated piano tones aren't filtered out.
+- Added a live note, match-confidence, and volume readout to **Test piano mic** so you can see exactly what the mic hears in real time.
+
 ## 2026-12-01.5
 
 - Relaxed the mic loudness floor (`0.006`), strike threshold (`1.18×`), and repeat-note lock (allowing soft or slow repeats after ~0.9s or any brief quiet gap), and added light analyzer smoothing (`0.25`) for steadier frame-to-frame matching.
