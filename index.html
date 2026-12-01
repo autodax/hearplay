@@ -1474,7 +1474,7 @@
   </div>
 
   <script>
-    const APP_VERSION = '2026-12-01.9';
+    const APP_VERSION = '2026-12-01.10';
 
     // =========================================================================
     // 1. Real Salamander Grand Piano Audio Engine + iOS Silent-Switch Bypass
@@ -2365,6 +2365,7 @@
         }
         flashKey(mappedMidi, 'pressed', 180);
         if (freePlay) {
+          setTrackLeftKey(midiToWhitePos(mappedMidi) - 7.0, true);
           setStatus(noteLabel(mappedMidi), true);
           return;
         }

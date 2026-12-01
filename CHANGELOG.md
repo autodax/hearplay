@@ -2,6 +2,10 @@
 
 What changed in each version, in plain language. Newest first.
 
+## 2026-12-01.10
+
+- In **Free Play** with the mic on, the displayed keyboard now slides smoothly to center whichever note is heard.
+
 ## 2026-12-01.9
 
 - Expanded the **Note loudness with mic** slider upper range up to **12.0×**.
