@@ -2,6 +2,10 @@
 
 What changed in each version, in plain language. Newest first.
 
+## 2026-12-01.9
+
+- Expanded the **Note loudness with mic** slider upper range up to **12.0×**.
+
 ## 2026-12-01.8
 
 - Raised the mic preamp boost from 4× to **7×** (with a slightly lower quiet floor and strike threshold) so high notes register at normal touch without hitting hard.

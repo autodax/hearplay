@@ -1317,9 +1317,9 @@
             <label for="micBoostSlider">Note loudness with mic</label>
             <span id="micBoostVal" class="goal-val">0.15×</span>
           </div>
-          <div class="p-muted" style="font-size:12px;">Balances mic mode against normal playback (0.02× – 5.0×)</div>
+          <div class="p-muted" style="font-size:12px;">Balances mic mode against normal playback (0.02× – 12.0×)</div>
           <div class="goal-slider-wrap">
-            <input id="micBoostSlider" class="goal-slider" type="range" min="0" max="31" step="1" value="12" aria-label="Note loudness with mic" />
+            <input id="micBoostSlider" class="goal-slider" type="range" min="0" max="35" step="1" value="12" aria-label="Note loudness with mic" />
           </div>
         </div>
         <div class="p-row">
@@ -1474,7 +1474,7 @@
   </div>
 
   <script>
-    const APP_VERSION = '2026-12-01.8';
+    const APP_VERSION = '2026-12-01.9';
 
     // =========================================================================
     // 1. Real Salamander Grand Piano Audio Engine + iOS Silent-Switch Bypass
@@ -1507,7 +1507,7 @@
           : (this.micOverride === 'on'
               || (typeof PianoMic !== 'undefined' && PianoMic.wantSession()));
         const rawBoost = (typeof state !== 'undefined' && state.settings) ? Number(state.settings.micBoost) : NaN;
-        const boost = Number.isFinite(rawBoost) ? Math.min(5.0, Math.max(0.02, rawBoost)) : 0.15;
+        const boost = Number.isFinite(rawBoost) ? Math.min(12.0, Math.max(0.02, rawBoost)) : 0.15;
         return 0.95 * (micOn ? boost : 1);
       },
 
@@ -3051,7 +3051,8 @@
       0.02, 0.03, 0.04, 0.05, 0.06, 0.07, 0.08, 0.09,
       0.10, 0.11, 0.12, 0.14, 0.15, 0.16, 0.18, 0.20,
       0.22, 0.25, 0.30, 0.35, 0.40, 0.50, 0.65, 0.80,
-      1.0, 1.25, 1.5, 2.0, 2.5, 3.0, 4.0, 5.0
+      1.0, 1.25, 1.5, 2.0, 2.5, 3.0, 4.0, 5.0,
+      6.5, 8.0, 10.0, 12.0
     ];
 
     function normalizedMicBoost() {
