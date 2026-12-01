@@ -2,6 +2,10 @@
 
 What changed in each version, in plain language. Newest first.
 
+## 2026-12-01.1
+
+- Switched the piano mic trainer to **spectral fingerprint matching**: recording a key now saves its full 61-bin frequency fingerprint without rejecting strikes via pitch-guessing, and live detection matches against your trained fingerprints first before falling back to pitch detection.
+
 ## 2026-11-30.3
 
 - **Larger training keyboard:** Made the 61-key piano training keyboard in **Settings → Real piano mic** more than twice as wide and tall (`1368 × 116`) so individual white and black keys are easy to tap, and centered it on Middle C when opened.

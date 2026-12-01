@@ -1474,7 +1474,7 @@
   </div>
 
   <script>
-    const APP_VERSION = '2026-11-30.3';
+    const APP_VERSION = '2026-12-01.1';
 
     // =========================================================================
     // 1. Real Salamander Grand Piano Audio Engine + iOS Silent-Switch Bypass
@@ -1926,6 +1926,7 @@
           if (raw && typeof raw === 'object') {
             this.profile = {
               noiseRms: Number(raw.noiseRms) || 0,
+              noiseSpec: Array.isArray(raw.noiseSpec) ? raw.noiseSpec : null,
               keys: (raw.keys && typeof raw.keys === 'object') ? raw.keys : {}
             };
           }
@@ -1934,6 +1935,48 @@
 
       saveProfile() {
         try { localStorage.setItem('keys.micProfile.v1', JSON.stringify(this.profile)); } catch (e) {}
+      },
+
+      extractSpectrum(sampleRate, subtractNoise = true) {
+        if (!this.analyser || !this.freqBuf) return null;
+        this.analyser.getFloatFrequencyData(this.freqBuf);
+        const fftSize = this.analyser.fftSize;
+        const maxBin = this.freqBuf.length - 1;
+        const nyq = sampleRate * 0.48;
+        const raw = [];
+        for (let m = 36; m <= 96; m++) {
+          const hz = 440 * Math.pow(2, (m - 69) / 12);
+          if (hz > nyq) { raw.push(0); continue; }
+          const center = Math.round((hz * fftSize) / sampleRate);
+          let bestDb = -120;
+          for (let b = Math.max(1, center - 1); b <= Math.min(maxBin, center + 1); b++) {
+            if (this.freqBuf[b] > bestDb) bestDb = this.freqBuf[b];
+          }
+          let lin = bestDb > -100 ? Math.pow(10, bestDb / 20) : 0;
+          if (subtractNoise && this.profile && Array.isArray(this.profile.noiseSpec)) {
+            lin = Math.max(0, lin - (this.profile.noiseSpec[m - 36] || 0));
+          }
+          raw.push(lin);
+        }
+        let normSq = 0;
+        for (let i = 0; i < raw.length; i++) normSq += raw[i] * raw[i];
+        if (normSq <= 1e-12) return null;
+        const inv = 1 / Math.sqrt(normSq);
+        return raw.map(v => Number((v * inv).toFixed(4)));
+      },
+
+      matchFingerprint(sampleRate) {
+        const keys = this.profile && this.profile.keys;
+        if (!keys) return null;
+        const live = this.extractSpectrum(sampleRate, true);
+        if (!live) return null;
+        let bestMidi = null, bestSim = 0;
+        for (const [mStr, entry] of Object.entries(keys)) {
+          if (!entry || !Array.isArray(entry.spec)) continue;
+          const sim = this.cosineSim(live, entry.spec);
+          if (sim > bestSim) { bestSim = sim; bestMidi = Number(mStr); }
+        }
+        return bestSim >= 0.78 ? bestMidi : null;
       },
 
       extractHarmonics(midi, sampleRate) {
@@ -2235,14 +2278,16 @@
 
         if (!readyToHear || now < this.muteUntil) { forget(); next(); return; }
 
-        const res = this.detectPitch(this.buf, sr);
-        if (!res.midi) {
-          if (res.rms < this.floorRms() * 0.75) forget();
-          next();
-          return;
+        let refinedMidi = this.matchFingerprint(sr);
+        if (refinedMidi === null) {
+          const res = this.detectPitch(this.buf, sr);
+          if (!res.midi) {
+            if (res.rms < this.floorRms() * 0.75) forget();
+            next();
+            return;
+          }
+          refinedMidi = this.refineMidiWithProfile(res.midi, sr);
         }
-
-        const refinedMidi = this.refineMidiWithProfile(res.midi, sr);
         const mappedMidi = this.resolveMidiForLesson(refinedMidi);
         // Outside blue-highlighted keys: ignore silently just like touch mode
         if (mappedMidi === null) { forget(); next(); return; }
@@ -5760,23 +5805,12 @@
       const freshStrike = PianoMic.struckAt > cs.lastStrikeAt && (now - cs.lastStrikeAt) > 340;
       if (!freshStrike || rms < PianoMic.floorRms() * 1.25) return;
 
-      const res = PianoMic.detectPitch(buf, sampleRate);
-      const okPitch = res.midi !== null && (
-        res.midi === targetMidi ||
-        Math.abs(res.midi - targetMidi) === 12 ||
-        Math.abs(res.midi - targetMidi) <= 1
-      );
+      const spec = PianoMic.extractSpectrum(sampleRate, true);
       const vec = PianoMic.extractHarmonics(targetMidi, sampleRate);
-      if (!vec) return;
-      if (res.midi !== null && !okPitch) {
-        cs.lastStrikeAt = now;
-        cs.msg = `Heard ${noteLabel(res.midi)} — play ${noteLabel(targetMidi)}`;
-        updateCalLiveBanner();
-        return;
-      }
+      if (!spec || !vec) return;
 
       cs.lastStrikeAt = now;
-      cs.strikes.push({ vec, rms });
+      cs.strikes.push({ vec, spec, rms });
       cs.msg = '';
       if (cs.strikes.length < CAL_STRIKES_PER_KEY) {
         updateCalLiveBanner();
@@ -5788,9 +5822,15 @@
       let normSq = 0;
       avg.forEach(v => { normSq += v * v; });
       const inv = normSq > 0 ? (1 / Math.sqrt(normSq)) : 1;
+      const avgSpec = new Array(61).fill(0);
+      cs.strikes.forEach(st => (st.spec || []).forEach((v, i) => { avgSpec[i] += v; }));
+      let specNormSq = 0;
+      avgSpec.forEach(v => { specNormSq += v * v; });
+      const specInv = specNormSq > 0 ? (1 / Math.sqrt(specNormSq)) : 1;
       const avgRms = cs.strikes.reduce((s, st) => s + st.rms, 0) / cs.strikes.length;
       PianoMic.profile.keys[String(targetMidi)] = {
         harmonics: avg.map(v => Number((v * inv).toFixed(4))),
+        spec: avgSpec.map(v => Number((v * specInv).toFixed(4))),
         rms: Number(avgRms.toFixed(4)),
         samples: cs.strikes.length
       };
