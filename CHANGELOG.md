@@ -2,6 +2,10 @@
 
 What changed in each version, in plain language. Newest first.
 
+## 2026-12-01.7
+
+- Added a **4× microphone preamp boost** (and lowered the quiet floor slightly) so normal and soft piano playing volumes register just as reliably as loud playing.
+
 ## 2026-12-01.6
 
 - Turned off iOS echo cancellation on the microphone so steady or repeated piano tones aren't filtered out.

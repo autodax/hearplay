@@ -1474,7 +1474,7 @@
   </div>
 
   <script>
-    const APP_VERSION = '2026-12-01.6';
+    const APP_VERSION = '2026-12-01.7';
 
     // =========================================================================
     // 1. Real Salamander Grand Piano Audio Engine + iOS Silent-Switch Bypass
@@ -1919,7 +1919,7 @@
 
       floorRms() {
         const calFloor = this.profile && this.profile.noiseRms ? this.profile.noiseRms : 0;
-        return Math.max(0.006, calFloor);
+        return Math.max(0.0045, calFloor);
       },
 
       loadProfile() {
@@ -2188,12 +2188,15 @@
           }
           this.stream = stream;
           this.source = ctx.createMediaStreamSource(stream);
+          this.preamp = ctx.createGain();
+          this.preamp.gain.value = 4.0;
           this.analyser = ctx.createAnalyser();
           this.analyser.fftSize = 8192;
           this.analyser.smoothingTimeConstant = 0.25;
           this.buf = new Float32Array(this.analyser.fftSize);
           this.freqBuf = new Float32Array(this.analyser.frequencyBinCount);
-          this.source.connect(this.analyser);
+          this.source.connect(this.preamp);
+          this.preamp.connect(this.analyser);
           this.active = true;
           this.stableMidi = null;
           this.stableCount = 0;
