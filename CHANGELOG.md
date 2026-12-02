@@ -2,6 +2,10 @@
 
 What changed in each version, in plain language. Newest first.
 
+## 2026-12-02.2
+
+- Updated the curriculum to follow **Music Learning Theory (MLT)** order while keeping `1–7` numbers and single-tonic steps: **Tonic (`1, 3, 5`)** → **Dominant (`7, 2`)** → **Subdominant (`4, 6`, full scale)** across `C`, `F`, `G` one key at a time, then **All 12 Keys & Melodies**, then **Chords & Harmony**.
+
 ## 2026-12-02.1
 
 - Split Chapters 1 and 2 into single-tonic steps (`C`, then `F`, then `G`, and `D`, `B♭`, `A`, `E♭` one key at a time) so you stay on one tonic across octaves before backing up to cover the next tonic.
