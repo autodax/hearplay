@@ -2,6 +2,10 @@
 
 What changed in each version, in plain language. Newest first.
 
+## 2026-12-01.16
+
+- Fixed octave confusion introduced in `2026-12-01.13`: restored full-strength spectral matching (so notes don't fall back to octave-jumping pitch detection), tightened octave tie-breaking so it doesn't pull notes down an octave, and prevented a single note's overtone from lighting a second octave key in Free Play.
+
 ## 2026-12-01.15
 
 - Stopped a held note from re-triggering after 0.9 seconds without a fresh strike, and added a short 140ms settle delay before sliding the Free Play keyboard so brief octave flickers never yank the keyboard back and forth.

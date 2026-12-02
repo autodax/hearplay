@@ -1484,7 +1484,7 @@
   </div>
 
   <script>
-    const APP_VERSION = '2026-12-01.15';
+    const APP_VERSION = '2026-12-01.16';
 
     // =========================================================================
     // 1. Real Salamander Grand Piano Audio Engine + iOS Silent-Switch Bypass
@@ -1969,7 +1969,6 @@
             if (this.freqBuf[b] > bestDb) bestDb = this.freqBuf[b];
           }
           let lin = bestDb > -100 ? Math.pow(10, bestDb / 20) : 0;
-          if (this.preamp && this.preamp.gain) lin /= (this.preamp.gain.value || 1);
           if (subtractNoise && this.profile && Array.isArray(this.profile.noiseSpec)) {
             lin = Math.max(0, lin - (this.profile.noiseSpec[m - 36] || 0));
           }
@@ -2002,15 +2001,15 @@
           this.lastMatchSim = bestSim;
           return null;
         }
-        // Octave disambiguation: check fundamental energy at octave below/above
+        // Octave disambiguation: only break near-ties using fundamental energy
         const fSelf = live[bestMidi - 36] || 0;
         const mLow = bestMidi - 12;
-        if (mLow >= 36 && sims[mLow] >= bestSim - 0.12 && (live[mLow - 36] || 0) >= Math.max(0.18, fSelf * 0.45)) {
+        if (mLow >= 36 && sims[mLow] >= bestSim - 0.03 && (live[mLow - 36] || 0) >= Math.max(0.32, fSelf * 0.65)) {
           bestMidi = mLow;
           bestSim = sims[mLow];
         } else {
           const mHigh = bestMidi + 12;
-          if (mHigh <= 96 && sims[mHigh] >= bestSim - 0.10 && fSelf < 0.16 && (live[mHigh - 36] || 0) >= 0.45) {
+          if (mHigh <= 96 && sims[mHigh] >= bestSim - 0.03 && fSelf < 0.14 && (live[mHigh - 36] || 0) >= 0.50) {
             bestMidi = mHigh;
             bestSim = sims[mHigh];
           }
@@ -2041,7 +2040,9 @@
             const m = Number(mStr);
             if (picked.includes(m) || !entry || !Array.isArray(entry.spec)) continue;
             const sim = this.cosineSim(rem, entry.spec);
-            if (sim > nextSim && (rem[m - 36] || 0) >= 0.12) { nextSim = sim; nextMidi = m; }
+            const samePc = ((m - primaryMidi) % 12) === 0;
+            const minFund = samePc ? 0.38 : 0.15;
+            if (sim > nextSim && (rem[m - 36] || 0) >= minFund) { nextSim = sim; nextMidi = m; }
           }
           if (nextMidi !== null && nextSim >= 0.56) picked.push(nextMidi);
           else break;
