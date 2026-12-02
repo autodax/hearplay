@@ -73,7 +73,8 @@ Read `README.md` for the human overview and `CHANGELOG.md` for what changed in e
 - **Key flashes:** `flashKey()` keeps its own timers so `clearTimers()` can't leave a key colored.
 - **Landscape viewport:** design for `874 × 402` / standalone safe areas for Dynamic Island and home indicator.
 
-### Open ideas and questions
+### To do & open ideas
+- **Multi-user GitHub progress storage:** Store progress in GitHub under a username entered in Settings so more than one person can use the app.
 - Long-term goal: seamless, level-less adaptive progression without hard level walls (sprinkled ~20–25% confidence review, automatic warm-up/recap, temporary hunting on new skills).
 - Open question: should progress sync across devices (like `ear`'s private GitHub gist) or stay local storage for now?
 
