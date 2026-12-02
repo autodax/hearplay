@@ -1474,7 +1474,7 @@
   </div>
 
   <script>
-    const APP_VERSION = '2026-12-01.11';
+    const APP_VERSION = '2026-12-01.12';
 
     // =========================================================================
     // 1. Real Salamander Grand Piano Audio Engine + iOS Silent-Switch Bypass
@@ -2345,13 +2345,18 @@
         if (this.stableCount >= 2 && this.shouldCount(mappedMidi, now)) {
           this.lastAcceptedMidi = mappedMidi;
           this.lastAcceptedAt = now;
+          this.lastFlashAt = now;
           this.countedLevel = rms;
           this.recentNotes[((mappedMidi % 12) + 12) % 12] = now;
           this.stableCount = 0;
           this.onDetectedNote(refinedMidi, mappedMidi);
-        } else if (this.lastAcceptedMidi !== null && ((mappedMidi - this.lastAcceptedMidi) % 12) === 0 && rms >= this.floorRms() * 1.35) {
-          // still clearly ringing: keep it marked as recently heard
+        } else if (this.lastAcceptedMidi !== null && ((mappedMidi - this.lastAcceptedMidi) % 12) === 0 && rms >= this.floorRms() * 1.15) {
+          // still clearly ringing: keep it marked as recently heard and steadily lit in Free Play
           this.recentNotes[((mappedMidi % 12) + 12) % 12] = now;
+          if (freePlay && now - (this.lastFlashAt || 0) > 120) {
+            this.lastFlashAt = now;
+            flashKey(this.lastAcceptedMidi, 'hit', 280);
+          }
         }
         next();
       },
@@ -2363,8 +2368,8 @@
           flashKey(rawMidi, 'hit', 280);
           return;
         }
-        flashKey(mappedMidi, 'pressed', 180);
         if (freePlay) {
+          flashKey(mappedMidi, 'hit', 420);
           const pos = midiToWhitePos(mappedMidi);
           if (pos < currentLeftKey || pos > currentLeftKey + 14) {
             setTrackLeftKey(pos - 7.0, true);
@@ -2372,6 +2377,7 @@
           setStatus(noteLabel(mappedMidi), true);
           return;
         }
+        flashKey(mappedMidi, 'pressed', 180);
         handleKeyTap(mappedMidi);
       }
     };
