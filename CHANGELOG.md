@@ -2,6 +2,10 @@
 
 What changed in each version, in plain language. Newest first.
 
+## 2026-12-02.1
+
+- Split Chapters 1 and 2 into single-tonic steps (`C`, then `F`, then `G`, and `D`, `B♭`, `A`, `E♭` one key at a time) so you stay on one tonic across octaves before backing up to cover the next tonic.
+
 ## 2026-12-01.16
 
 - Fixed octave confusion introduced in `2026-12-01.13`: restored full-strength spectral matching (so notes don't fall back to octave-jumping pitch detection), tightened octave tie-breaking so it doesn't pull notes down an octave, and prevented a single note's overtone from lighting a second octave key in Free Play.
