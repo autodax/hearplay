@@ -2,6 +2,10 @@
 
 What changed in each version, in plain language. Newest first.
 
+## 2026-12-01.15
+
+- Stopped a held note from re-triggering after 0.9 seconds without a fresh strike, and added a short 140ms settle delay before sliding the Free Play keyboard so brief octave flickers never yank the keyboard back and forth.
+
 ## 2026-12-01.14
 
 - Required a slightly steadier match (`~67ms` in Free Play, `~50ms` in lessons) before lighting or sliding the keyboard, preventing brief wrong-octave flashes and back-and-forth keyboard jumps on hammer strikes.

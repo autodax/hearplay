@@ -1484,7 +1484,7 @@
   </div>
 
   <script>
-    const APP_VERSION = '2026-12-01.14';
+    const APP_VERSION = '2026-12-01.15';
 
     // =========================================================================
     // 1. Real Salamander Grand Piano Audio Engine + iOS Silent-Switch Bypass
@@ -2328,7 +2328,7 @@
         const since = now - this.lastAcceptedAt;
         if (isLast || heardRecently) {
           const faint = since < 400 && this.struckLevel < this.countedLevel * 0.30;
-          return since >= 220 && this.stableCount >= 2 && (struck || since > 900) && !faint;
+          return since >= 220 && this.stableCount >= 2 && struck && !faint;
         }
         // a different note counts when freshly struck, or once it has clearly held for a moment
         return since >= 130 && (struck || since > 900 || this.stableCount >= 2);
@@ -2438,9 +2438,16 @@
         if (freePlay) {
           const notes = this.matchChordNotes(mappedMidi);
           notes.forEach(m => flashKey(m, 'hit', 420));
+          clearTimeout(this.freePlaySlideTimer);
           const pos = midiToWhitePos(mappedMidi);
           if (pos < currentLeftKey || pos > currentLeftKey + 14) {
-            setTrackLeftKey(pos - 7.0, true);
+            this.freePlaySlideTimer = setTimeout(() => {
+              if (!freePlay) return;
+              const p = midiToWhitePos(mappedMidi);
+              if (p < currentLeftKey || p > currentLeftKey + 14) {
+                setTrackLeftKey(p - 7.0, true);
+              }
+            }, 140);
           }
           setStatus(notes.map(noteLabel).join(' · '), true);
           return;
