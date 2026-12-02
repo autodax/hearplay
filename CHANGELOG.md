@@ -2,6 +2,10 @@
 
 What changed in each version, in plain language. Newest first.
 
+## 2026-12-01.14
+
+- Required a slightly steadier match (`~67ms` in Free Play, `~50ms` in lessons) before lighting or sliding the keyboard, preventing brief wrong-octave flashes and back-and-forth keyboard jumps on hammer strikes.
+
 ## 2026-12-01.13
 
 - Fixed C-key octave confusion in mic mode by normalizing out the 7× preamp before log-spectral matching and checking fundamental energy across octave siblings.
