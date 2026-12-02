@@ -1312,6 +1312,16 @@
             <span class="slider"></span>
           </label>
         </div>
+        <div class="p-row">
+          <div>
+            <label for="micAnyOctaveToggle">Allow any octave with mic</label>
+            <div class="p-muted" style="font-size:12px;">Off requires the exact note and octave</div>
+          </div>
+          <label class="switch">
+            <input id="micAnyOctaveToggle" type="checkbox" checked />
+            <span class="slider"></span>
+          </label>
+        </div>
         <div class="p-row" style="flex-direction:column;align-items:stretch;gap:6px;">
           <div style="display:flex;justify-content:space-between;align-items:center;">
             <label for="micBoostSlider">Note loudness with mic</label>
@@ -1474,7 +1484,7 @@
   </div>
 
   <script>
-    const APP_VERSION = '2026-12-01.12';
+    const APP_VERSION = '2026-12-01.13';
 
     // =========================================================================
     // 1. Real Salamander Grand Piano Audio Engine + iOS Silent-Switch Bypass
@@ -1959,6 +1969,7 @@
             if (this.freqBuf[b] > bestDb) bestDb = this.freqBuf[b];
           }
           let lin = bestDb > -100 ? Math.pow(10, bestDb / 20) : 0;
+          if (this.preamp && this.preamp.gain) lin /= (this.preamp.gain.value || 1);
           if (subtractNoise && this.profile && Array.isArray(this.profile.noiseSpec)) {
             lin = Math.max(0, lin - (this.profile.noiseSpec[m - 36] || 0));
           }
@@ -1973,18 +1984,69 @@
 
       matchFingerprint(sampleRate) {
         this.lastMatchSim = 0;
+        this.lastLiveSpec = null;
         const keys = this.profile && this.profile.keys;
         if (!keys) return null;
         const live = this.extractSpectrum(sampleRate, true);
         if (!live) return null;
+        this.lastLiveSpec = live;
+        const sims = {};
         let bestMidi = null, bestSim = 0;
         for (const [mStr, entry] of Object.entries(keys)) {
           if (!entry || !Array.isArray(entry.spec)) continue;
           const sim = this.cosineSim(live, entry.spec);
+          sims[Number(mStr)] = sim;
           if (sim > bestSim) { bestSim = sim; bestMidi = Number(mStr); }
         }
+        if (bestSim < 0.70 || bestMidi === null) {
+          this.lastMatchSim = bestSim;
+          return null;
+        }
+        // Octave disambiguation: check fundamental energy at octave below/above
+        const fSelf = live[bestMidi - 36] || 0;
+        const mLow = bestMidi - 12;
+        if (mLow >= 36 && sims[mLow] >= bestSim - 0.12 && (live[mLow - 36] || 0) >= Math.max(0.18, fSelf * 0.45)) {
+          bestMidi = mLow;
+          bestSim = sims[mLow];
+        } else {
+          const mHigh = bestMidi + 12;
+          if (mHigh <= 96 && sims[mHigh] >= bestSim - 0.10 && fSelf < 0.16 && (live[mHigh - 36] || 0) >= 0.45) {
+            bestMidi = mHigh;
+            bestSim = sims[mHigh];
+          }
+        }
         this.lastMatchSim = bestSim;
-        return bestSim >= 0.70 ? bestMidi : null;
+        return bestMidi;
+      },
+
+      // Greedy spectral residual matching to light up all heard chord notes in Free Play
+      matchChordNotes(primaryMidi) {
+        const keys = this.profile && this.profile.keys;
+        const live = this.lastLiveSpec;
+        if (!keys || !live || primaryMidi === null) return primaryMidi !== null ? [primaryMidi] : [];
+        const picked = [primaryMidi];
+        const rem = live.slice();
+        for (let step = 0; step < 3; step++) {
+          const lastSpec = keys[String(picked[picked.length - 1])] && keys[String(picked[picked.length - 1])].spec;
+          if (lastSpec) {
+            let dot = 0;
+            for (let i = 0; i < 61; i++) dot += rem[i] * lastSpec[i];
+            if (dot > 0) for (let i = 0; i < 61; i++) rem[i] = Math.max(0, rem[i] - dot * lastSpec[i]);
+          }
+          let remNormSq = 0;
+          for (let i = 0; i < 61; i++) remNormSq += rem[i] * rem[i];
+          if (remNormSq < 0.12) break; // < ~35% residual energy
+          let nextMidi = null, nextSim = 0;
+          for (const [mStr, entry] of Object.entries(keys)) {
+            const m = Number(mStr);
+            if (picked.includes(m) || !entry || !Array.isArray(entry.spec)) continue;
+            const sim = this.cosineSim(rem, entry.spec);
+            if (sim > nextSim && (rem[m - 36] || 0) >= 0.12) { nextSim = sim; nextMidi = m; }
+          }
+          if (nextMidi !== null && nextSim >= 0.56) picked.push(nextMidi);
+          else break;
+        }
+        return picked.sort((a, b) => a - b);
       },
 
       extractHarmonics(midi, sampleRate) {
@@ -2135,6 +2197,9 @@
         }
         if (!Array.isArray(currentActiveNotes) || !currentActiveNotes.length) return rawMidi;
         if (currentActiveNotes.includes(rawMidi)) return rawMidi;
+        if (typeof state !== 'undefined' && state.settings && state.settings.micAnyOctave === false) {
+          return null;
+        }
         const pc = ((rawMidi % 12) + 12) % 12;
         const matches = currentActiveNotes.filter(m => ((m % 12) + 12) % 12 === pc);
         if (!matches.length) return null;
@@ -2355,7 +2420,8 @@
           this.recentNotes[((mappedMidi % 12) + 12) % 12] = now;
           if (freePlay && now - (this.lastFlashAt || 0) > 120) {
             this.lastFlashAt = now;
-            flashKey(this.lastAcceptedMidi, 'hit', 280);
+            const held = this.matchChordNotes(this.lastAcceptedMidi);
+            held.forEach(m => flashKey(m, 'hit', 280));
           }
         }
         next();
@@ -2369,12 +2435,13 @@
           return;
         }
         if (freePlay) {
-          flashKey(mappedMidi, 'hit', 420);
+          const notes = this.matchChordNotes(mappedMidi);
+          notes.forEach(m => flashKey(m, 'hit', 420));
           const pos = midiToWhitePos(mappedMidi);
           if (pos < currentLeftKey || pos > currentLeftKey + 14) {
             setTrackLeftKey(pos - 7.0, true);
           }
-          setStatus(noteLabel(mappedMidi), true);
+          setStatus(notes.map(noteLabel).join(' · '), true);
           return;
         }
         flashKey(mappedMidi, 'pressed', 180);
@@ -2807,6 +2874,7 @@
       goalRounds: 40,
       goalMinutes: 15,
       micOn: false,
+      micAnyOctave: true,
       micBoost: 0.15,
       soundSource: 'piano',
       synthBrightness: 60
@@ -3000,6 +3068,7 @@
     const phraseBridgeToggle = document.getElementById('phraseBridgeToggle');
     const varyOctavesToggle = document.getElementById('varyOctavesToggle');
     const micOnToggle = document.getElementById('micOnToggle');
+    const micAnyOctaveToggle = document.getElementById('micAnyOctaveToggle');
     const micBoostSlider = document.getElementById('micBoostSlider');
     const micBoostVal = document.getElementById('micBoostVal');
     const micMatchBtn = document.getElementById('micMatchBtn');
@@ -3205,6 +3274,7 @@
     phraseBridgeToggle.checked = state.settings.phraseBridge !== false;
     varyOctavesToggle.checked = state.settings.varyOctaves !== false;
     micOnToggle.checked = !!state.settings.micOn;
+    micAnyOctaveToggle.checked = state.settings.micAnyOctave !== false;
     syncMicBoostUI();
     AudioEngine.updateGain();
     PianoMic.updateButton();
@@ -5427,6 +5497,7 @@
         phraseBridgeToggle.checked = state.settings.phraseBridge !== false;
         varyOctavesToggle.checked = state.settings.varyOctaves !== false;
         micOnToggle.checked = !!state.settings.micOn;
+        micAnyOctaveToggle.checked = state.settings.micAnyOctave !== false;
         syncMicBoostUI();
         syncSynthUI();
         warmupStepsLeft = 0;
@@ -5604,6 +5675,10 @@
 
     micOnToggle.addEventListener('change', () => {
       setMicMode(micOnToggle.checked, 'settings');
+    });
+    micAnyOctaveToggle.addEventListener('change', () => {
+      state.settings.micAnyOctave = micAnyOctaveToggle.checked;
+      saveState();
     });
     micBtn.addEventListener('click', () => {
       // If the setting is on but nothing is listening yet, one tap starts it

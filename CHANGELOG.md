@@ -2,6 +2,12 @@
 
 What changed in each version, in plain language. Newest first.
 
+## 2026-12-01.13
+
+- Fixed C-key octave confusion in mic mode by normalizing out the 7× preamp before log-spectral matching and checking fundamental energy across octave siblings.
+- Added **Allow any octave with mic** in Settings → **Real piano mic** (on by default; turn off to require the exact note and octave).
+- In **Free Play** with the mic on, HearPlay now lights up all heard keys together (for chords as well as single notes) and lists their names.
+
 ## 2026-12-01.12
 
 - In **Free Play** with the mic on, heard notes now light up **blue** instead of grey and stay steadily lit while the note rings instead of flickering.
