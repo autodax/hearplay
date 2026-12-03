@@ -2,6 +2,10 @@
 
 What changed in each version, in plain language. Newest first.
 
+## 2026-12-02.5
+
+- Removed per-round key switching on `Single notes: all 12 keys` so it stays in one key for a full cadence block (default 5 rounds) before rotating, matching the rest of the multi-key stages.
+
 ## 2026-12-02.4
 
 - Added single-tonic steps (`C`, then `F`, then `G`) to the start of Chapter 4 (`I and V`, and `I, IV, V`) before randomizing across all 12 keys, so the entire curriculum follows MLT for piano order throughout.
