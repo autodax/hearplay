@@ -1541,7 +1541,7 @@
   </div>
 
   <script>
-    const APP_VERSION = '2026-12-03.1';
+    const APP_VERSION = '2026-12-03.2';
 
     // =========================================================================
     // 1. Real Salamander Grand Piano Audio Engine + iOS Silent-Switch Bypass
@@ -1875,7 +1875,9 @@
             : Math.max(0.35, Math.min(1.6, 1.15 - (midi - 48) * 0.015));
           const tailSec = Math.min(relSec, velocity < 0.3 ? 0.55 : 0.90);
           const delaySec = Math.max(0, t0 - ctx.currentTime);
-          PianoMic.muteFor(Math.round((delaySec + duration + tailSec) * 1000) + 320);
+          const hardMs = Math.round((delaySec + 0.32) * 1000);
+          const softMs = Math.round((delaySec + duration + tailSec) * 1000) + 320;
+          PianoMic.muteFor(softMs, hardMs);
         }
         const sampleMidi = this.useSynth() ? null : this.nearestSample(midi);
 
@@ -1955,6 +1957,7 @@
       profile: { noiseRms: 0, keys: {} },
       calState: null,
       muteUntil: 0,
+      hardMuteUntil: 0,
       stableMidi: null,
       stableCount: 0,
       lastAcceptedMidi: null,
@@ -1975,9 +1978,12 @@
         return !!(this.active || this.testActive);
       },
 
-      muteFor(ms = 550) {
-        const until = performance.now() + ms;
+      muteFor(ms = 550, hardMs = ms) {
+        const now = performance.now();
+        const until = now + ms;
+        const hardUntil = now + hardMs;
         if (until > this.muteUntil) this.muteUntil = until;
+        if (hardUntil > this.hardMuteUntil) this.hardMuteUntil = hardUntil;
         this.stableMidi = null;
         this.stableCount = 0;
       },
@@ -1986,7 +1992,7 @@
         const btn = document.getElementById('micBtn');
         if (!btn) return;
         const on = !!(typeof state !== 'undefined' && state.settings && state.settings.micOn);
-        const canListenNow = this.active && performance.now() >= this.muteUntil
+        const canListenNow = this.active && performance.now() >= this.hardMuteUntil
           && (this.testActive || freePlay || (typeof phase !== 'undefined' && phase === 'listening'));
         btn.classList.toggle('mic-on', on && this.active);
         btn.classList.toggle('mic-wait', on && this.active && !canListenNow);
@@ -2388,7 +2394,10 @@
       // A note heard a moment ago only counts again after a new strike, a quiet gap, or a clear pause.
       shouldCount(midi, now) {
         const pc = ((midi % 12) + 12) % 12;
-        const struck = this.struckAt > Math.max(this.lastAcceptedAt + 160, this.muteUntil - 200);
+        const struck = this.struckAt > Math.max(this.lastAcceptedAt + 160, this.hardMuteUntil - 120);
+        if (now < this.muteUntil) {
+          return struck && (now - this.lastAcceptedAt) >= 130 && this.stableCount >= 2;
+        }
         const isLast = this.lastAcceptedMidi !== null && ((this.lastAcceptedMidi % 12) + 12) % 12 === pc;
         const heardRecently = this.recentNotes[pc] !== undefined && now - this.recentNotes[pc] < 2000;
         const since = now - this.lastAcceptedAt;
@@ -2418,7 +2427,15 @@
           return;
         }
 
-        if (!readyToHear || now < this.muteUntil) { forget(); next(); return; }
+        const strikeBreakthrough = now < this.muteUntil
+          && this.struckAt > this.hardMuteUntil
+          && (now - this.struckAt) < 260
+          && this.struckLevel > this.floorRms() * 1.8;
+        if (!readyToHear || now < this.hardMuteUntil || (now < this.muteUntil && !strikeBreakthrough)) {
+          forget();
+          next();
+          return;
+        }
 
         if (rms < this.floorRms() * 1.1) {
           if (!this.silentSince) this.silentSince = now;

@@ -2,6 +2,10 @@
 
 What changed in each version, in plain language. Newest first.
 
+## 2026-12-03.2
+
+- Split mic muting into a brief attack mute (~320 ms) plus a strike-only tail window: decaying speaker audio is still ignored, while pressing a real piano key breaks through right away with no 2–3 second wait.
+
 ## 2026-12-03.1
 
 - Fixed the app hearing its own speaker output when the mic is on: every note and chord played by the app now automatically keeps the mic muted until the full note, backing chord, and release tail finish decaying.
