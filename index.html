@@ -1484,7 +1484,7 @@
   </div>
 
   <script>
-    const APP_VERSION = '2026-12-02.2';
+    const APP_VERSION = '2026-12-02.3';
 
     // =========================================================================
     // 1. Real Salamander Grand Piano Audio Engine + iOS Silent-Switch Bypass
@@ -2737,7 +2737,16 @@
       { id: 'm19f', group: '2 · Dominant & Subdominant · C3–C5', label: 'Two notes: full scale · F',     kind: 'phrase', degs: [0, 1, 2, 3, 4, 5, 6], keys: [5], octs: [3, 4, 5], len: 2 },
       { id: 'm19g', group: '2 · Dominant & Subdominant · C3–C5', label: 'Two notes: full scale · G',     kind: 'phrase', degs: [0, 1, 2, 3, 4, 5, 6], keys: [7], octs: [3, 4, 5], len: 2 },
 
-      // Chapter 3 · All 12 Keys & Melodies — Full Octaves C2–C7
+      // Chapter 3 · All 12 Keys & Melodies — Full Octaves C2–C7 (MLT circle of 4ths: B♭ → E♭ → A♭ → D♭ → F♯ → B → E → A → D, then all 12)
+      { id: 'm20bb', group: '3 · All 12 Keys & Melodies · C2–C7', label: 'Single notes: full scale · B♭', kind: 'single', degs: [0, 1, 2, 3, 4, 5, 6], keys: [10], octs: [2, 3, 4, 5, 6], len: 1 },
+      { id: 'm20eb', group: '3 · All 12 Keys & Melodies · C2–C7', label: 'Single notes: full scale · E♭', kind: 'single', degs: [0, 1, 2, 3, 4, 5, 6], keys: [3],  octs: [2, 3, 4, 5, 6], len: 1 },
+      { id: 'm20ab', group: '3 · All 12 Keys & Melodies · C2–C7', label: 'Single notes: full scale · A♭', kind: 'single', degs: [0, 1, 2, 3, 4, 5, 6], keys: [8],  octs: [2, 3, 4, 5, 6], len: 1 },
+      { id: 'm20db', group: '3 · All 12 Keys & Melodies · C2–C7', label: 'Single notes: full scale · D♭', kind: 'single', degs: [0, 1, 2, 3, 4, 5, 6], keys: [1],  octs: [2, 3, 4, 5, 6], len: 1 },
+      { id: 'm20fs', group: '3 · All 12 Keys & Melodies · C2–C7', label: 'Single notes: full scale · F♯', kind: 'single', degs: [0, 1, 2, 3, 4, 5, 6], keys: [6],  octs: [2, 3, 4, 5, 6], len: 1 },
+      { id: 'm20b',  group: '3 · All 12 Keys & Melodies · C2–C7', label: 'Single notes: full scale · B',  kind: 'single', degs: [0, 1, 2, 3, 4, 5, 6], keys: [11], octs: [2, 3, 4, 5, 6], len: 1 },
+      { id: 'm20e',  group: '3 · All 12 Keys & Melodies · C2–C7', label: 'Single notes: full scale · E',  kind: 'single', degs: [0, 1, 2, 3, 4, 5, 6], keys: [4],  octs: [2, 3, 4, 5, 6], len: 1 },
+      { id: 'm20a',  group: '3 · All 12 Keys & Melodies · C2–C7', label: 'Single notes: full scale · A',  kind: 'single', degs: [0, 1, 2, 3, 4, 5, 6], keys: [9],  octs: [2, 3, 4, 5, 6], len: 1 },
+      { id: 'm20d',  group: '3 · All 12 Keys & Melodies · C2–C7', label: 'Single notes: full scale · D',  kind: 'single', degs: [0, 1, 2, 3, 4, 5, 6], keys: [2],  octs: [2, 3, 4, 5, 6], len: 1 },
       { id: 'm20', group: '3 · All 12 Keys & Melodies · C2–C7',  label: 'Single notes: all 12 keys',         kind: 'single', degs: [0, 1, 2, 3, 4, 5, 6], keys: 'all', newKeyEveryRound: true, octs: [2, 3, 4, 5, 6], len: 1 },
       { id: 'm21', group: '3 · All 12 Keys & Melodies · C2–C7',  label: 'Two notes: full scale, any key',    kind: 'phrase', degs: [0, 1, 2, 3, 4, 5, 6], keys: 'all', octs: [2, 3, 4, 5, 6], len: 2 },
       { id: 'm22', group: '3 · All 12 Keys & Melodies · C2–C7',  label: 'Three notes: full scale, any key',  kind: 'phrase', degs: [0, 1, 2, 3, 4, 5, 6], keys: 'all', octs: [2, 3, 4, 5, 6], len: 3, hooks: true },

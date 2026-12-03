@@ -74,7 +74,7 @@ Read `README.md` for the human overview and `CHANGELOG.md` for what changed in e
 - **Landscape viewport:** design for `874 × 402` / standalone safe areas for Dynamic Island and home indicator.
 
 ### To do & open ideas
-- **MLT tonal-pattern curriculum with single-tonic steps (Dec 2 2026):** Follow Music Learning Theory (MLT) order using `1–7` numbers: **Tonic (`1, 3, 5`)** → **Dominant (`7, 2`)** → **Subdominant (`4, 6`, full scale)** with one tonic per step (`C`, then `F`, then `G`) in Chapters 1–2, before moving to all 12 keys in Chapter 3 and Chords & Harmony in Chapter 4.
+- **MLT tonal-pattern curriculum with single-tonic steps (Dec 2 2026):** Follow Music Learning Theory (MLT) for piano order using `1–7` numbers: **Tonic (`1, 3, 5`)** → **Dominant (`7, 2`)** → **Subdominant (`4, 6`, full scale)** across `C`, `F`, `G` one tonic per step in Chapters 1–2, then the remaining 9 keys in MLT circle-of-4ths order (`B♭ → E♭ → A♭ → D♭ → F♯ → B → E → A → D`) before all 12 keys in Chapter 3, and Chords & Harmony in Chapter 4.
 - **Multi-user GitHub progress storage:** Store progress in GitHub under a username entered in Settings so more than one person can use the app.
 - Long-term goal: seamless, level-less adaptive progression without hard level walls (sprinkled ~20–25% confidence review, automatic warm-up/recap, temporary hunting on new skills).
 - Open question: should progress sync across devices (like `ear`'s private GitHub gist) or stay local storage for now?
