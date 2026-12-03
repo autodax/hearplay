@@ -1484,7 +1484,7 @@
   </div>
 
   <script>
-    const APP_VERSION = '2026-12-02.3';
+    const APP_VERSION = '2026-12-02.4';
 
     // =========================================================================
     // 1. Real Salamander Grand Piano Audio Engine + iOS Silent-Switch Bypass
@@ -2754,9 +2754,15 @@
       { id: 'm24', group: '3 · All 12 Keys & Melodies · C2–C7',  label: 'Five-note melodies',                kind: 'phrase', degs: [0, 1, 2, 3, 4, 5, 6], keys: 'all', octs: [2, 3, 4, 5, 6], len: 5, hooks: true },
       { id: 'm25', group: '3 · All 12 Keys & Melodies · C2–C7',  label: 'Six-note melodies',                 kind: 'phrase', degs: [0, 1, 2, 3, 4, 5, 6], keys: 'all', octs: [2, 3, 4, 5, 6], len: 6 },
 
-      // Chapter 4 · Chords & Harmony — All 12 Keys · Full Octaves C2–C7
-      { id: 'm26', group: '4 · Chords & Harmony · C2–C7',       label: 'Chord roots: I and V',              kind: 'chord-root',   chordDegs: [0, 4], keys: 'all', octs: [2, 3, 4, 5, 6], len: 1 },
-      { id: 'm27', group: '4 · Chords & Harmony · C2–C7',       label: 'Chord roots: I, IV, V',             kind: 'chord-root',   chordDegs: [0, 3, 4], keys: 'all', octs: [2, 3, 4, 5, 6], len: 1 },
+      // Chapter 4 · Chords & Harmony — C, F, G first, then All 12 Keys · Full Octaves C2–C7
+      { id: 'm26c', group: '4 · Chords & Harmony · C2–C7',      label: 'Chord roots: I and V · C',          kind: 'chord-root',   chordDegs: [0, 4], keys: [0], octs: [2, 3, 4, 5, 6], len: 1 },
+      { id: 'm26f', group: '4 · Chords & Harmony · C2–C7',      label: 'Chord roots: I and V · F',          kind: 'chord-root',   chordDegs: [0, 4], keys: [5], octs: [2, 3, 4, 5, 6], len: 1 },
+      { id: 'm26g', group: '4 · Chords & Harmony · C2–C7',      label: 'Chord roots: I and V · G',          kind: 'chord-root',   chordDegs: [0, 4], keys: [7], octs: [2, 3, 4, 5, 6], len: 1 },
+      { id: 'm26',  group: '4 · Chords & Harmony · C2–C7',      label: 'Chord roots: I and V · all 12 keys', kind: 'chord-root',  chordDegs: [0, 4], keys: 'all', octs: [2, 3, 4, 5, 6], len: 1 },
+      { id: 'm27c', group: '4 · Chords & Harmony · C2–C7',      label: 'Chord roots: I, IV, V · C',         kind: 'chord-root',   chordDegs: [0, 3, 4], keys: [0], octs: [2, 3, 4, 5, 6], len: 1 },
+      { id: 'm27f', group: '4 · Chords & Harmony · C2–C7',      label: 'Chord roots: I, IV, V · F',         kind: 'chord-root',   chordDegs: [0, 3, 4], keys: [5], octs: [2, 3, 4, 5, 6], len: 1 },
+      { id: 'm27g', group: '4 · Chords & Harmony · C2–C7',      label: 'Chord roots: I, IV, V · G',         kind: 'chord-root',   chordDegs: [0, 3, 4], keys: [7], octs: [2, 3, 4, 5, 6], len: 1 },
+      { id: 'm27',  group: '4 · Chords & Harmony · C2–C7',      label: 'Chord roots: I, IV, V · all 12 keys', kind: 'chord-root', chordDegs: [0, 3, 4], keys: 'all', octs: [2, 3, 4, 5, 6], len: 1 },
       { id: 'm28', group: '4 · Chords & Harmony · C2–C7',       label: 'Chord roots: all seven',            kind: 'chord-root',   chordDegs: [0, 1, 2, 3, 4, 5, 6], keys: 'all', octs: [2, 3, 4, 5, 6], len: 1 },
       { id: 'm29', group: '4 · Chords & Harmony · C2–C7',       label: 'Chord roots: inversions',           kind: 'chord-root',   chordDegs: [0, 1, 2, 3, 4, 5, 6], inversions: true, keys: 'all', octs: [2, 3, 4, 5, 6], len: 1 },
       { id: 'm30', group: '4 · Chords & Harmony · C2–C7',       label: 'Chord tones: one at a time',        kind: 'chord-build',  chordDegs: [0, 3, 4], arpeggio: true, keys: 'all', octs: [2, 3, 4, 5, 6], len: 3 },

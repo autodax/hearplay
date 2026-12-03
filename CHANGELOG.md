@@ -2,6 +2,10 @@
 
 What changed in each version, in plain language. Newest first.
 
+## 2026-12-02.4
+
+- Added single-tonic steps (`C`, then `F`, then `G`) to the start of Chapter 4 (`I and V`, and `I, IV, V`) before randomizing across all 12 keys, so the entire curriculum follows MLT for piano order throughout.
+
 ## 2026-12-02.3
 
 - Added the remaining 9 keys to Chapter 3 in **MLT for piano** (*Music Moves for Piano*) circle-of-4ths order (`B♭ → E♭ → A♭ → D♭ → F♯ → B → E → A → D`) one tonic per step before randomizing across all 12 keys.
