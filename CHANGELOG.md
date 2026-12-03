@@ -2,6 +2,10 @@
 
 What changed in each version, in plain language. Newest first.
 
+## 2026-12-03.1
+
+- Fixed the app hearing its own speaker output when the mic is on: every note and chord played by the app now automatically keeps the mic muted until the full note, backing chord, and release tail finish decaying.
+
 ## 2026-12-02.6
 
 - Added **Profile & GitHub sync** in Settings: enter a username and a GitHub `gist` token once per device to automatically sync progress to a private GitHub gist (one file per username), with user switching and conflict prompts when two devices change offline.

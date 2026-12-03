@@ -1541,7 +1541,7 @@
   </div>
 
   <script>
-    const APP_VERSION = '2026-12-02.6';
+    const APP_VERSION = '2026-12-03.1';
 
     // =========================================================================
     // 1. Real Salamander Grand Piano Audio Engine + iOS Silent-Switch Bypass
@@ -1869,6 +1869,14 @@
       note(midi, when = 0, duration = 0.9, velocity = 0.85, releaseSec = null) {
         const ctx = this.ensure();
         const t0 = when > 0 ? when : ctx.currentTime + 0.005;
+        if (typeof PianoMic !== 'undefined' && PianoMic.wantSession()) {
+          const relSec = releaseSec !== null
+            ? releaseSec * 1.6
+            : Math.max(0.35, Math.min(1.6, 1.15 - (midi - 48) * 0.015));
+          const tailSec = Math.min(relSec, velocity < 0.3 ? 0.55 : 0.90);
+          const delaySec = Math.max(0, t0 - ctx.currentTime);
+          PianoMic.muteFor(Math.round((delaySec + duration + tailSec) * 1000) + 320);
+        }
         const sampleMidi = this.useSynth() ? null : this.nearestSample(midi);
 
         if (sampleMidi !== null) {
