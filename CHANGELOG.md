@@ -2,6 +2,10 @@
 
 What changed in each version, in plain language. Newest first.
 
+## 2026-12-03.4
+
+- Increased contrast on the app icon (`icon-512.png` and `icon-180.png`): brighter gold-amber ear, crisp ice-periwinkle white keys, and deeper dark black-key cutouts so it pops clearly in iOS Tinted and Glass Home Screen modes too.
+
 ## 2026-12-03.3
 
 - Cut off any still-playing app prompt or backing chord immediately (within 25 ms) as soon as the mic hears a real piano key press, so the app cannot hear its own output after you answer.
