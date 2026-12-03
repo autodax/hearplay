@@ -1541,7 +1541,7 @@
   </div>
 
   <script>
-    const APP_VERSION = '2026-12-03.2';
+    const APP_VERSION = '2026-12-03.3';
 
     // =========================================================================
     // 1. Real Salamander Grand Piano Audio Engine + iOS Silent-Switch Bypass
@@ -1600,8 +1600,26 @@
           this.master = this.ctx.createGain();
           this.master.gain.value = this.masterGain();
           this.master.connect(this.ctx.destination);
+          this.outputBus = this.ctx.createGain();
+          this.outputBus.gain.value = 1;
+          this.outputBus.connect(this.master);
         }
         return this.ctx;
+      },
+
+      cutOutput() {
+        if (!this.ctx || this.ctx.state === 'closed' || !this.master || !this.outputBus) return;
+        const oldBus = this.outputBus;
+        const now = this.ctx.currentTime;
+        try {
+          oldBus.gain.cancelScheduledValues(now);
+          oldBus.gain.setValueAtTime(oldBus.gain.value, now);
+          oldBus.gain.linearRampToValueAtTime(0, now + 0.025);
+        } catch (e) {}
+        setTimeout(() => { try { oldBus.disconnect(); } catch (e) {} }, 45);
+        this.outputBus = this.ctx.createGain();
+        this.outputBus.gain.value = 1;
+        this.outputBus.connect(this.master);
       },
 
       ensure() {
@@ -1698,6 +1716,7 @@
         }
         this.ctx = null;
         this.master = null;
+        this.outputBus = null;
         this.runningSince = 0;
         try { if (navigator.audioSession) navigator.audioSession.type = 'auto'; } catch (e) {}
         try {
@@ -1812,7 +1831,7 @@
         });
 
         filter.connect(env);
-        env.connect(this.master);
+        env.connect(durationSec !== null ? (this.outputBus || this.master) : this.master);
         return { env, oscs };
       },
 
@@ -1892,7 +1911,7 @@
             gain.gain.setValueAtTime(velocity, t0 + duration);
             gain.gain.setTargetAtTime(0.0001, t0 + duration, Math.max(0.03, releaseSec / 4));
             src.connect(gain);
-            gain.connect(this.master);
+            gain.connect(this.outputBus || this.master);
             src.start(t0);
             src.stop(t0 + duration + releaseSec * 1.6);
             return;
@@ -1902,7 +1921,7 @@
           gain.gain.exponentialRampToValueAtTime(0.0008, t0 + duration + rel);
 
           src.connect(gain);
-          gain.connect(this.master);
+          gain.connect(this.outputBus || this.master);
           src.start(t0);
           src.stop(t0 + duration + rel + 0.05);
           return;
@@ -2498,6 +2517,7 @@
           this.countedLevel = rms;
           this.recentNotes[((mappedMidi % 12) + 12) % 12] = now;
           this.stableCount = 0;
+          AudioEngine.cutOutput();
           this.onDetectedNote(refinedMidi, mappedMidi);
         } else if (this.lastAcceptedMidi !== null && ((mappedMidi - this.lastAcceptedMidi) % 12) === 0 && rms >= this.floorRms() * 1.15) {
           // still clearly ringing: keep it marked as recently heard and steadily lit in Free Play

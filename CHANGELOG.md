@@ -2,6 +2,10 @@
 
 What changed in each version, in plain language. Newest first.
 
+## 2026-12-03.3
+
+- Cut off any still-playing app prompt or backing chord immediately (within 25 ms) as soon as the mic hears a real piano key press, so the app cannot hear its own output after you answer.
+
 ## 2026-12-03.2
 
 - Split mic muting into a brief attack mute (~320 ms) plus a strike-only tail window: decaying speaker audio is still ignored, while pressing a real piano key breaks through right away with no 2–3 second wait.
