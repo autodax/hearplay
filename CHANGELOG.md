@@ -2,6 +2,10 @@
 
 What changed in each version, in plain language. Newest first.
 
+## 2026-12-02.6
+
+- Added **Profile & GitHub sync** in Settings: enter a username and a GitHub `gist` token once per device to automatically sync progress to a private GitHub gist (one file per username), with user switching and conflict prompts when two devices change offline.
+
 ## 2026-12-02.5
 
 - Removed per-round key switching on `Single notes: all 12 keys` so it stays in one key for a full cadence block (default 5 rounds) before rotating, matching the rest of the multi-key stages.

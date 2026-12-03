@@ -100,6 +100,21 @@
       background-position: right 8px center;
     }
 
+    .sync-input {
+      width: 100%;
+      min-width: 0;
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 16px;
+      line-height: 1.2;
+      font-family: inherit;
+    }
+    .sync-input::placeholder { color: var(--muted); opacity: 0.75; }
+    .sync-link { color: var(--accent); text-decoration: underline; }
+
     .btn {
       appearance: none;
       -webkit-appearance: none;
@@ -1120,6 +1135,48 @@
     </div>
 
     <div id="tabSettings" class="p-tab-panel hidden" role="tabpanel" aria-labelledby="tabBtnSettings">
+      <section class="p-card" id="syncCard">
+        <h2>Profile &amp; GitHub sync</h2>
+        <div id="syncDisconnected">
+          <div class="p-row" style="flex-direction:column;align-items:stretch;gap:8px;">
+            <p class="p-muted" style="font-size:13.5px;line-height:1.45;">
+              Save progress to a private GitHub gist under your username so multiple people or devices can each keep their own progress.
+              <a class="sync-link" href="https://github.com/settings/tokens/new?scopes=gist&description=HearPlay%20sync" target="_blank" rel="noopener">Create a token</a> (the gist box is already ticked), then paste it below.
+            </p>
+            <input id="syncUserInput" class="sync-input" type="text" placeholder="Username (e.g. steve)" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Username for GitHub sync" />
+            <div style="display:flex;gap:8px;align-items:center;">
+              <input id="syncTokenInput" class="sync-input" type="password" placeholder="Paste GitHub token" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="GitHub personal access token" />
+              <button id="syncConnectBtn" type="button" class="btn btn-mini" style="flex:0 0 auto;">Connect</button>
+            </div>
+          </div>
+        </div>
+        <div id="syncConnected" class="hidden">
+          <div class="p-row">
+            <div>
+              <div id="syncActiveTitle" style="font-size:15.5px;color:var(--text);">Sync is on</div>
+              <div id="syncStatusSub" class="p-muted" style="font-size:12.5px;">Last synced: never</div>
+            </div>
+            <button id="syncNowBtn" type="button" class="btn btn-mini">Sync now</button>
+          </div>
+          <div class="p-row" style="gap:8px;">
+            <input id="syncSwitchInput" class="sync-input" type="text" placeholder="Switch username" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Switch username" />
+            <button id="syncSwitchBtn" type="button" class="btn btn-mini" style="flex:0 0 auto;">Switch</button>
+          </div>
+          <div class="p-row">
+            <span class="p-muted" style="font-size:12.5px;">Turn off on this device (keeps your gist)</span>
+            <button id="syncOffBtn" type="button" class="btn btn-mini btn-subtle">Turn off</button>
+          </div>
+        </div>
+        <div id="syncConflictBox" class="p-row hidden" style="flex-direction:column;align-items:stretch;gap:8px;padding:10px;border-radius:10px;background:rgba(245,181,74,0.12);border:1px solid rgba(245,181,74,0.4);">
+          <div id="syncConflictText" style="font-size:13.5px;line-height:1.4;color:var(--text);"></div>
+          <div style="display:flex;gap:8px;justify-content:flex-end;">
+            <button id="syncKeepRemoteBtn" type="button" class="btn btn-mini btn-subtle">Use GitHub’s</button>
+            <button id="syncKeepLocalBtn" type="button" class="btn btn-mini">Keep this device’s</button>
+          </div>
+        </div>
+        <div id="syncMsg" class="p-muted hidden" style="font-size:12.5px;text-align:right;"></div>
+      </section>
+
       <section class="p-card">
         <h2>Practice</h2>
         <div class="p-row">
@@ -1484,7 +1541,7 @@
   </div>
 
   <script>
-    const APP_VERSION = '2026-12-02.5';
+    const APP_VERSION = '2026-12-02.6';
 
     // =========================================================================
     // 1. Real Salamander Grand Piano Audio Engine + iOS Silent-Switch Bypass
@@ -3066,10 +3123,15 @@
       }
     } catch (e) {}
 
-    function saveState() {
-      state.lastPlayed = Date.now();
+    function saveStateRaw() {
       try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) {}
       updateProgressSummary();
+    }
+
+    function saveState() {
+      state.lastPlayed = Date.now();
+      saveStateRaw();
+      if (typeof syncSoon === 'function') syncSoon();
     }
 
     // Elements
@@ -5480,75 +5542,425 @@
 
     importCancelBtn.addEventListener('click', closeImportConfirm);
 
+    function applyLoadedState(incoming, { save = true } = {}) {
+      state = hydrateMasteryState({
+        mode: (incoming.mode && SCALES[incoming.mode]) ? incoming.mode : 'major',
+        modeStore: incoming.modeStore || {},
+        skill: Math.max(0, Math.min(FRONTIER.length - 0.05, Number(incoming.skill) || 0)),
+        lastPlayed: incoming.lastPlayed || Date.now(),
+        lastPracticed: incoming.lastPracticed || incoming.lastPlayed || 0,
+        stats: incoming.stats || {},
+        hist: incoming.hist || {},
+        items: incoming.items || {},
+        reviews: incoming.reviews || {},
+        ready: incoming.ready || {},
+        mastered: incoming.mastered || {},
+        phraseKeyClean: incoming.phraseKeyClean || {},
+        keyHist: incoming.keyHist || {},
+        fallback: incoming.fallback || null,
+        struggle: incoming.struggle || null,
+        daily: incoming.daily || null,
+        settings: Object.assign({}, DEFAULT_SETTINGS, incoming.settings || {})
+      });
+      modeSelect.value = state.mode || 'major';
+      syncGoalControls();
+      syncCadenceStyleOptions();
+      cadenceEverySelect.value = String(state.settings.cadenceEvery !== undefined ? state.settings.cadenceEvery : 5);
+      resStyleSelect.value = state.settings.resStyle || 'nearest';
+      cadenceTempoSelect.value = String(state.settings.cadenceTempo || 1);
+      noteTempoSelect.value = String(state.settings.noteTempo || 1);
+      resTempoSelect.value = String(state.settings.resTempo || 1);
+      syncSynthUI();
+      keyboardSelect.value = state.settings.keyboard;
+      sharedCToggle.checked = !!state.settings.sharedC;
+      sharedCRow.classList.toggle('hidden', state.settings.keyboard === 'single');
+      labelsToggle.checked = state.settings.cLabels !== false;
+      activeKeysToggle.checked = state.settings.showActive !== false;
+      backingToggle.checked = !!state.settings.backing;
+      warmupToggle.checked = state.settings.warmup !== false;
+      phraseBridgeToggle.checked = state.settings.phraseBridge !== false;
+      varyOctavesToggle.checked = state.settings.varyOctaves !== false;
+      micOnToggle.checked = !!state.settings.micOn;
+      micAnyOctaveToggle.checked = state.settings.micAnyOctave !== false;
+      syncMicBoostUI();
+      warmupStepsLeft = 0;
+      if (state.settings.micOn) PianoMic.start();
+      else PianoMic.stop(true);
+      AudioEngine.updateGain();
+      if (save) saveState();
+      else saveStateRaw();
+      buildKeyboard();
+      applyModeSelection(selectedMode);
+    }
+
     importConfirmBtn.addEventListener('click', () => {
       const incoming = pendingImport;
       closeImportConfirm();
       if (!incoming) return;
       try {
-        state = hydrateMasteryState({
-          mode: (incoming.mode && SCALES[incoming.mode]) ? incoming.mode : 'major',
-          modeStore: incoming.modeStore || {},
-          skill: Math.max(0, Math.min(FRONTIER.length - 0.05, incoming.skill)),
-          lastPlayed: incoming.lastPlayed || Date.now(),
-          lastPracticed: incoming.lastPracticed || incoming.lastPlayed || 0,
-          stats: incoming.stats || {},
-          hist: incoming.hist || {},
-          items: incoming.items || {},
-          reviews: incoming.reviews || {},
-          ready: incoming.ready || {},
-          mastered: incoming.mastered || {},
-          phraseKeyClean: incoming.phraseKeyClean || {},
-          keyHist: incoming.keyHist || {},
-          fallback: incoming.fallback || null,
-          struggle: incoming.struggle || null,
-          daily: incoming.daily || null,
-          settings: Object.assign({}, DEFAULT_SETTINGS, incoming.settings || {})
-        });
-        modeSelect.value = state.mode || 'major';
-        syncGoalControls();
-        syncCadenceStyleOptions();
-        cadenceEverySelect.value = String(state.settings.cadenceEvery !== undefined ? state.settings.cadenceEvery : 5);
-        resStyleSelect.value = state.settings.resStyle || 'nearest';
-        cadenceTempoSelect.value = String(state.settings.cadenceTempo || 1);
-        noteTempoSelect.value = String(state.settings.noteTempo || 1);
-        resTempoSelect.value = String(state.settings.resTempo || 1);
-        function syncSynthUI() {
-      const src = state.settings.soundSource === 'synth' ? 'synth' : 'piano';
-      const pct = Math.min(100, Math.max(15, Math.round(Number(state.settings.synthBrightness) || 60)));
-      soundSourceSelect.value = src;
-      synthToneSlider.value = String(pct);
-      const label = pct < 35 ? 'Warm' : (pct <= 70 ? 'Balanced' : 'Bright');
-      synthToneVal.textContent = `${label} (${pct}%)`;
-      synthToneRow.classList.toggle('hidden', src !== 'synth');
-    }
-
-    syncSynthUI();
-    keyboardSelect.value = state.settings.keyboard;
-        sharedCToggle.checked = !!state.settings.sharedC;
-        sharedCRow.classList.toggle('hidden', state.settings.keyboard === 'single');
-        labelsToggle.checked = state.settings.cLabels !== false;
-        activeKeysToggle.checked = state.settings.showActive !== false;
-        backingToggle.checked = !!state.settings.backing;
-        warmupToggle.checked = state.settings.warmup !== false;
-        phraseBridgeToggle.checked = state.settings.phraseBridge !== false;
-        varyOctavesToggle.checked = state.settings.varyOctaves !== false;
-        micOnToggle.checked = !!state.settings.micOn;
-        micAnyOctaveToggle.checked = state.settings.micAnyOctave !== false;
-        syncMicBoostUI();
-        syncSynthUI();
-        warmupStepsLeft = 0;
-        if (state.settings.micOn) PianoMic.start();
-        else PianoMic.stop(true);
-        AudioEngine.updateGain();
-        saveState();
+        applyLoadedState(incoming, { save: true });
         markBackupDone();
-        buildKeyboard();
-        applyModeSelection(selectedMode);
         flashBackupMsg('Backup restored');
       } catch (e) {
         flashBackupMsg('Could not read backup file');
       }
     });
+
+    // Multi-user GitHub Gist sync (one file per username in a private gist)
+    const SYNC_META_KEY = 'keys.githubSync.v1';
+    const syncDisconnected = document.getElementById('syncDisconnected');
+    const syncConnected = document.getElementById('syncConnected');
+    const syncUserInput = document.getElementById('syncUserInput');
+    const syncTokenInput = document.getElementById('syncTokenInput');
+    const syncConnectBtn = document.getElementById('syncConnectBtn');
+    const syncActiveTitle = document.getElementById('syncActiveTitle');
+    const syncStatusSub = document.getElementById('syncStatusSub');
+    const syncNowBtn = document.getElementById('syncNowBtn');
+    const syncSwitchInput = document.getElementById('syncSwitchInput');
+    const syncSwitchBtn = document.getElementById('syncSwitchBtn');
+    const syncOffBtn = document.getElementById('syncOffBtn');
+    const syncConflictBox = document.getElementById('syncConflictBox');
+    const syncConflictText = document.getElementById('syncConflictText');
+    const syncKeepRemoteBtn = document.getElementById('syncKeepRemoteBtn');
+    const syncKeepLocalBtn = document.getElementById('syncKeepLocalBtn');
+    const syncMsg = document.getElementById('syncMsg');
+
+    let syncMeta = (() => {
+      try { return JSON.parse(localStorage.getItem(SYNC_META_KEY)) || {}; } catch (e) { return {}; }
+    })();
+    function saveSyncMeta() {
+      try { localStorage.setItem(SYNC_META_KEY, JSON.stringify(syncMeta)); } catch (e) {}
+    }
+    function cleanUsername(raw) {
+      return String(raw || '').trim().toLowerCase().replace(/[^a-z0-9_-]/g, '-').replace(/^-+|-+$/g, '') || 'default';
+    }
+    function gistFileForUser(username) {
+      return `hearplay-progress-${cleanUsername(username)}.json`;
+    }
+    function syncDeviceName() {
+      const u = navigator.userAgent;
+      return /iPhone/.test(u) ? 'iPhone'
+        : /iPad/.test(u) ? 'iPad'
+        : /Android/.test(u) ? 'Android'
+        : /Mac/.test(u) ? (navigator.maxTouchPoints > 1 ? 'iPad' : 'Mac')
+        : /Windows/.test(u) ? 'PC'
+        : 'another device';
+    }
+    function syncAgo(ts) {
+      if (!ts) return 'never';
+      const mins = Math.round((Date.now() - ts) / 60000);
+      if (mins < 1) return 'just now';
+      if (mins < 60) return `${mins} min ago`;
+      if (mins < 1440) return `${Math.round(mins / 60)} h ago`;
+      return `${Math.round(mins / 1440)} d ago`;
+    }
+    const localSyncChanged = () => !!syncMeta.token && (Number(state.lastPlayed) || 0) > (Number(syncMeta.lastLocal) || 0);
+
+    let syncMsgTimer = null;
+    function flashSyncMsg(msg) {
+      if (!syncMsg) return;
+      clearTimeout(syncMsgTimer);
+      syncMsg.textContent = msg;
+      syncMsg.classList.remove('hidden');
+      syncMsgTimer = setTimeout(() => syncMsg.classList.add('hidden'), 3200);
+    }
+
+    let pendingSyncConflict = null;
+    function renderSyncUI() {
+      if (!syncDisconnected || !syncConnected) return;
+      const connected = !!syncMeta.token;
+      syncDisconnected.classList.toggle('hidden', connected);
+      syncConnected.classList.toggle('hidden', !connected);
+      if (!connected) {
+        if (syncUserInput && syncMeta.username && !syncUserInput.value) syncUserInput.value = syncMeta.username;
+        if (syncConflictBox) syncConflictBox.classList.add('hidden');
+        return;
+      }
+      const user = cleanUsername(syncMeta.username);
+      if (syncActiveTitle) syncActiveTitle.textContent = `Sync is on · ${user}`;
+      if (syncStatusSub) {
+        if (syncMeta.err) {
+          syncStatusSub.textContent = syncMeta.err;
+          syncStatusSub.style.color = '#f5b54a';
+        } else {
+          syncStatusSub.textContent = `Last synced: ${syncAgo(syncMeta.lastSyncAt)}`;
+          syncStatusSub.style.color = '';
+        }
+      }
+      if (syncConflictBox) syncConflictBox.classList.toggle('hidden', !pendingSyncConflict);
+    }
+
+    async function ghFetch(path, opts = {}) {
+      const headers = {
+        'Accept': 'application/vnd.github+json',
+        'Authorization': 'Bearer ' + syncMeta.token
+      };
+      if (opts.body) headers['Content-Type'] = 'application/json';
+      const r = await fetch('https://api.github.com' + path, {
+        method: opts.method || 'GET',
+        body: opts.body,
+        headers,
+        cache: 'no-store',
+        keepalive: !!opts.keepalive
+      });
+      if (!r.ok) {
+        const err = new Error('GitHub ' + r.status);
+        err.status = r.status;
+        throw err;
+      }
+      return r.json();
+    }
+
+    function handleSyncErr(err) {
+      if (!syncMeta.token) return;
+      syncMeta.err = err && err.status === 401
+        ? 'GitHub no longer accepts this token. Turn off and paste a new one.'
+        : (err && err.status === 403
+          ? 'GitHub refused (token may lack the gist permission).'
+          : 'Could not reach GitHub. Will retry.');
+      saveSyncMeta();
+      renderSyncUI();
+    }
+
+    let syncBusy = false;
+    let pullBusy = false;
+    let syncTimer = null;
+
+    function syncSoon() {
+      if (!syncMeta.token) return;
+      clearTimeout(syncTimer);
+      syncTimer = setTimeout(() => syncPull().catch(handleSyncErr), 800);
+    }
+
+    async function syncPush(opts = {}) {
+      if (!syncMeta.token || (syncBusy && !opts.keepalive)) return;
+      syncBusy = true;
+      try {
+        if (!state.lastPlayed) {
+          state.lastPlayed = Date.now();
+          saveStateRaw();
+        }
+        const stamp = state.lastPlayed;
+        const user = cleanUsername(syncMeta.username);
+        const fileKey = gistFileForUser(user);
+        const body = {
+          files: {
+            [fileKey]: {
+              content: JSON.stringify({
+                app: 'hearplay',
+                v: 2,
+                username: user,
+                updatedAt: stamp,
+                device: syncDeviceName(),
+                state
+              })
+            }
+          }
+        };
+        if (!syncMeta.gistId) {
+          body.description = 'HearPlay progress (autodax.github.io/hearplay/)';
+          body.public = false;
+          const g = await ghFetch('/gists', { method: 'POST', body: JSON.stringify(body) });
+          syncMeta.gistId = g.id;
+        } else {
+          await ghFetch('/gists/' + syncMeta.gistId, {
+            method: 'PATCH',
+            body: JSON.stringify(body),
+            keepalive: !!opts.keepalive
+          });
+        }
+        syncMeta.lastLocal = stamp;
+        syncMeta.lastRemote = stamp;
+        syncMeta.lastSyncAt = Date.now();
+        syncMeta.err = null;
+        saveSyncMeta();
+        renderSyncUI();
+      } finally {
+        syncBusy = false;
+      }
+    }
+
+    function adoptRemoteSync(remote) {
+      pendingSyncConflict = null;
+      const incoming = remote && (remote.state || remote);
+      if (!incoming) return;
+      applyLoadedState({ ...incoming, lastPlayed: remote.updatedAt || incoming.lastPlayed || Date.now() }, { save: false });
+      const stamp = state.lastPlayed;
+      syncMeta.lastLocal = stamp;
+      syncMeta.lastRemote = stamp;
+      syncMeta.lastSyncAt = Date.now();
+      syncMeta.err = null;
+      saveSyncMeta();
+      renderSyncUI();
+      const from = remote.device && remote.device !== 'another device' ? `your ${remote.device}` : 'GitHub';
+      flashSyncMsg(`Loaded ${cleanUsername(syncMeta.username)} from ${from}`);
+    }
+
+    function promptSyncConflict(remote) {
+      pendingSyncConflict = remote;
+      const localN = countAttempts(state);
+      const remoteN = countAttempts((remote && remote.state) || {});
+      const remoteDev = (remote && remote.device) || 'another device';
+      if (syncConflictText) {
+        syncConflictText.textContent =
+          `Progress for "${cleanUsername(syncMeta.username)}" changed here (${localN} attempts, ${syncAgo(state.lastPlayed)}) and on ${remoteDev} (${remoteN} attempts, ${syncAgo(remote && remote.updatedAt)}).`;
+      }
+      renderSyncUI();
+    }
+
+    async function syncPull(opts = {}) {
+      if (!syncMeta.token || syncBusy || pullBusy) return;
+      pullBusy = true;
+      try {
+        if (!syncMeta.gistId) return await syncPush();
+        let g;
+        try {
+          g = await ghFetch('/gists/' + syncMeta.gistId);
+        } catch (err) {
+          if (err && err.status === 404) {
+            syncMeta.gistId = null;
+            saveSyncMeta();
+            return await syncPush();
+          }
+          throw err;
+        }
+        const fileKey = gistFileForUser(syncMeta.username);
+        const f = g.files && g.files[fileKey];
+        if (!f) {
+          if (opts.switchUser) {
+            // Fresh user on GitHub: start clean locally and push
+            applyLoadedState({ skill: 0, mode: 'major', stats: {}, settings: state.settings, lastPlayed: Date.now() }, { save: false });
+            return await syncPush();
+          }
+          return await syncPush();
+        }
+        let text = f.content;
+        if (f.truncated) text = await (await fetch(f.raw_url, { cache: 'no-store' })).text();
+        const remote = JSON.parse(text);
+        const remoteStamp = Number(remote.updatedAt || (remote.state && remote.state.lastPlayed)) || 0;
+        const remoteNew = remoteStamp && remoteStamp !== state.lastPlayed && remoteStamp > (Number(syncMeta.lastRemote) || 0);
+
+        if (opts.switchUser) {
+          return adoptRemoteSync(remote);
+        }
+        if (opts.first) {
+          const localN = countAttempts(state);
+          const remoteN = countAttempts(remote.state || {});
+          if (!localN) return adoptRemoteSync(remote);
+          if (!remoteN || remoteStamp === state.lastPlayed) return await syncPush();
+          return promptSyncConflict(remote);
+        }
+        if (remoteNew && !localSyncChanged()) return adoptRemoteSync(remote);
+        if (remoteNew && localSyncChanged()) return promptSyncConflict(remote);
+        if (localSyncChanged()) return await syncPush();
+
+        syncMeta.lastSyncAt = Date.now();
+        syncMeta.err = null;
+        saveSyncMeta();
+        renderSyncUI();
+      } finally {
+        pullBusy = false;
+      }
+    }
+
+    async function findHearPlayGistId() {
+      for (let page = 1; page <= 5; page++) {
+        const list = await ghFetch(`/gists?per_page=100&page=${page}`);
+        if (!list.length) break;
+        const hit = list.find(g => g.files && Object.keys(g.files).some(k => k.startsWith('hearplay-progress-')));
+        if (hit) return hit.id;
+      }
+      return null;
+    }
+
+    if (syncConnectBtn) {
+      syncConnectBtn.addEventListener('click', async () => {
+        const token = (syncTokenInput && syncTokenInput.value || '').trim();
+        const user = cleanUsername(syncUserInput && syncUserInput.value);
+        if (!token) {
+          flashSyncMsg('Paste a GitHub token first');
+          return;
+        }
+        syncMeta = { token, username: user };
+        flashSyncMsg('Connecting to GitHub…');
+        try {
+          const id = await findHearPlayGistId();
+          syncMeta.gistId = id;
+          saveSyncMeta();
+          if (syncTokenInput) syncTokenInput.value = '';
+          if (id) await syncPull({ first: true });
+          else await syncPush();
+          renderSyncUI();
+          flashSyncMsg(`Connected as ${user}`);
+        } catch (err) {
+          syncMeta = { username: user };
+          saveSyncMeta();
+          renderSyncUI();
+          flashSyncMsg(err && err.status === 401
+            ? 'GitHub did not accept that token'
+            : (err && err.status === 403 ? 'Token needs the gist permission' : 'Could not reach GitHub'));
+        }
+      });
+    }
+
+    if (syncSwitchBtn) {
+      syncSwitchBtn.addEventListener('click', async () => {
+        const nextUser = cleanUsername(syncSwitchInput && syncSwitchInput.value);
+        if (!nextUser || nextUser === cleanUsername(syncMeta.username)) return;
+        try {
+          if (localSyncChanged()) await syncPush();
+          syncMeta.username = nextUser;
+          syncMeta.lastLocal = 0;
+          syncMeta.lastRemote = 0;
+          saveSyncMeta();
+          if (syncSwitchInput) syncSwitchInput.value = '';
+          await syncPull({ switchUser: true });
+          renderSyncUI();
+        } catch (err) {
+          handleSyncErr(err);
+          flashSyncMsg('Could not switch user');
+        }
+      });
+    }
+
+    if (syncNowBtn) {
+      syncNowBtn.addEventListener('click', async () => {
+        try {
+          await syncPull();
+          flashSyncMsg('Synced');
+        } catch (err) {
+          handleSyncErr(err);
+          flashSyncMsg('Sync failed');
+        }
+      });
+    }
+
+    if (syncOffBtn) {
+      syncOffBtn.addEventListener('click', () => {
+        syncMeta = { username: syncMeta.username || '' };
+        pendingSyncConflict = null;
+        saveSyncMeta();
+        renderSyncUI();
+        flashSyncMsg('Sync turned off on this device');
+      });
+    }
+
+    if (syncKeepLocalBtn) {
+      syncKeepLocalBtn.addEventListener('click', () => {
+        pendingSyncConflict = null;
+        state.lastPlayed = Date.now();
+        saveStateRaw();
+        syncPush().then(() => flashSyncMsg('Synced')).catch(handleSyncErr);
+      });
+    }
+
+    if (syncKeepRemoteBtn) {
+      syncKeepRemoteBtn.addEventListener('click', () => {
+        if (pendingSyncConflict) adoptRemoteSync(pendingSyncConflict);
+      });
+    }
+
+    renderSyncUI();
 
     function stopMicTestUI(clearMsg = false) {
       if (typeof stopCalibration === 'function' && PianoMic.calState) stopCalibration(false);
@@ -6272,10 +6684,13 @@
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) {
         if (!freePlay && !jamActive && phase !== 'idle') pauseSession();
+        if (localSyncChanged()) syncPush({ keepalive: true }).catch(handleSyncErr);
       } else {
         checkForUpdate();
+        if (syncMeta.token && !busyForUpdate()) syncPull().catch(handleSyncErr);
       }
     });
+    setTimeout(() => { if (syncMeta.token) syncPull().catch(handleSyncErr); }, 700);
     setTimeout(checkForUpdate, 1500);
     setInterval(() => { if (!document.hidden && !busyForUpdate()) checkForUpdate(); }, 60000);
     setInterval(applyUpdateIfIdle, 5000);
