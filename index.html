@@ -7,8 +7,8 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="HearPlay" />
   <meta name="theme-color" content="#101321" />
-  <link rel="apple-touch-icon" href="icon-180.png?v=4" />
-  <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png?v=4" />
+  <link rel="apple-touch-icon" href="icon-180.png?v=5" />
+  <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png?v=5" />
   <link rel="manifest" href="manifest.json?v=5" />
   <title>HearPlay</title>
   <style>
@@ -1128,7 +1128,7 @@
   <div class="rotate-overlay" aria-live="polite">
     <div class="portrait-hero">
       <h1 class="brand-title"><span class="brand-hear">Hear</span><span class="brand-play">Play</span></h1>
-      <img class="brand-icon" src="icon-180.png?v=4" alt="HearPlay app icon" />
+      <img class="brand-icon" src="icon-180.png?v=5" alt="HearPlay app icon" />
     </div>
 
     <div class="p-tabs" role="tablist" aria-label="Portrait sections">
@@ -1565,7 +1565,7 @@
   </div>
 
   <script>
-    const APP_VERSION = '2026-12-04.2';
+    const APP_VERSION = '2026-12-04.3';
 
     // =========================================================================
     // 1. Real Salamander Grand Piano Audio Engine + iOS Silent-Switch Bypass
@@ -1693,8 +1693,8 @@
             navigator.mediaSession.metadata = new MediaMetadata({
               title: 'HearPlay',
               artwork: [
-                { src: new URL('icon-512.png?v=4', location.href).href, sizes: '512x512', type: 'image/png' },
-                { src: new URL('icon-180.png?v=4', location.href).href, sizes: '180x180', type: 'image/png' }
+                { src: new URL('icon-512.png?v=5', location.href).href, sizes: '512x512', type: 'image/png' },
+                { src: new URL('icon-180.png?v=5', location.href).href, sizes: '180x180', type: 'image/png' }
               ]
             });
             navigator.mediaSession.playbackState = 'playing';

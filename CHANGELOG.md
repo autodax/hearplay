@@ -2,6 +2,10 @@
 
 What changed in each version, in plain language. Newest first.
 
+## 2026-12-04.3
+
+- Recolored the app icon (`icon-512.png` and `icon-180.png`) to match HearPlay's Prompt Icons palette: light orange ear, light blue white keys, and card-background blue black keys on a pure black background.
+
 ## 2026-12-04.2
 
 - Added a live stage progress readout (such as `12/40` or `Day 1 ✓`) right under the prompt on the main screen.
