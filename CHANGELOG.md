@@ -2,6 +2,11 @@
 
 What changed in each version, in plain language. Newest first.
 
+## 2026-12-04.2
+
+- Added a live stage progress readout (such as `12/40` or `Day 1 ✓`) right under the prompt on the main screen.
+- Centered and wrapped prompt text so longer prompts never get cut off with `...`.
+
 ## 2026-12-04.1
 
 - Made the center prompt display larger and easier to read (`24px` / `28px` on note feedback, with `25px` prompt icons).

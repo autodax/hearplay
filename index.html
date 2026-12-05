@@ -77,7 +77,15 @@
       gap: 6px;
     }
     .top-left { flex: 0 1 auto; min-width: 0; }
-    .top-center { flex: 1 1 auto; justify-content: center; min-width: 0; gap: 8px; }
+    .top-center {
+      flex: 1 1 auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-width: 0;
+      gap: 2px;
+    }
     .top-right { flex: 0 0 auto; }
 
     /* Keep select at 16px so iOS Safari never zooms on tap */
@@ -157,23 +165,33 @@
 
     .status-text {
       display: inline-flex;
+      flex-wrap: wrap;
       align-items: center;
       justify-content: center;
-      gap: 12px;
-      font-size: 24px;
+      gap: 8px 10px;
+      font-size: 22px;
       font-weight: 700;
       color: #edf3ff;
       letter-spacing: -0.015em;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      line-height: 1.15;
+      text-align: center;
+      white-space: normal;
+      max-width: 100%;
       transition: font-size 120ms ease, color 120ms ease;
     }
     .status-text.note-pop {
-      font-size: 28px;
+      font-size: 26px;
       font-weight: 700;
       color: var(--text);
       letter-spacing: -0.02em;
+    }
+    .stage-progress-badge {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      letter-spacing: 0.01em;
+      line-height: 1.1;
+      font-variant-numeric: tabular-nums;
     }
     .p-ico {
       display: inline-flex;
@@ -1516,6 +1534,7 @@
 
       <div class="top-center">
         <span id="statusText" class="status-text">Tap Play</span>
+        <span id="stageProgressBadge" class="stage-progress-badge">0/40</span>
       </div>
 
       <div class="top-right">
@@ -1546,7 +1565,7 @@
   </div>
 
   <script>
-    const APP_VERSION = '2026-12-04.1';
+    const APP_VERSION = '2026-12-04.2';
 
     // =========================================================================
     // 1. Real Salamander Grand Piano Audio Engine + iOS Silent-Switch Bypass
@@ -3270,6 +3289,7 @@
     const octDownBtn = document.getElementById('octDownBtn');
     const octUpBtn = document.getElementById('octUpBtn');
     const statusText = document.getElementById('statusText');
+    const stageProgressBadge = document.getElementById('stageProgressBadge');
     const stepDots = document.getElementById('stepDots');
 
     let lastPracticeTick = 0;
@@ -4000,7 +4020,29 @@
     }
     // ADAPTIVE-UI-END
 
+    function updateStageProgressBadge() {
+      if (!stageProgressBadge) return;
+      if (freePlay || jamActive) {
+        stageProgressBadge.classList.add('hidden');
+        return;
+      }
+      const activeSpec = selectedMode === 'auto'
+        ? FRONTIER[activeFrontierIndex()]
+        : (STAGE_BY_ID[selectedMode] || FRONTIER[activeFrontierIndex()]);
+      if (!activeSpec) {
+        stageProgressBadge.classList.add('hidden');
+        return;
+      }
+      const info = skillMasteryInfo(activeSpec);
+      let label = `${info.tries}/${info.win}`;
+      if (info.isMastered) label = 'Mastered';
+      else if (info.isReady) label = info.needsDay2Today ? `Day 2 · ${info.todayCount}/${info.day2Needed}` : 'Day 1 ✓';
+      stageProgressBadge.textContent = label;
+      stageProgressBadge.classList.remove('hidden');
+    }
+
     function updateProgressSummary() {
+      updateStageProgressBadge();
       const activeMode = state.mode || 'major';
       const modeName = (SCALES[activeMode] || SCALES.major).name;
       if (todaySummary) {
@@ -4476,6 +4518,7 @@
       cadenceBtn.classList.toggle('hidden', freePlay);
       const showOctBtns = freePlay && (state.settings.keyboard || 'single') === 'single';
       octShiftGroup.classList.toggle('hidden', !showOctBtns);
+      updateStageProgressBadge();
     }
 
     function renderDots() {
