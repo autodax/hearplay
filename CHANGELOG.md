@@ -2,6 +2,10 @@
 
 What changed in each version, in plain language. Newest first.
 
+## 2026-12-04.1
+
+- Made the center prompt display larger and easier to read (`24px` / `28px` on note feedback, with `25px` prompt icons).
+
 ## 2026-12-03.4
 
 - Increased contrast on the app icon (`icon-512.png` and `icon-180.png`): brighter gold-amber ear, crisp ice-periwinkle white keys, and deeper dark black-key cutouts so it pops clearly in iOS Tinted and Glass Home Screen modes too.
