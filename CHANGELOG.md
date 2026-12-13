@@ -2,6 +2,10 @@
 
 What changed in each version, in plain language. Newest first.
 
+## 2026-12-13.3
+
+- Fixed an iOS Home Screen web app issue where the microphone could light up (with the orange mic dot) without actually hearing notes, by configuring the audio session before opening the mic, keeping the audio analyzer active, and waiting until landscape to start listening.
+
 ## 2026-12-13.2
 
 - Made each step in the **Progress** list roomier and easier to read: the step title sits cleanly across from the **Practice** button, and a full-width line under the progress bar spells out your status in plain language (such as `Clean · 96% first-try accuracy · 26 of 40 rounds toward Day 1`, `Mastered · 95% first-try accuracy`, or `Not started yet`).

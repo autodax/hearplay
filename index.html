@@ -1570,7 +1570,7 @@
   </div>
 
   <script>
-    const APP_VERSION = '2026-12-13.2';
+    const APP_VERSION = '2026-12-13.3';
 
     // =========================================================================
     // 1. Real Salamander Grand Piano Audio Engine + iOS Silent-Switch Bypass
@@ -2354,6 +2354,7 @@
         const generation = this.generation;
         const cancelled = { ok: false, cancelled: true, reason: 'Microphone start was cancelled.' };
         try {
+          try { if (navigator.audioSession) navigator.audioSession.type = 'play-and-record'; } catch (e) {}
           let stream;
           try {
             stream = await navigator.mediaDevices.getUserMedia({
@@ -2371,6 +2372,9 @@
             stream.getTracks().forEach(t => t.stop());
             return { ok: false, reason: 'Audio engine is unavailable.' };
           }
+          if (ctx.state === 'suspended') {
+            try { await ctx.resume(); } catch (e) {}
+          }
           this.stream = stream;
           this.source = ctx.createMediaStreamSource(stream);
           this.preamp = ctx.createGain();
@@ -2378,10 +2382,14 @@
           this.analyser = ctx.createAnalyser();
           this.analyser.fftSize = 8192;
           this.analyser.smoothingTimeConstant = 0.25;
+          this.silentSink = ctx.createGain();
+          this.silentSink.gain.value = 0;
           this.buf = new Float32Array(this.analyser.fftSize);
           this.freqBuf = new Float32Array(this.analyser.frequencyBinCount);
           this.source.connect(this.preamp);
           this.preamp.connect(this.analyser);
+          this.analyser.connect(this.silentSink);
+          this.silentSink.connect(ctx.destination);
           this.active = true;
           this.stableMidi = null;
           this.stableCount = 0;
@@ -2407,7 +2415,9 @@
         this.testActive = false;
         if (this.raf) { cancelAnimationFrame(this.raf); this.raf = null; }
         if (this.source) { try { this.source.disconnect(); } catch (e) {} this.source = null; }
+        if (this.preamp) { try { this.preamp.disconnect(); } catch (e) {} this.preamp = null; }
         if (this.analyser) { try { this.analyser.disconnect(); } catch (e) {} this.analyser = null; }
+        if (this.silentSink) { try { this.silentSink.disconnect(); } catch (e) {} this.silentSink = null; }
         if (this.stream) { try { this.stream.getTracks().forEach(t => t.stop()); } catch (e) {} this.stream = null; }
         this.buf = null;
         this.freqBuf = null;
@@ -6716,6 +6726,7 @@
         checkForUpdate();
       } else {
         stopMicTestUI(false);
+        if (state.settings.micOn && !PianoMic.active) PianoMic.start();
       }
     };
     if (portraitMQ.addEventListener) portraitMQ.addEventListener('change', handlePortraitAutoPause);
@@ -6758,7 +6769,7 @@
     buildKeyboard();
     applyModeSelection('auto');
     updateProgressSummary();
-    if (state.settings.micOn) { // listen again after a relaunch
+    if (state.settings.micOn && !portraitMQ.matches) { // wait until landscape so portrait doesn't prompt
       PianoMic.start().then(res => {
         if (!res.ok && !res.cancelled) micTestMsg.textContent = 'Mic is not listening yet. Tap the Mic button to start it.';
       });
