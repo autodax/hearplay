@@ -2,6 +2,10 @@
 
 What changed in each version, in plain language. Newest first.
 
+## 2026-12-13.4
+
+- Gave the real-piano microphone its own dedicated audio listener separate from piano playback so iOS Home Screen web apps don't get stuck at `vol 0%`, and added a clear notice in **Test piano mic** if iOS is muting the mic because another Safari tab is holding it.
+
 ## 2026-12-13.3
 
 - Fixed an iOS Home Screen web app issue where the microphone could light up (with the orange mic dot) without actually hearing notes, by configuring the audio session before opening the mic, keeping the audio analyzer active, and waiting until landscape to start listening.

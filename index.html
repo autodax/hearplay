@@ -1570,7 +1570,7 @@
   </div>
 
   <script>
-    const APP_VERSION = '2026-12-13.3';
+    const APP_VERSION = '2026-12-13.4';
 
     // =========================================================================
     // 1. Real Salamander Grand Piano Audio Engine + iOS Silent-Switch Bypass
@@ -2367,7 +2367,8 @@
             stream.getTracks().forEach(t => t.stop());
             return cancelled;
           }
-          const ctx = AudioEngine.ensure();
+          const AC = window.AudioContext || window.webkitAudioContext;
+          const ctx = AC ? new AC() : null;
           if (!ctx) {
             stream.getTracks().forEach(t => t.stop());
             return { ok: false, reason: 'Audio engine is unavailable.' };
@@ -2375,6 +2376,7 @@
           if (ctx.state === 'suspended') {
             try { await ctx.resume(); } catch (e) {}
           }
+          this.micCtx = ctx;
           this.stream = stream;
           this.source = ctx.createMediaStreamSource(stream);
           this.preamp = ctx.createGain();
@@ -2418,6 +2420,7 @@
         if (this.preamp) { try { this.preamp.disconnect(); } catch (e) {} this.preamp = null; }
         if (this.analyser) { try { this.analyser.disconnect(); } catch (e) {} this.analyser = null; }
         if (this.silentSink) { try { this.silentSink.disconnect(); } catch (e) {} this.silentSink = null; }
+        if (this.micCtx) { try { if (this.micCtx.state !== 'closed') this.micCtx.close(); } catch (e) {} this.micCtx = null; }
         if (this.stream) { try { this.stream.getTracks().forEach(t => t.stop()); } catch (e) {} this.stream = null; }
         this.buf = null;
         this.freqBuf = null;
@@ -2475,7 +2478,7 @@
         const next = () => { this.raf = requestAnimationFrame(() => this.loop()); };
         const forget = () => { this.stableMidi = null; this.stableCount = 0; };
 
-        const sr = (AudioEngine.ctx && AudioEngine.ctx.sampleRate) || 44100;
+        const sr = (this.micCtx && this.micCtx.sampleRate) || (AudioEngine.ctx && AudioEngine.ctx.sampleRate) || 44100;
         this.analyser.getFloatTimeDomainData(this.buf);
         const rms = this.trackStrike(now, this.buf);
 
@@ -2504,7 +2507,14 @@
           if (this.testActive && now - (this.lastTestUiAt || 0) > 160 && now - this.lastAcceptedAt > 1200) {
             this.lastTestUiAt = now;
             const el = document.getElementById('micTestMsg');
-            if (el) el.textContent = `Listening… vol ${Math.min(100, Math.round(rms * 500))}%`;
+            const track = this.stream && this.stream.getAudioTracks && this.stream.getAudioTracks()[0];
+            if (el) {
+              if (track && (track.muted || track.readyState !== 'live')) {
+                el.textContent = 'Mic muted by iOS — close HearPlay in Safari, then reopen';
+              } else {
+                el.textContent = `Listening… vol ${Math.min(100, Math.round(rms * 500))}%`;
+              }
+            }
           }
           forget();
           next();
