@@ -579,10 +579,16 @@
       background: var(--bg);
       color: var(--text);
       flex-direction: column;
+      overflow: hidden;
+      padding-top: max(12px, calc(env(safe-area-inset-top) + 4px));
+    }
+    .p-scroll {
+      flex: 1;
+      min-height: 0;
+      display: block;
       overflow-y: auto;
       -webkit-overflow-scrolling: touch;
-      padding: max(34px, calc(env(safe-area-inset-top) + 22px)) 10px max(24px, env(safe-area-inset-bottom));
-      gap: 12px;
+      padding: 0 10px max(24px, env(safe-area-inset-bottom));
     }
     .portrait-hero {
       display: flex;
@@ -591,7 +597,8 @@
       justify-content: center;
       gap: 12px;
       text-align: center;
-      padding: 8px 10px 4px;
+      padding: 22px 10px 4px;
+      margin-bottom: 12px;
     }
     .brand-icon {
       width: 40px;
@@ -645,18 +652,19 @@
     .p-card ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 8px; }
     .p-muted { color: var(--muted) !important; font-size: 14px !important; }
     .p-tabs {
+      position: -webkit-sticky;
       position: sticky;
-      top: max(6px, env(safe-area-inset-top));
-      z-index: 10;
+      top: 0;
+      z-index: 20;
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       gap: 4px;
       padding: 4px;
+      margin-bottom: 12px;
       background: var(--panel);
       border: 1px solid var(--border);
       border-radius: 12px;
       box-shadow: 0 6px 18px rgba(8, 11, 22, 0.55);
-      flex: 0 0 auto;
     }
     .p-tab {
       appearance: none;
@@ -1126,6 +1134,7 @@
 </head>
 <body>
   <div class="rotate-overlay" aria-live="polite">
+    <div class="p-scroll">
     <div class="portrait-hero">
       <h1 class="brand-title"><span class="brand-hear">Hear</span><span class="brand-play">Play</span></h1>
       <img class="brand-icon" src="icon-180.png?v=5" alt="HearPlay app icon" />
@@ -1511,6 +1520,7 @@
         </div>
       </section>
     </div>
+    </div>
   </div>
 
   <div class="app">
@@ -1565,7 +1575,7 @@
   </div>
 
   <script>
-    const APP_VERSION = '2026-12-04.3';
+    const APP_VERSION = '2026-12-13.1';
 
     // =========================================================================
     // 1. Real Salamander Grand Piano Audio Engine + iOS Silent-Switch Bypass
@@ -6689,7 +6699,7 @@
 
     // Portrait tabs (About / Settings / Progress)
     const PORTRAIT_TAB_KEY = 'keys.portraitTab';
-    const rotateOverlay = document.querySelector('.rotate-overlay');
+    const rotateOverlay = document.querySelector('.p-scroll') || document.querySelector('.rotate-overlay');
     const portraitTabs = {
       about: { btn: document.getElementById('tabBtnAbout'), panel: document.getElementById('tabAbout') },
       settings: { btn: document.getElementById('tabBtnSettings'), panel: document.getElementById('tabSettings') },

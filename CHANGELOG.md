@@ -2,6 +2,10 @@
 
 What changed in each version, in plain language. Newest first.
 
+## 2026-12-13.1
+
+- Fixed the portrait **About / Settings / Progress** tab bar so it pins cleanly at the top of the screen when you scroll down, instead of hovering midway down the page.
+
 ## 2026-12-04.3
 
 - Recolored the app icon (`icon-512.png` and `icon-180.png`) to match HearPlay's Prompt Icons palette: light orange ear, light blue white keys, and card-background blue black keys on a pure black background.
