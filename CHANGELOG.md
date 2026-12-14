@@ -2,6 +2,10 @@
 
 What changed in each version, in plain language. Newest first.
 
+## 2026-12-14.10
+
+- Reorganized **Chords & Harmony** into the same C-first flow: learn all chord skills in **C** first (roots, inversions, chord tones, and chord changes), then double back cleanly through **F** and **G**, before opening **all 12 keys**.
+
 ## 2026-12-14.9
 
 - Reorganized the lesson ladder into a **C-first** 5-chapter progression: stay in **C** all the way from `1, 3, 5` through Dominant (`7, 2`), Subdominant (`4, 6`), and **5-note melodies**, then double back through **F** and **G** (each up to 5-note melodies), before opening all 12 keys and Chords & Harmony. All existing progress is preserved.
