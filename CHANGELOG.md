@@ -2,6 +2,11 @@
 
 What changed in each version, in plain language. Newest first.
 
+## 2026-12-14.8
+
+- Added an iOS muted-video keep-awake fallback alongside Screen Wake Lock so iPhone stays awake reliably in keyboard mode.
+- Kept mixed-in confidence review questions in the exact key you're currently playing across all levels so reviews never jump you to a different key mid-round.
+
 ## 2026-12-14.7
 
 - Added a responsive **iPad** layout with **Keyboard** as the first tab in **both portrait and landscape** (2 octaves in portrait, **3 full octaves** in landscape), centered About/Settings/Progress tabs, and uninterrupted practice when rotating the iPad. iPhone keeps its existing layout.
