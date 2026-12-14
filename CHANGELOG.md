@@ -2,6 +2,11 @@
 
 What changed in each version, in plain language. Newest first.
 
+## 2026-12-14.9
+
+- Reorganized the lesson ladder into a **C-first** 5-chapter progression: stay in **C** all the way from `1, 3, 5` through Dominant (`7, 2`), Subdominant (`4, 6`), and **5-note melodies**, then double back through **F** and **G** (each up to 5-note melodies), before opening all 12 keys and Chords & Harmony. All existing progress is preserved.
+- Made automatic **Refreshing** (fallback) step back to the nearest earlier step in the **same key**, so only one thing changes at a time.
+
 ## 2026-12-14.8
 
 - Added an iOS muted-video keep-awake fallback alongside Screen Wake Lock so iPhone stays awake reliably in keyboard mode.
