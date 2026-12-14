@@ -2,6 +2,10 @@
 
 What changed in each version, in plain language. Newest first.
 
+## 2026-12-14.11
+
+- Noted the **I – vi – IV – V** Jam chord progression (e.g. C – Am – F – G) in the **About → How it works** section.
+
 ## 2026-12-14.10
 
 - Reorganized **Chords & Harmony** into the same C-first flow: learn all chord skills in **C** first (roots, inversions, chord tones, and chord changes), then double back cleanly through **F** and **G**, before opening **all 12 keys**.
