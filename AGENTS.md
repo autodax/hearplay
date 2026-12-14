@@ -9,8 +9,8 @@ Never put personal details in the repo: no addresses, account numbers, balances,
 
 ## Working with Steve
 
-- Steve doesn't read code. Describe changes in plain language: what he'll see and do, not how it's built. Don't paste code into replies.
-- For simple choice questions, use clickable choice buttons rather than plain-text questions.
+- Steve prefers plain language over code (he can read some code, but doesn't want to). Describe changes in plain language: what he'll see and do, not how it's built. Don't paste code into replies.
+- Use clickable choice buttons (via the question modal, which always includes a free-response write-in option) for most questions that have clear choices—including asking whether to push or make more tweaks.
 - He uses an iPhone (Safari, and saved to the home screen as a web app), in **landscape orientation** for this app. Mobile-first.
 - When a choice is visual (icons, layouts, sounds), show a few options side by side before committing to one, and **always show a screenshot preview before pushing any visual or layout change**.
 - **Never push until Steve explicitly tells you to push.** Make the changes, test them, and show a screenshot preview for any visual/layout change—then offer clickable choice buttons (e.g. Push now / Make more tweaks) and wait for his go-ahead before committing and pushing.
