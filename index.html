@@ -1005,8 +1005,103 @@
       padding: 7px 10px;
     }
 
-    @media (orientation: portrait) {
+    .tab-keyboard-only { display: none; }
+
+    @media (orientation: portrait) and (max-width: 699px), (orientation: portrait) and (max-height: 599px) {
       .rotate-overlay { display: flex; }
+    }
+
+    /* Responsive iPad / tablet layout: 4-tab bar (Keyboard / About / Settings / Progress) in either orientation */
+    @media (min-width: 700px) and (min-height: 600px) {
+      body {
+        display: flex;
+        flex-direction: column;
+        height: 100dvh;
+        overflow: hidden;
+      }
+      .tab-keyboard-only {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .rotate-overlay {
+        display: flex;
+      }
+      .p-scroll {
+        padding: 0 24px max(28px, env(safe-area-inset-bottom));
+      }
+      .p-scroll > * {
+        max-width: 760px;
+        margin-left: auto;
+        margin-right: auto;
+      }
+      .p-tabs {
+        grid-template-columns: repeat(4, 1fr);
+      }
+      /* When Keyboard tab is active on iPad, keep tabs pinned cleanly at top above the keyboard */
+      body.ipad-kb .rotate-overlay {
+        position: static;
+        inset: auto;
+        flex: 0 0 auto;
+        overflow: visible;
+        padding: max(10px, env(safe-area-inset-top)) 18px 2px;
+      }
+      body.ipad-kb .p-scroll {
+        overflow: visible;
+        padding: 0;
+      }
+      body.ipad-kb .portrait-hero,
+      body.ipad-kb .p-tab-panel {
+        display: none !important;
+      }
+      body.ipad-kb .p-tabs {
+        position: static;
+        margin: 0 auto;
+        max-width: 560px;
+        box-shadow: none;
+      }
+      body.ipad-kb .app {
+        flex: 1 1 auto;
+        min-height: 0;
+        height: auto;
+        padding-top: 6px;
+        gap: 10px;
+      }
+      body:not(.ipad-kb) .app {
+        display: none;
+      }
+      body.ipad-kb .stage {
+        padding-left: max(18px, env(safe-area-inset-left));
+        padding-right: max(18px, env(safe-area-inset-right));
+      }
+      body.ipad-kb .piano-shell {
+        height: min(100%, 460px);
+      }
+      body.ipad-kb .piano-shell.two-tier {
+        height: min(100%, 560px);
+      }
+    }
+    @media (min-width: 700px) and (min-height: 600px) and (orientation: portrait) {
+      body.ipad-kb .topbar {
+        flex-wrap: wrap;
+        row-gap: 8px;
+      }
+      body.ipad-kb .top-center {
+        order: 3;
+        flex-basis: 100%;
+        padding: 4px 0;
+      }
+      body.ipad-kb .info-cards {
+        grid-template-columns: repeat(3, 1fr);
+      }
+      body.ipad-kb .piano-shell {
+        height: min(100%, 420px);
+      }
+    }
+    @media (min-width: 700px) and (min-height: 600px) and (orientation: landscape) {
+      body.ipad-kb .kb-track {
+        width: 236.3636%; /* 52 / 22 * 100% -> 3 full octaves (22 white keys) */
+      }
     }
     .goal-slider-wrap { display: flex; align-items: center; gap: 12px; width: 100%; }
     .goal-slider {
@@ -1183,6 +1278,7 @@
     </div>
 
     <div class="p-tabs" role="tablist" aria-label="Portrait sections">
+      <button id="tabBtnKeyboard" type="button" class="p-tab tab-keyboard-only" role="tab" aria-selected="false" aria-controls="appKeyboard">Keyboard</button>
       <button id="tabBtnAbout" type="button" class="p-tab active" role="tab" aria-selected="true" aria-controls="tabAbout">About</button>
       <button id="tabBtnSettings" type="button" class="p-tab" role="tab" aria-selected="false" aria-controls="tabSettings">Settings</button>
       <button id="tabBtnProgress" type="button" class="p-tab" role="tab" aria-selected="false" aria-controls="tabProgress">Progress<span id="backupTabDot" class="tab-dot hidden" aria-hidden="true"></span></button>
@@ -1632,7 +1728,7 @@
   </div>
 
   <script>
-    const APP_VERSION = '2026-12-14.6';
+    const APP_VERSION = '2026-12-14.7';
 
     // =========================================================================
     // 1. Real Salamander Grand Piano Audio Engine + iOS Silent-Switch Bypass
@@ -3760,10 +3856,15 @@
       return Array.from(out).filter(m => m >= minMidi && m <= maxMidi).sort((a, b) => a - b);
     }
 
+    function visibleWhiteCount() {
+      return (typeof tabletMQ !== 'undefined' && tabletMQ.matches && !portraitMQ.matches) ? 22 : 15;
+    }
+
     function setTrackLeftKey(leftKey, quick = false) {
       const track = document.getElementById('kbTrack');
       if (!track) return;
-      currentLeftKey = Math.max(0, Math.min(FULL_WHITE_MIDIS.length - 15, leftKey));
+      const vis = visibleWhiteCount();
+      currentLeftKey = Math.max(0, Math.min(FULL_WHITE_MIDIS.length - vis, leftKey));
       track.classList.toggle('quick-slide', !!quick);
       const offsetPct = -(currentLeftKey / FULL_WHITE_MIDIS.length) * 100;
       track.style.transform = `translateX(${offsetPct.toFixed(4)}%)`;
@@ -3774,7 +3875,7 @@
       const minPos = midiToWhitePos(Math.min(...notes));
       const maxPos = midiToWhitePos(Math.max(...notes));
       const midPos = (minPos + maxPos) / 2;
-      setTrackLeftKey(midPos - 7.0, false);
+      setTrackLeftKey(midPos - (visibleWhiteCount() - 1) / 2, false);
     }
 
     function shiftFreePlayOctave(deltaOct) {
@@ -6842,10 +6943,17 @@
       else setStatus('Tap Play', false, specIconKey(currentSpec));
     });
 
-    // Keep screen awake in landscape (keyboard mode); release in portrait or when backgrounded
+    const portraitMQ = window.matchMedia('(orientation: portrait)');
+    const tabletMQ = window.matchMedia('(min-width: 700px) and (min-height: 600px)');
+    let currentPortraitTab = 'about';
+    function isKeyboardVisible() {
+      return tabletMQ.matches ? currentPortraitTab === 'keyboard' : !portraitMQ.matches;
+    }
+
+    // Keep screen awake when keyboard is visible; release otherwise or when backgrounded
     let wakeLockSentinel = null;
     async function syncWakeLock() {
-      const wantWake = !document.hidden && !portraitMQ.matches;
+      const wantWake = !document.hidden && isKeyboardVisible();
       if (!wantWake) {
         if (wakeLockSentinel) {
           const s = wakeLockSentinel;
@@ -6857,7 +6965,7 @@
       if (wakeLockSentinel || !('wakeLock' in navigator)) return;
       try {
         const s = await navigator.wakeLock.request('screen');
-        if (document.hidden || portraitMQ.matches) {
+        if (document.hidden || !isKeyboardVisible()) {
           s.release().catch(() => {});
           return;
         }
@@ -6868,9 +6976,13 @@
       } catch (e) {}
     }
 
-    // Auto-pause cleanly when rotating to portrait or leaving the app mid-lesson
-    const portraitMQ = window.matchMedia('(orientation: portrait)');
+    // Auto-pause cleanly when rotating to portrait on phone (on iPad, keyboard works in both orientations)
     const handlePortraitAutoPause = (e) => {
+      if (tabletMQ.matches) {
+        syncTrackPosition();
+        syncWakeLock();
+        return;
+      }
       if (e.matches) {
         stopJam();
         if (!freePlay && phase !== 'idle') pauseSession();
@@ -6884,18 +6996,23 @@
     };
     if (portraitMQ.addEventListener) portraitMQ.addEventListener('change', handlePortraitAutoPause);
     else if (portraitMQ.addListener) portraitMQ.addListener(handlePortraitAutoPause);
-    window.addEventListener('pointerdown', () => { if (!portraitMQ.matches && !wakeLockSentinel) syncWakeLock(); }, { passive: true });
+    window.addEventListener('pointerdown', () => { if (isKeyboardVisible() && !wakeLockSentinel) syncWakeLock(); }, { passive: true });
 
-    // Portrait tabs (About / Settings / Progress)
+    // Tabs (Keyboard on iPad + About / Settings / Progress)
     const PORTRAIT_TAB_KEY = 'keys.portraitTab';
     const rotateOverlay = document.querySelector('.p-scroll') || document.querySelector('.rotate-overlay');
     const portraitTabs = {
+      keyboard: { btn: document.getElementById('tabBtnKeyboard'), panel: null },
       about: { btn: document.getElementById('tabBtnAbout'), panel: document.getElementById('tabAbout') },
       settings: { btn: document.getElementById('tabBtnSettings'), panel: document.getElementById('tabSettings') },
       progress: { btn: document.getElementById('tabBtnProgress'), panel: document.getElementById('tabProgress') },
     };
     function setPortraitTab(tab, persist = true) {
-      const target = portraitTabs[tab] ? tab : 'about';
+      let target = portraitTabs[tab] ? tab : (tabletMQ.matches ? 'keyboard' : 'about');
+      if (!tabletMQ.matches && target === 'keyboard') target = 'about';
+      const prev = currentPortraitTab;
+      currentPortraitTab = target;
+      document.body.classList.toggle('ipad-kb', tabletMQ.matches && target === 'keyboard');
       Object.entries(portraitTabs).forEach(([key, pair]) => {
         const active = key === target;
         if (pair.btn) {
@@ -6904,18 +7021,44 @@
         }
         if (pair.panel) pair.panel.classList.toggle('hidden', !active);
       });
+      if (tabletMQ.matches && prev !== target) {
+        if (target === 'keyboard') {
+          stopMicTestUI(false);
+          if (state.settings.micOn && !PianoMic.active) PianoMic.start();
+        } else if (prev === 'keyboard') {
+          stopJam();
+          if (!freePlay && phase !== 'idle') pauseSession();
+          updateBackupReminder();
+          checkForUpdate();
+        }
+      }
       if (persist) {
         try { localStorage.setItem(PORTRAIT_TAB_KEY, target); } catch (e) {}
       }
       if (rotateOverlay && rotateOverlay.scrollTop > 0) rotateOverlay.scrollTop = 0;
+      syncWakeLock();
     }
+    const handleTabletChange = () => {
+      if (tabletMQ.matches) {
+        setPortraitTab(currentPortraitTab, false);
+      } else {
+        document.body.classList.remove('ipad-kb');
+        if (currentPortraitTab === 'keyboard') setPortraitTab('about', false);
+        else syncWakeLock();
+      }
+    };
+    if (tabletMQ.addEventListener) tabletMQ.addEventListener('change', handleTabletChange);
+    else if (tabletMQ.addListener) tabletMQ.addListener(handleTabletChange);
+
     Object.entries(portraitTabs).forEach(([key, pair]) => {
       if (pair.btn) pair.btn.addEventListener('click', () => setPortraitTab(key, true));
     });
-    let initialPortraitTab = 'about';
+    let initialPortraitTab = tabletMQ.matches ? 'keyboard' : 'about';
     try {
       const savedTab = localStorage.getItem(PORTRAIT_TAB_KEY);
-      if (savedTab && portraitTabs[savedTab]) initialPortraitTab = savedTab;
+      if (savedTab && portraitTabs[savedTab] && (tabletMQ.matches || savedTab !== 'keyboard')) {
+        initialPortraitTab = savedTab;
+      }
     } catch (e) {}
     setPortraitTab(initialPortraitTab, false);
 
@@ -6924,7 +7067,7 @@
     applyModeSelection('auto');
     updateProgressSummary();
     syncWakeLock();
-    if (state.settings.micOn && !portraitMQ.matches) { // wait until landscape so portrait doesn't prompt
+    if (state.settings.micOn && isKeyboardVisible()) {
       PianoMic.start().then(res => {
         if (!res.ok && !res.cancelled) micTestMsg.textContent = 'Mic is not listening yet. Tap the Mic button to start it.';
       });
@@ -6951,7 +7094,7 @@
       } catch (e) {}
     }
     function busyForUpdate() {
-      return phase !== 'idle' || jamActive || (freePlay && !portraitMQ.matches) || activePointers.size > 0
+      return phase !== 'idle' || jamActive || (freePlay && isKeyboardVisible()) || activePointers.size > 0
         || micMatchBusy || PianoMic.testActive || !!pendingImport || !goalModal.classList.contains('hidden');
     }
     function applyUpdateIfIdle() {
