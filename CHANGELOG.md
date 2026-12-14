@@ -2,6 +2,11 @@
 
 What changed in each version, in plain language. Newest first.
 
+## 2026-12-14.5
+
+- Restored the black keys to their full length (`61.5%`) inside the full-height two-octave keyboard.
+- Replaced the remaining praise messages ("Got it", "Got it — once more", "Nice work · saved") with the green check mark.
+
 ## 2026-12-14.4
 
 - Redesigned the two-octave landscape header with larger top buttons, a three-card readout strip (**Today**, **Accuracy**, **Current Step**) right above the keys, slightly shorter black keys (`54%`), and the keyboard filling all remaining vertical space with no wasted gap.

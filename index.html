@@ -484,7 +484,7 @@
       position: absolute;
       top: 0;
       width: 4.35%;
-      height: 54%;
+      height: 61.5%;
       z-index: 3;
       background: linear-gradient(180deg, #16171a 0%, #0e0f11 82%, #1d1e22 92%, #0a0b0d 100%);
       border-left: 1px solid #090a0c;
@@ -1632,7 +1632,7 @@
   </div>
 
   <script>
-    const APP_VERSION = '2026-12-14.4';
+    const APP_VERSION = '2026-12-14.5';
 
     // =========================================================================
     // 1. Real Salamander Grand Piano Audio Engine + iOS Silent-Switch Bypass
@@ -5389,7 +5389,7 @@
           if (hadMisses && !isRetryOfPrompt && curMode === 'hunt') {
             isRetryOfPrompt = true;
             missesThisPrompt = 0;
-            setStatus('Got it — once more', false, specIconKey(currentSpec));
+            setStatus('Once more', false, 'check');
             timers.push(setTimeout(() => {
               if (!paused) launchCurrentPrompt();
             }, 1250));
@@ -5400,8 +5400,6 @@
             }
             if (lastMilestoneMsg) {
               setStatus(lastMilestoneMsg, false, specIconKey(currentSpec));
-            } else if (hadMisses) {
-              setStatus('Got it', false, specIconKey(currentSpec));
             } else {
               setStatus('', false, 'check');
             }
@@ -5413,8 +5411,6 @@
         if ((currentSpec.kind === 'single' || isKeyIntroSingle) && promptNotes.length === 1) {
           if (lastMilestoneMsg) {
             setStatus(lastMilestoneMsg, false, 'single');
-          } else if (hadMisses) {
-            setStatus('Resolving…', false, 'single');
           } else {
             setStatus('Resolving…', false, 'check');
           }
@@ -6301,7 +6297,7 @@
       phase = 'idle';
       lastPracticeTick = 0;
       playBtn.textContent = 'Play';
-      setStatus('Nice work · saved', false);
+      setStatus('Saved', false, 'check');
       updateActionButtons();
     });
     portraitStageSelect.addEventListener('change', () => applyModeSelection(portraitStageSelect.value));
