@@ -1570,7 +1570,7 @@
   </div>
 
   <script>
-    const APP_VERSION = '2026-12-13.4';
+    const APP_VERSION = '2026-12-13.5';
 
     // =========================================================================
     // 1. Real Salamander Grand Piano Audio Engine + iOS Silent-Switch Bypass
@@ -6726,6 +6726,32 @@
       else setStatus('Tap Play', false, specIconKey(currentSpec));
     });
 
+    // Keep screen awake in landscape (keyboard mode); release in portrait or when backgrounded
+    let wakeLockSentinel = null;
+    async function syncWakeLock() {
+      const wantWake = !document.hidden && !portraitMQ.matches;
+      if (!wantWake) {
+        if (wakeLockSentinel) {
+          const s = wakeLockSentinel;
+          wakeLockSentinel = null;
+          s.release().catch(() => {});
+        }
+        return;
+      }
+      if (wakeLockSentinel || !('wakeLock' in navigator)) return;
+      try {
+        const s = await navigator.wakeLock.request('screen');
+        if (document.hidden || portraitMQ.matches) {
+          s.release().catch(() => {});
+          return;
+        }
+        wakeLockSentinel = s;
+        s.addEventListener('release', () => {
+          if (wakeLockSentinel === s) wakeLockSentinel = null;
+        });
+      } catch (e) {}
+    }
+
     // Auto-pause cleanly when rotating to portrait or leaving the app mid-lesson
     const portraitMQ = window.matchMedia('(orientation: portrait)');
     const handlePortraitAutoPause = (e) => {
@@ -6738,9 +6764,11 @@
         stopMicTestUI(false);
         if (state.settings.micOn && !PianoMic.active) PianoMic.start();
       }
+      syncWakeLock();
     };
     if (portraitMQ.addEventListener) portraitMQ.addEventListener('change', handlePortraitAutoPause);
     else if (portraitMQ.addListener) portraitMQ.addListener(handlePortraitAutoPause);
+    window.addEventListener('pointerdown', () => { if (!portraitMQ.matches && !wakeLockSentinel) syncWakeLock(); }, { passive: true });
 
     // Portrait tabs (About / Settings / Progress)
     const PORTRAIT_TAB_KEY = 'keys.portraitTab';
@@ -6779,6 +6807,7 @@
     buildKeyboard();
     applyModeSelection('auto');
     updateProgressSummary();
+    syncWakeLock();
     if (state.settings.micOn && !portraitMQ.matches) { // wait until landscape so portrait doesn't prompt
       PianoMic.start().then(res => {
         if (!res.ok && !res.cancelled) micTestMsg.textContent = 'Mic is not listening yet. Tap the Mic button to start it.';
@@ -6837,6 +6866,7 @@
         checkForUpdate();
         if (syncMeta.token && !busyForUpdate()) syncPull().catch(handleSyncErr);
       }
+      syncWakeLock();
     });
     setTimeout(() => { if (syncMeta.token) syncPull().catch(handleSyncErr); }, 700);
     setTimeout(checkForUpdate, 1500);
