@@ -2,6 +2,10 @@
 
 What changed in each version, in plain language. Newest first.
 
+## 2026-12-14.6
+
+- Made the black keys very slightly shorter (`58%`) and a bit wider (`73%` of a white key) for easier tapping.
+
 ## 2026-12-14.5
 
 - Restored the black keys to their full length (`61.5%`) inside the full-height two-octave keyboard.
