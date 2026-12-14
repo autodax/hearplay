@@ -2,6 +2,10 @@
 
 What changed in each version, in plain language. Newest first.
 
+## 2026-12-14.2
+
+- Changed the counter under the prompt on the keyboard screen to show your daily progress (`12 done · 28 left`, or `40 done · goal reached ✓`) instead of the current step's mastery window (`40/40`).
+
 ## 2026-12-14.1
 
 - Replaced "Nice" on correct answers with a clean green check mark.

@@ -1539,7 +1539,7 @@
 
       <div class="top-center">
         <span id="statusText" class="status-text">Tap Play</span>
-        <span id="stageProgressBadge" class="stage-progress-badge">0/40</span>
+        <span id="stageProgressBadge" class="stage-progress-badge"></span>
       </div>
 
       <div class="top-right">
@@ -1570,7 +1570,7 @@
   </div>
 
   <script>
-    const APP_VERSION = '2026-12-14.1';
+    const APP_VERSION = '2026-12-14.2';
 
     // =========================================================================
     // 1. Real Salamander Grand Piano Audio Engine + iOS Silent-Switch Bypass
@@ -4052,17 +4052,17 @@
         stageProgressBadge.classList.add('hidden');
         return;
       }
-      const activeSpec = selectedMode === 'auto'
-        ? FRONTIER[activeFrontierIndex()]
-        : (STAGE_BY_ID[selectedMode] || FRONTIER[activeFrontierIndex()]);
-      if (!activeSpec) {
-        stageProgressBadge.classList.add('hidden');
-        return;
+      const d = ensureTodayDaily();
+      const targetRounds = normalizedGoalRounds();
+      let label;
+      if (targetRounds >= 10) {
+        const remaining = Math.max(0, targetRounds - d.rounds);
+        label = remaining > 0
+          ? `${d.rounds} done · ${remaining} left`
+          : `${d.rounds} done · goal reached ✓`;
+      } else {
+        label = `${d.rounds} today`;
       }
-      const info = skillMasteryInfo(activeSpec);
-      let label = `${info.tries}/${info.win}`;
-      if (info.isMastered) label = 'Mastered';
-      else if (info.isReady) label = info.needsDay2Today ? `Day 2 · ${info.todayCount}/${info.day2Needed}` : 'Day 1 ✓';
       stageProgressBadge.textContent = label;
       stageProgressBadge.classList.remove('hidden');
     }
