@@ -2,6 +2,10 @@
 
 What changed in each version, in plain language. Newest first.
 
+## 2026-12-14.4
+
+- Redesigned the two-octave landscape header with larger top buttons, a three-card readout strip (**Today**, **Accuracy**, **Current Step**) right above the keys, slightly shorter black keys (`54%`), and the keyboard filling all remaining vertical space with no wasted gap.
+
 ## 2026-12-14.3
 
 - Added today's percentage correct right beside the daily counter on the keyboard screen (for example, `12 done · 28 left · 92%`).

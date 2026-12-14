@@ -163,13 +163,60 @@
     }
     .hidden { display: none !important; }
 
+    .topbar .btn {
+      padding: 10px 14px;
+      font-size: 15.5px;
+      border-radius: 11px;
+    }
+    .topbar .btn-icon {
+      padding: 10px 12px;
+    }
+
+    .info-cards {
+      flex: 0 0 auto;
+      display: grid;
+      grid-template-columns: 1.15fr 0.6fr 1.4fr;
+      gap: 8px;
+      padding-left: max(18px, env(safe-area-inset-left));
+      padding-right: max(18px, env(safe-area-inset-right));
+    }
+    .info-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 6px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+    .info-card-lbl {
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      line-height: 1.1;
+    }
+    .info-card-val {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1.2;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-variant-numeric: tabular-nums;
+    }
+    .info-card-val.hi { color: var(--accent); }
+
     .status-text {
       display: inline-flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: center;
       gap: 8px 10px;
-      font-size: 22px;
+      font-size: 20px;
       font-weight: 700;
       color: #edf3ff;
       letter-spacing: -0.015em;
@@ -180,13 +227,13 @@
       transition: font-size 120ms ease, color 120ms ease;
     }
     .status-text.note-pop {
-      font-size: 26px;
+      font-size: 24px;
       font-weight: 700;
       color: var(--text);
       letter-spacing: -0.02em;
     }
     .stage-progress-badge {
-      font-size: 12px;
+      font-size: 13px;
       font-weight: 600;
       color: var(--muted);
       letter-spacing: 0.01em;
@@ -289,7 +336,7 @@
     .piano-shell {
       position: relative;
       width: 100%;
-      height: min(100%, 302px);
+      height: 100%;
       background: #1b1817;
       border-radius: 10px 10px 0 0;
       overflow: hidden;
@@ -437,7 +484,7 @@
       position: absolute;
       top: 0;
       width: 4.35%;
-      height: 61.5%;
+      height: 54%;
       z-index: 3;
       background: linear-gradient(180deg, #16171a 0%, #0e0f11 82%, #1d1e22 92%, #0a0b0d 100%);
       border-left: 1px solid #090a0c;
@@ -1549,6 +1596,21 @@
       </div>
     </header>
 
+    <div id="infoCards" class="info-cards">
+      <div class="info-card">
+        <span class="info-card-lbl">Today</span>
+        <span id="cardTodayVal" class="info-card-val">0 done · 40 left</span>
+      </div>
+      <div class="info-card">
+        <span class="info-card-lbl">Accuracy</span>
+        <span id="cardAccVal" class="info-card-val hi">—</span>
+      </div>
+      <div class="info-card">
+        <span class="info-card-lbl">Current Step</span>
+        <span id="cardStepVal" class="info-card-val">—</span>
+      </div>
+    </div>
+
     <main class="stage">
       <div id="piano" class="piano-shell" role="group" aria-label="Two-octave piano keyboard">
         <div id="whiteKeys" class="white-keys"></div>
@@ -1570,7 +1632,7 @@
   </div>
 
   <script>
-    const APP_VERSION = '2026-12-14.3';
+    const APP_VERSION = '2026-12-14.4';
 
     // =========================================================================
     // 1. Real Salamander Grand Piano Audio Engine + iOS Silent-Switch Bypass
@@ -4055,26 +4117,59 @@
     }
     // ADAPTIVE-UI-END
 
+    const infoCardsEl = document.getElementById('infoCards');
+    const cardTodayVal = document.getElementById('cardTodayVal');
+    const cardAccVal = document.getElementById('cardAccVal');
+    const cardStepVal = document.getElementById('cardStepVal');
+
     function updateStageProgressBadge() {
-      if (!stageProgressBadge) return;
-      if (freePlay || jamActive) {
-        stageProgressBadge.classList.add('hidden');
-        return;
-      }
+      const isTwoTier = (state.settings && state.settings.keyboard && state.settings.keyboard !== 'single');
+      const hideAll = freePlay || jamActive;
       const d = ensureTodayDaily();
       const targetRounds = normalizedGoalRounds();
-      const pctPart = d.rounds > 0 ? ` · ${Math.round((d.clean / d.rounds) * 100)}%` : '';
-      let label;
+      const pctStr = d.rounds > 0 ? `${Math.round((d.clean / d.rounds) * 100)}%` : '—';
+      const pctPart = d.rounds > 0 ? ` · ${pctStr}` : '';
+      let todayText;
       if (targetRounds >= 10) {
         const remaining = Math.max(0, targetRounds - d.rounds);
-        label = remaining > 0
-          ? `${d.rounds} done · ${remaining} left${pctPart}`
-          : `${d.rounds} done · goal reached ✓${pctPart}`;
+        todayText = remaining > 0
+          ? `${d.rounds} done · ${remaining} left`
+          : `${d.rounds} done · goal ✓`;
       } else {
-        label = `${d.rounds} today${pctPart}`;
+        todayText = `${d.rounds} today`;
       }
-      stageProgressBadge.textContent = label;
-      stageProgressBadge.classList.remove('hidden');
+
+      const activeSpec = selectedMode === 'auto'
+        ? FRONTIER[activeFrontierIndex()]
+        : (STAGE_BY_ID[selectedMode] || FRONTIER[activeFrontierIndex()]);
+      let stepText = '—';
+      if (activeSpec) {
+        const info = skillMasteryInfo(activeSpec);
+        const suffix = info.isMastered
+          ? 'Mastered'
+          : (info.isReady ? (info.needsDay2Today ? `Day 2: ${info.todayCount}/${info.day2Needed}` : 'Day 1 ✓') : `${info.tries}/${info.win}`);
+        stepText = `${activeSpec.label} (${suffix})`;
+      }
+
+      if (infoCardsEl) {
+        if (hideAll || isTwoTier) {
+          infoCardsEl.classList.add('hidden');
+        } else {
+          if (cardTodayVal) cardTodayVal.textContent = todayText;
+          if (cardAccVal) cardAccVal.textContent = pctStr;
+          if (cardStepVal) cardStepVal.textContent = stepText;
+          infoCardsEl.classList.remove('hidden');
+        }
+      }
+
+      if (stageProgressBadge) {
+        if (hideAll || !isTwoTier) {
+          stageProgressBadge.classList.add('hidden');
+        } else {
+          stageProgressBadge.textContent = `${todayText}${pctPart}`;
+          stageProgressBadge.classList.remove('hidden');
+        }
+      }
     }
 
     function updateProgressSummary() {
