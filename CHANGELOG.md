@@ -2,6 +2,10 @@
 
 What changed in each version, in plain language. Newest first.
 
+## 2026-12-14.1
+
+- Replaced "Nice" on correct answers with a clean green check mark.
+
 ## 2026-12-13.5
 
 - Kept the screen awake automatically while you're in landscape keyboard mode (great when playing on a real piano without touching the phone), and let the screen sleep normally again when you rotate upright or leave the app.
