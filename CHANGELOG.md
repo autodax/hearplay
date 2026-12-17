@@ -2,6 +2,10 @@
 
 What changed in each version, in plain language. Newest first.
 
+## 2026-12-16.3
+
+- Added a **Sustain** slider to **Synth** so held keys keep singing until lifted, made key release fade out quickly and smoothly, and fixed the volume "bounce" on release.
+
 ## 2026-12-16.2
 
 - Replaced the sampled guitar and banjo files with synthesized **Synth** presets (**Warm piano**, **Nylon guitar**, **Banjo**, **Electric keys**, and **Custom**) plus **Waveform**, **Attack**, **Decay**, **Brightness**, and **Reverb** controls and a **Play** test button in **Settings → Sound & keyboard**.
