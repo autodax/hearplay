@@ -2,6 +2,10 @@
 
 What changed in each version, in plain language. Newest first.
 
+## 2026-12-17.1
+
+- Replaced **Decay** and **Sustain** with **Hold ring (while pressed)**—ranging from **None** (same as releasing) through **0.2 s – 8.0 s** of gradual fade-out to **Infinite**—and **Release ring (after lift)** (**0.05 s – 2.00 s**).
+
 ## 2026-12-16.3
 
 - Added a **Sustain** slider to **Synth** so held keys keep singing until lifted, made key release fade out quickly and smoothly, and fixed the volume "bounce" on release.
