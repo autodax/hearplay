@@ -2,6 +2,10 @@
 
 What changed in each version, in plain language. Newest first.
 
+## 2026-12-17.6
+
+- Fixed on-screen keyboard taps cutting off early when answering a lesson prompt—tapped answer notes now ring out naturally while **Free Play** and **Jam** keep hold-to-sustain and damper release.
+
 ## 2026-12-17.5
 
 - Revised the **About** section: shortened the opening sentence and added a note about progressing into chords, inversions, and chord changes.

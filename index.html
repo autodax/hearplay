@@ -1814,7 +1814,7 @@
   </div>
 
   <script>
-    const APP_VERSION = '2026-12-17.5';
+    const APP_VERSION = '2026-12-17.6';
 
     // =========================================================================
     // 1. Salamander Grand Piano & Synth Audio Engine + iOS Silent-Switch Bypass
@@ -3051,7 +3051,12 @@
       const midi = Number(keyEl.dataset.midi);
       if (!isKeyPlayable(midi)) return;
       PianoMic.muteFor(600);
-      const voice = AudioEngine.noteOn(midi, 0.88);
+      let voice = null;
+      if (freePlay || jamActive) {
+        voice = AudioEngine.noteOn(midi, 0.88);
+      } else {
+        AudioEngine.note(midi, 0, 0.75, 0.88);
+      }
       activePointers.set(e.pointerId, { midi, el: keyEl, voice });
       keyEl.classList.add('pressed');
       handleKeyTap(midi);
@@ -3067,7 +3072,12 @@
       const prevEl = cur.el;
       if (cur.voice) cur.voice.stop();
       PianoMic.muteFor(600);
-      const nextVoice = AudioEngine.noteOn(nextMidi, 0.88);
+      let nextVoice = null;
+      if (freePlay || jamActive) {
+        nextVoice = AudioEngine.noteOn(nextMidi, 0.88);
+      } else {
+        AudioEngine.note(nextMidi, 0, 0.75, 0.88);
+      }
       activePointers.set(e.pointerId, { midi: nextMidi, el: nextEl, voice: nextVoice });
       refreshPressedVisual(prevEl);
       nextEl.classList.add('pressed');
