@@ -2,6 +2,10 @@
 
 What changed in each version, in plain language. Newest first.
 
+## 2026-12-16.1
+
+- Added **Nylon guitar** (from Meta Open Sound, CC0) and **Banjo** (from FluidR3, CC BY 3.0) to the **Sound** selector in **Settings → Sound & keyboard**, with offline caching.
+
 ## 2026-12-14.11
 
 - Noted the **I – vi – IV – V** Jam chord progression (e.g. C – Am – F – G) in the **About → How it works** section.

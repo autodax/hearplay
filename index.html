@@ -1473,6 +1473,8 @@
           <label for="soundSourceSelect">Sound</label>
           <select id="soundSourceSelect" class="stage-select" style="max-width:230px;">
             <option value="piano">Piano (Salamander)</option>
+            <option value="guitar">Nylon guitar</option>
+            <option value="banjo">Banjo</option>
             <option value="synth">Synth</option>
           </select>
         </div>
@@ -1604,7 +1606,7 @@
         </div>
       </section>
 
-      <p class="p-muted settings-credit">Piano sound: Salamander Grand Piano<br />(Alexander Holm, CC BY 3.0).</p>
+      <p class="p-muted settings-credit">Sounds: Salamander Grand Piano (Alexander Holm, CC BY 3.0),<br />Meta Nylon Guitar (CC0), FluidR3 Banjo (Frank Wen, CC BY 3.0).</p>
     </div>
 
     <div id="tabProgress" class="p-tab-panel hidden" role="tabpanel" aria-labelledby="tabBtnProgress">
@@ -1728,21 +1730,25 @@
   </div>
 
   <script>
-    const APP_VERSION = '2026-12-14.11';
+    const APP_VERSION = '2026-12-16.1';
 
     // =========================================================================
-    // 1. Real Salamander Grand Piano Audio Engine + iOS Silent-Switch Bypass
+    // 1. Multi-instrument Audio Engine (Piano, Nylon Guitar, Banjo, Synth) + iOS Silent-Switch Bypass
     // =========================================================================
-    const SAMPLE_MIDIS = [21, 24, 27, 30, 33, 36, 39, 42, 45, 48, 51, 54, 57, 60, 63, 66, 69, 72, 75, 78, 81, 84, 87, 90, 93, 96, 99, 102, 105, 108];
+    const INSTRUMENT_SAMPLES = {
+      piano: [21, 24, 27, 30, 33, 36, 39, 42, 45, 48, 51, 54, 57, 60, 63, 66, 69, 72, 75, 78, 81, 84, 87, 90, 93, 96, 99, 102, 105, 108],
+      guitar: [40, 42, 45, 48, 51, 54, 57, 60, 63, 66, 69, 72, 75, 78, 81, 83],
+      banjo: [21, 24, 27, 30, 33, 36, 39, 42, 45, 48, 51, 54, 57, 60, 63, 66, 69, 72, 75, 78, 81, 84, 87, 90, 93, 96, 99, 102, 105, 108]
+    };
     const AudioEngine = {
       ctx: null,
       master: null,
       micOverride: null,
-      buffers: {},
-      rawFiles: {},
+      buffers: { piano: {}, guitar: {}, banjo: {} },
+      rawFiles: { piano: {}, guitar: {}, banjo: {} },
       silentEl: null,
       silentUrl: null,
-      loading: false,
+      loading: { piano: false, guitar: false, banjo: false },
       runningSince: 0,
 
       midiToFreq(m) { return 440 * Math.pow(2, (m - 69) / 12); },
@@ -1914,20 +1920,27 @@
         } catch (e) {}
       },
 
-      preload() {
+      soundSource() {
+        const s = (typeof state !== 'undefined' && state && state.settings) ? state.settings.soundSource : 'piano';
+        return (s === 'guitar' || s === 'banjo' || s === 'synth') ? s : 'piano';
+      },
+
+      preload(inst = null) {
         this.initContext();
-        if (this.loading) return;
-        this.loading = true;
-        // Fetch and decode middle octaves (near C4) first so opening prompts have real piano samples ready immediately
-        const ordered = [...SAMPLE_MIDIS].sort((a, b) => Math.abs(a - 60) - Math.abs(b - 60));
+        const target = inst || this.soundSource();
+        if (target === 'synth' || !INSTRUMENT_SAMPLES[target]) return;
+        if (this.loading[target]) return;
+        this.loading[target] = true;
+        // Fetch and decode middle octaves (near C4) first so opening prompts have samples ready immediately
+        const ordered = [...INSTRUMENT_SAMPLES[target]].sort((a, b) => Math.abs(a - 60) - Math.abs(b - 60));
         ordered.forEach(async (m) => {
           try {
-            const res = await fetch(`piano/${m}.m4a`);
+            const res = await fetch(`${target}/${m}.m4a`);
             if (!res.ok) return;
             const ab = await res.arrayBuffer();
-            this.rawFiles[m] = ab;
-            if (this.ctx && this.ctx.state !== 'closed' && !this.buffers[m]) {
-              this.ctx.decodeAudioData(ab.slice(0)).then(b => { this.buffers[m] = b; }).catch(() => {});
+            this.rawFiles[target][m] = ab;
+            if (this.ctx && this.ctx.state !== 'closed' && !this.buffers[target][m]) {
+              this.ctx.decodeAudioData(ab.slice(0)).then(b => { this.buffers[target][m] = b; }).catch(() => {});
             }
           } catch (e) {}
         });
@@ -1935,26 +1948,33 @@
 
       decodeCached() {
         if (!this.ctx || this.ctx.state === 'closed') return;
-        for (const m of SAMPLE_MIDIS) {
-          if (this.rawFiles[m] && !this.buffers[m]) {
-            const copy = this.rawFiles[m].slice(0);
-            this.ctx.decodeAudioData(copy).then(b => { this.buffers[m] = b; }).catch(() => {});
+        for (const inst of Object.keys(INSTRUMENT_SAMPLES)) {
+          for (const m of INSTRUMENT_SAMPLES[inst]) {
+            if (this.rawFiles[inst][m] && !this.buffers[inst][m]) {
+              const copy = this.rawFiles[inst][m].slice(0);
+              this.ctx.decodeAudioData(copy).then(b => { this.buffers[inst][m] = b; }).catch(() => {});
+            }
           }
         }
       },
 
-      nearestSample(midi) {
+      nearestSample(midi, inst = null) {
+        const target = inst || this.soundSource();
+        const midis = INSTRUMENT_SAMPLES[target];
+        const bufs = this.buffers[target];
+        if (!midis || !bufs) return null;
         let best = null, bestDist = 99;
-        for (const m of SAMPLE_MIDIS) {
-          if (!this.buffers[m]) continue;
+        for (const m of midis) {
+          if (!bufs[m]) continue;
           const d = Math.abs(midi - m);
           if (d < bestDist) { bestDist = d; best = m; }
         }
-        return bestDist <= 3 ? best : null;
+        if (best === null) return null;
+        return (target === 'guitar' || bestDist <= 3) ? best : null;
       },
 
       useSynth() {
-        return typeof state !== 'undefined' && state.settings && state.settings.soundSource === 'synth';
+        return this.soundSource() === 'synth';
       },
 
       synthBrightness() {
@@ -2026,12 +2046,13 @@
       noteOn(midi, velocity = 0.88) {
         const ctx = this.ensure();
         const t0 = ctx.currentTime + 0.004;
-        const sampleMidi = this.useSynth() ? null : this.nearestSample(midi);
+        const inst = this.soundSource();
+        const sampleMidi = inst === 'synth' ? null : this.nearestSample(midi, inst);
         let stopped = false;
 
         if (sampleMidi !== null) {
           const src = ctx.createBufferSource();
-          src.buffer = this.buffers[sampleMidi];
+          src.buffer = this.buffers[inst][sampleMidi];
           src.playbackRate.value = Math.pow(2, (midi - sampleMidi) / 12);
 
           const gain = ctx.createGain();
@@ -2085,11 +2106,12 @@
           const softMs = Math.round((delaySec + duration + tailSec) * 1000) + 320;
           PianoMic.muteFor(softMs, hardMs);
         }
-        const sampleMidi = this.useSynth() ? null : this.nearestSample(midi);
+        const inst = this.soundSource();
+        const sampleMidi = inst === 'synth' ? null : this.nearestSample(midi, inst);
 
         if (sampleMidi !== null) {
           const src = ctx.createBufferSource();
-          src.buffer = this.buffers[sampleMidi];
+          src.buffer = this.buffers[inst][sampleMidi];
           src.playbackRate.value = Math.pow(2, (midi - sampleMidi) / 12);
 
           const gain = ctx.createGain();
@@ -3626,13 +3648,15 @@
     noteTempoSelect.value = String(state.settings.noteTempo || 1);
     resTempoSelect.value = String(state.settings.resTempo || 1);
     function syncSynthUI() {
-      const src = state.settings.soundSource === 'synth' ? 'synth' : 'piano';
+      const raw = state.settings.soundSource;
+      const src = (raw === 'guitar' || raw === 'banjo' || raw === 'synth') ? raw : 'piano';
       const pct = Math.min(100, Math.max(15, Math.round(Number(state.settings.synthBrightness) || 60)));
       soundSourceSelect.value = src;
       synthToneSlider.value = String(pct);
       const label = pct < 35 ? 'Warm' : (pct <= 70 ? 'Balanced' : 'Bright');
       synthToneVal.textContent = `${label} (${pct}%)`;
       synthToneRow.classList.toggle('hidden', src !== 'synth');
+      if (src !== 'synth') AudioEngine.preload(src);
     }
 
     syncSynthUI();
@@ -6454,7 +6478,8 @@
     });
 
     soundSourceSelect.addEventListener('change', () => {
-      state.settings.soundSource = soundSourceSelect.value === 'synth' ? 'synth' : 'piano';
+      const val = soundSourceSelect.value;
+      state.settings.soundSource = (val === 'guitar' || val === 'banjo' || val === 'synth') ? val : 'piano';
       syncSynthUI();
       saveState();
     });
