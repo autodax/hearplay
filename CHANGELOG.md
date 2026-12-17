@@ -2,6 +2,10 @@
 
 What changed in each version, in plain language. Newest first.
 
+## 2026-12-17.2
+
+- In **Free Play**, playing chords now shows the names of all pressed keys above the keyboard (up to four notes, with `…` if more are held).
+
 ## 2026-12-17.1
 
 - Replaced **Decay** and **Sustain** with **Hold ring (while pressed)**—ranging from **None** (same as releasing) through **0.2 s – 8.0 s** of gradual fade-out to **Infinite**—and **Release ring (after lift)** (**0.05 s – 2.00 s**).

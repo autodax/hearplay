@@ -1806,7 +1806,7 @@
   </div>
 
   <script>
-    const APP_VERSION = '2026-12-17.1';
+    const APP_VERSION = '2026-12-17.2';
 
     // =========================================================================
     // 1. Salamander Grand Piano & Synth Audio Engine + iOS Silent-Switch Bypass
@@ -2973,7 +2973,7 @@
               }
             }, 140);
           }
-          setStatus(notes.map(noteLabel).join(' · '), true);
+          setStatus(formatPressedNotes(notes), true);
           return;
         }
         flashKey(mappedMidi, 'pressed', 180);
@@ -3072,12 +3072,21 @@
       activePointers.delete(e.pointerId);
       if (cur.voice) cur.voice.stop();
       refreshPressedVisual(cur.el);
+      if (freePlay && activePointers.size > 0) {
+        setStatus(formatPressedNotes(Array.from(activePointers.values(), p => p.midi)), true);
+      }
     }
     window.addEventListener('pointerup', releasePointer);
     window.addEventListener('pointercancel', releasePointer);
 
     function noteLabel(midi) {
       return NOTE_NAMES[midi % 12] + (Math.floor(midi / 12) - 1);
+    }
+
+    function formatPressedNotes(midis) {
+      const uniq = [...new Set(midis)].sort((a, b) => a - b);
+      const labels = uniq.slice(0, 4).map(noteLabel);
+      return uniq.length > 4 ? `${labels.join(' · ')} …` : labels.join(' · ');
     }
 
     function registerKeyEl(midi, el) {
@@ -5741,7 +5750,8 @@
     // =========================================================================
     function handleKeyTap(midi) {
       if (freePlay) {
-        setStatus(noteLabel(midi), true);
+        const held = Array.from(activePointers.values(), p => p.midi);
+        setStatus(formatPressedNotes(held.length ? held : [midi]), true);
         return;
       }
 
