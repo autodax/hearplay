@@ -2,6 +2,10 @@
 
 What changed in each version, in plain language. Newest first.
 
+## 2026-12-17.5
+
+- Revised the **About** section: shortened the opening sentence and added a note about progressing into chords, inversions, and chord changes.
+
 ## 2026-12-17.4
 
 - Added the **Free Play** shift arrows to the **two-tier 4-octave** keyboard as well, so tapping shifts both tiers by one note and holding shifts by an octave.
