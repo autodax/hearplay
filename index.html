@@ -999,10 +999,18 @@
     .oct-pair {
       display: inline-flex;
       align-items: center;
-      gap: 4px;
+      gap: 6px;
     }
     .oct-pair .btn-icon {
-      padding: 7px 10px;
+      padding: 11px 15px;
+      min-width: 44px;
+      min-height: 40px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      touch-action: manipulation;
+      -webkit-user-select: none;
+      user-select: none;
     }
 
     .tab-keyboard-only { display: none; }
@@ -1749,11 +1757,11 @@
           <span class="mic-dot"></span>
         </button>
         <div id="octShiftGroup" class="oct-pair hidden">
-          <button id="octDownBtn" type="button" class="btn btn-icon" aria-label="Octave down">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+          <button id="octDownBtn" type="button" class="btn btn-icon" aria-label="Shift keyboard left (tap: 1 note, hold: 1 octave)" title="Tap: 1 note · Hold: 1 octave">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
           </button>
-          <button id="octUpBtn" type="button" class="btn btn-icon" aria-label="Octave up">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+          <button id="octUpBtn" type="button" class="btn btn-icon" aria-label="Shift keyboard right (tap: 1 note, hold: 1 octave)" title="Tap: 1 note · Hold: 1 octave">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
           </button>
         </div>
       </div>
@@ -1806,7 +1814,7 @@
   </div>
 
   <script>
-    const APP_VERSION = '2026-12-17.2';
+    const APP_VERSION = '2026-12-17.3';
 
     // =========================================================================
     // 1. Salamander Grand Piano & Synth Audio Engine + iOS Silent-Switch Bypass
@@ -4172,8 +4180,12 @@
       setTrackLeftKey(midPos - (visibleWhiteCount() - 1) / 2, false);
     }
 
+    function shiftFreePlay(deltaKeys) {
+      setTrackLeftKey(currentLeftKey + deltaKeys, true);
+    }
+
     function shiftFreePlayOctave(deltaOct) {
-      setTrackLeftKey(currentLeftKey + deltaOct * 7, true);
+      shiftFreePlay(deltaOct * 7);
     }
 
     function playCadence(tonicMidi, labelText, onDone) {
@@ -7273,8 +7285,48 @@
       updateActionButtons();
     });
 
-    octDownBtn.addEventListener('click', () => shiftFreePlayOctave(-1));
-    octUpBtn.addEventListener('click', () => shiftFreePlayOctave(1));
+    function bindShiftButton(btn, dir) {
+      let holdTimer = null;
+      let repeatTimer = null;
+      let didHold = false;
+      let activePid = null;
+      let ignoreClick = false;
+      const clearHold = () => {
+        if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; }
+        if (repeatTimer) { clearInterval(repeatTimer); repeatTimer = null; }
+        activePid = null;
+      };
+      btn.addEventListener('pointerdown', (e) => {
+        if (e.button && e.button !== 0) return;
+        e.preventDefault();
+        clearHold();
+        didHold = false;
+        activePid = e.pointerId;
+        holdTimer = setTimeout(() => {
+          didHold = true;
+          shiftFreePlayOctave(dir);
+          repeatTimer = setInterval(() => shiftFreePlayOctave(dir), 550);
+        }, 360);
+      });
+      const finish = (e) => {
+        if (activePid === null || (e && e.pointerId !== undefined && e.pointerId !== activePid)) return;
+        const held = didHold;
+        clearHold();
+        ignoreClick = true;
+        setTimeout(() => { ignoreClick = false; }, 350);
+        if (!held) shiftFreePlay(dir);
+      };
+      btn.addEventListener('pointerup', finish);
+      btn.addEventListener('pointercancel', clearHold);
+      btn.addEventListener('pointerleave', clearHold);
+      btn.addEventListener('contextmenu', (e) => e.preventDefault());
+      btn.addEventListener('click', (e) => {
+        if (ignoreClick) { ignoreClick = false; return; }
+        if (e.detail === 0) shiftFreePlay(dir); // keyboard Enter/Space accessibility
+      });
+    }
+    bindShiftButton(octDownBtn, -1);
+    bindShiftButton(octUpBtn, 1);
 
     freeBtn.addEventListener('click', () => {
       AudioEngine.ensure();

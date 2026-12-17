@@ -2,6 +2,10 @@
 
 What changed in each version, in plain language. Newest first.
 
+## 2026-12-17.3
+
+- Made the **Free Play** keyboard shift arrows larger, and changed them so a quick tap shifts by **one note** while holding shifts by a full **octave**.
+
 ## 2026-12-17.2
 
 - In **Free Play**, playing chords now shows the names of all pressed keys above the keyboard (up to four notes, with `…` if more are held).
