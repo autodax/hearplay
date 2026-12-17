@@ -27,8 +27,6 @@ Read `README.md` for the human overview and `CHANGELOG.md` for what changed in e
 - `keys-sw.js`: offline service worker caching the page, icons, and Salamander piano samples for the full 88-key range. **This site hosts other apps too: HearPlay may only create or delete saved offline files whose names start with `keys-cache-`.**
 - `icon-180.png`, `icon-512.png`: Updated Nov 28 2026 (Option B, refined) — all-periwinkle-blue piano keys with two deep indigo sharp keys scaled slightly smaller inside a bold burnt-orange ear outline on a pure black background (`?v=3`). Also set as `MediaMetadata` artwork in `AudioEngine` for the Dynamic Island and lock screen while playing.
 - `piano/`: Salamander Grand Piano `.m4a` samples (CC BY 3.0, Alexander Holm, copied from `autodax/ear`).
-- `guitar/`: Meta Nylon Guitar `.m4a` samples (`Vel02Pick`, E2–B5, CC0 1.0 Universal, normalized to match piano volume).
-- `banjo/`: FluidR3_GM Banjo `.m4a` samples (A0–C8 every 3 semitones, Frank Wen, CC BY 3.0, normalized to match piano volume).
 - `CHANGELOG.md`: plain-language list of changes per version.
 - `assets/piano-warm-ivory.png`, `assets/piano-warm-ivory-template.png`: reference and clean two-octave warm ivory keyboard artwork.
 

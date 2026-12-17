@@ -2,6 +2,10 @@
 
 What changed in each version, in plain language. Newest first.
 
+## 2026-12-16.2
+
+- Replaced the sampled guitar and banjo files with synthesized **Synth** presets (**Warm piano**, **Nylon guitar**, **Banjo**, **Electric keys**, and **Custom**) plus **Waveform**, **Attack**, **Decay**, **Brightness**, and **Reverb** controls and a **Play** test button in **Settings → Sound & keyboard**.
+
 ## 2026-12-16.1
 
 - Added **Nylon guitar** (from Meta Open Sound, CC0) and **Banjo** (from FluidR3, CC BY 3.0) to the **Sound** selector in **Settings → Sound & keyboard**, with offline caching.

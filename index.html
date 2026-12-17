@@ -1473,22 +1473,85 @@
           <label for="soundSourceSelect">Sound</label>
           <select id="soundSourceSelect" class="stage-select" style="max-width:230px;">
             <option value="piano">Piano (Salamander)</option>
-            <option value="guitar">Nylon guitar</option>
-            <option value="banjo">Banjo</option>
             <option value="synth">Synth</option>
           </select>
         </div>
-        <div id="synthToneRow" class="p-row hidden" style="flex-direction:column;align-items:stretch;gap:6px;">
-          <div style="display:flex;justify-content:space-between;align-items:center;">
-            <label for="synthToneSlider">Synth warmth – brightness</label>
-            <span id="synthToneVal" class="goal-val">Balanced (60%)</span>
-          </div>
-          <div style="display:flex;align-items:center;gap:10px;">
-            <span class="p-muted" style="font-size:12px;">Warm</span>
-            <div class="goal-slider-wrap" style="flex:1;">
-              <input id="synthToneSlider" class="goal-slider" type="range" min="15" max="100" step="1" value="60" aria-label="Synth warmth to brightness" />
+        <div id="synthControls" class="hidden">
+          <div class="p-row">
+            <label for="synthPresetSelect">Preset</label>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <select id="synthPresetSelect" class="stage-select" style="max-width:165px;">
+                <option value="piano">Warm piano</option>
+                <option value="guitar">Nylon guitar</option>
+                <option value="banjo">Banjo</option>
+                <option value="epiano">Electric keys</option>
+                <option value="custom">Custom</option>
+              </select>
+              <button id="synthTestBtn" type="button" class="btn btn-mini">Play</button>
             </div>
-            <span class="p-muted" style="font-size:12px;">Bright</span>
+          </div>
+          <div class="p-row">
+            <label for="synthWaveSelect">Waveform</label>
+            <select id="synthWaveSelect" class="stage-select" style="max-width:200px;">
+              <option value="triangle">Triangle (warm)</option>
+              <option value="plucked">Plucked (nylon)</option>
+              <option value="twang">Twang (banjo)</option>
+              <option value="sine">Sine (bell)</option>
+              <option value="sawtooth">Sawtooth (rich)</option>
+              <option value="square">Square (hollow)</option>
+            </select>
+          </div>
+          <div class="p-row" style="flex-direction:column;align-items:stretch;gap:6px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <label for="synthAttackSlider">Attack</label>
+              <span id="synthAttackVal" class="goal-val">8 ms</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:10px;">
+              <span class="p-muted" style="font-size:12px;">Snap</span>
+              <div class="goal-slider-wrap" style="flex:1;">
+                <input id="synthAttackSlider" class="goal-slider" type="range" min="2" max="80" step="1" value="8" aria-label="Synth attack" />
+              </div>
+              <span class="p-muted" style="font-size:12px;">Soft</span>
+            </div>
+          </div>
+          <div class="p-row" style="flex-direction:column;align-items:stretch;gap:6px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <label for="synthDecaySlider">Decay</label>
+              <span id="synthDecayVal" class="goal-val">1.5 s</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:10px;">
+              <span class="p-muted" style="font-size:12px;">Short</span>
+              <div class="goal-slider-wrap" style="flex:1;">
+                <input id="synthDecaySlider" class="goal-slider" type="range" min="35" max="280" step="5" value="150" aria-label="Synth decay" />
+              </div>
+              <span class="p-muted" style="font-size:12px;">Long</span>
+            </div>
+          </div>
+          <div class="p-row" style="flex-direction:column;align-items:stretch;gap:6px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <label for="synthToneSlider">Brightness</label>
+              <span id="synthToneVal" class="goal-val">Balanced (60%)</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:10px;">
+              <span class="p-muted" style="font-size:12px;">Warm</span>
+              <div class="goal-slider-wrap" style="flex:1;">
+                <input id="synthToneSlider" class="goal-slider" type="range" min="15" max="100" step="1" value="60" aria-label="Synth brightness" />
+              </div>
+              <span class="p-muted" style="font-size:12px;">Bright</span>
+            </div>
+          </div>
+          <div class="p-row" style="flex-direction:column;align-items:stretch;gap:6px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <label for="synthReverbSlider">Reverb</label>
+              <span id="synthReverbVal" class="goal-val">18%</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:10px;">
+              <span class="p-muted" style="font-size:12px;">Dry</span>
+              <div class="goal-slider-wrap" style="flex:1;">
+                <input id="synthReverbSlider" class="goal-slider" type="range" min="0" max="60" step="1" value="18" aria-label="Synth reverb" />
+              </div>
+              <span class="p-muted" style="font-size:12px;">Hall</span>
+            </div>
           </div>
         </div>
         <div class="p-row">
@@ -1606,7 +1669,7 @@
         </div>
       </section>
 
-      <p class="p-muted settings-credit">Sounds: Salamander Grand Piano (Alexander Holm, CC BY 3.0),<br />Meta Nylon Guitar (CC0), FluidR3 Banjo (Frank Wen, CC BY 3.0).</p>
+      <p class="p-muted settings-credit">Piano sound: Salamander Grand Piano<br />(Alexander Holm, CC BY 3.0).</p>
     </div>
 
     <div id="tabProgress" class="p-tab-panel hidden" role="tabpanel" aria-labelledby="tabBtnProgress">
@@ -1730,25 +1793,24 @@
   </div>
 
   <script>
-    const APP_VERSION = '2026-12-16.1';
+    const APP_VERSION = '2026-12-16.2';
 
     // =========================================================================
-    // 1. Multi-instrument Audio Engine (Piano, Nylon Guitar, Banjo, Synth) + iOS Silent-Switch Bypass
+    // 1. Salamander Grand Piano & Synth Audio Engine + iOS Silent-Switch Bypass
     // =========================================================================
-    const INSTRUMENT_SAMPLES = {
-      piano: [21, 24, 27, 30, 33, 36, 39, 42, 45, 48, 51, 54, 57, 60, 63, 66, 69, 72, 75, 78, 81, 84, 87, 90, 93, 96, 99, 102, 105, 108],
-      guitar: [40, 42, 45, 48, 51, 54, 57, 60, 63, 66, 69, 72, 75, 78, 81, 83],
-      banjo: [21, 24, 27, 30, 33, 36, 39, 42, 45, 48, 51, 54, 57, 60, 63, 66, 69, 72, 75, 78, 81, 84, 87, 90, 93, 96, 99, 102, 105, 108]
-    };
+    const SAMPLE_MIDIS = [21, 24, 27, 30, 33, 36, 39, 42, 45, 48, 51, 54, 57, 60, 63, 66, 69, 72, 75, 78, 81, 84, 87, 90, 93, 96, 99, 102, 105, 108];
     const AudioEngine = {
       ctx: null,
       master: null,
+      reverbSend: null,
+      reverbWet: null,
+      convolver: null,
       micOverride: null,
-      buffers: { piano: {}, guitar: {}, banjo: {} },
-      rawFiles: { piano: {}, guitar: {}, banjo: {} },
+      buffers: {},
+      rawFiles: {},
       silentEl: null,
       silentUrl: null,
-      loading: { piano: false, guitar: false, banjo: false },
+      loading: false,
       runningSince: 0,
 
       midiToFreq(m) { return 440 * Math.pow(2, (m - 69) / 12); },
@@ -1796,8 +1858,45 @@
           this.outputBus = this.ctx.createGain();
           this.outputBus.gain.value = 1;
           this.outputBus.connect(this.master);
+          this.reverbSend = null;
+          this.reverbWet = null;
+          this.convolver = null;
         }
         return this.ctx;
+      },
+
+      initReverb() {
+        if (!this.ctx || this.ctx.state === 'closed' || !this.master) return null;
+        if (this.reverbSend && this.reverbWet && this.convolver) return this.reverbSend;
+        try {
+          const sr = this.ctx.sampleRate || 44100;
+          const len = Math.floor(sr * 1.6);
+          const ir = this.ctx.createBuffer(2, len, sr);
+          for (let ch = 0; ch < 2; ch++) {
+            const d = ir.getChannelData(ch);
+            let lp = 0;
+            for (let i = 0; i < len; i++) {
+              const t = i / len;
+              const env = Math.pow(1 - t, 2.8) * (i < sr * 0.012 ? i / (sr * 0.012) : 1);
+              const white = (Math.random() * 2 - 1) * env;
+              lp = lp * 0.55 + white * 0.45;
+              d[i] = lp * 0.65;
+            }
+          }
+          const conv = this.ctx.createConvolver();
+          conv.buffer = ir;
+          const send = this.ctx.createGain();
+          send.gain.value = 1;
+          const wet = this.ctx.createGain();
+          wet.gain.value = 0;
+          send.connect(conv);
+          conv.connect(wet);
+          wet.connect(this.master);
+          this.convolver = conv;
+          this.reverbSend = send;
+          this.reverbWet = wet;
+          return send;
+        } catch (e) { return null; }
       },
 
       cutOutput() {
@@ -1808,6 +1907,10 @@
           oldBus.gain.cancelScheduledValues(now);
           oldBus.gain.setValueAtTime(oldBus.gain.value, now);
           oldBus.gain.linearRampToValueAtTime(0, now + 0.025);
+          if (this.reverbWet) {
+            this.reverbWet.gain.cancelScheduledValues(now);
+            this.reverbWet.gain.setValueAtTime(0, now + 0.025);
+          }
         } catch (e) {}
         setTimeout(() => { try { oldBus.disconnect(); } catch (e) {} }, 45);
         this.outputBus = this.ctx.createGain();
@@ -1920,27 +2023,20 @@
         } catch (e) {}
       },
 
-      soundSource() {
-        const s = (typeof state !== 'undefined' && state && state.settings) ? state.settings.soundSource : 'piano';
-        return (s === 'guitar' || s === 'banjo' || s === 'synth') ? s : 'piano';
-      },
-
-      preload(inst = null) {
+      preload() {
         this.initContext();
-        const target = inst || this.soundSource();
-        if (target === 'synth' || !INSTRUMENT_SAMPLES[target]) return;
-        if (this.loading[target]) return;
-        this.loading[target] = true;
-        // Fetch and decode middle octaves (near C4) first so opening prompts have samples ready immediately
-        const ordered = [...INSTRUMENT_SAMPLES[target]].sort((a, b) => Math.abs(a - 60) - Math.abs(b - 60));
+        if (this.loading) return;
+        this.loading = true;
+        // Fetch and decode middle octaves (near C4) first so opening prompts have real piano samples ready immediately
+        const ordered = [...SAMPLE_MIDIS].sort((a, b) => Math.abs(a - 60) - Math.abs(b - 60));
         ordered.forEach(async (m) => {
           try {
-            const res = await fetch(`${target}/${m}.m4a`);
+            const res = await fetch(`piano/${m}.m4a`);
             if (!res.ok) return;
             const ab = await res.arrayBuffer();
-            this.rawFiles[target][m] = ab;
-            if (this.ctx && this.ctx.state !== 'closed' && !this.buffers[target][m]) {
-              this.ctx.decodeAudioData(ab.slice(0)).then(b => { this.buffers[target][m] = b; }).catch(() => {});
+            this.rawFiles[m] = ab;
+            if (this.ctx && this.ctx.state !== 'closed' && !this.buffers[m]) {
+              this.ctx.decodeAudioData(ab.slice(0)).then(b => { this.buffers[m] = b; }).catch(() => {});
             }
           } catch (e) {}
         });
@@ -1948,97 +2044,165 @@
 
       decodeCached() {
         if (!this.ctx || this.ctx.state === 'closed') return;
-        for (const inst of Object.keys(INSTRUMENT_SAMPLES)) {
-          for (const m of INSTRUMENT_SAMPLES[inst]) {
-            if (this.rawFiles[inst][m] && !this.buffers[inst][m]) {
-              const copy = this.rawFiles[inst][m].slice(0);
-              this.ctx.decodeAudioData(copy).then(b => { this.buffers[inst][m] = b; }).catch(() => {});
-            }
+        for (const m of SAMPLE_MIDIS) {
+          if (this.rawFiles[m] && !this.buffers[m]) {
+            const copy = this.rawFiles[m].slice(0);
+            this.ctx.decodeAudioData(copy).then(b => { this.buffers[m] = b; }).catch(() => {});
           }
         }
       },
 
-      nearestSample(midi, inst = null) {
-        const target = inst || this.soundSource();
-        const midis = INSTRUMENT_SAMPLES[target];
-        const bufs = this.buffers[target];
-        if (!midis || !bufs) return null;
+      nearestSample(midi) {
         let best = null, bestDist = 99;
-        for (const m of midis) {
-          if (!bufs[m]) continue;
+        for (const m of SAMPLE_MIDIS) {
+          if (!this.buffers[m]) continue;
           const d = Math.abs(midi - m);
           if (d < bestDist) { bestDist = d; best = m; }
         }
-        if (best === null) return null;
-        return (target === 'guitar' || bestDist <= 3) ? best : null;
+        return bestDist <= 3 ? best : null;
       },
 
       useSynth() {
-        return this.soundSource() === 'synth';
+        return typeof state !== 'undefined' && state.settings && (
+          state.settings.soundSource === 'synth'
+          || state.settings.soundSource === 'guitar'
+          || state.settings.soundSource === 'banjo'
+        );
       },
 
-      synthBrightness() {
-        const raw = (typeof state !== 'undefined' && state.settings) ? Number(state.settings.synthBrightness) : NaN;
-        const pct = Number.isFinite(raw) ? Math.min(100, Math.max(15, raw)) : 60;
-        return pct / 100;
+      synthParams() {
+        const s = (typeof state !== 'undefined' && state.settings) ? state.settings : {};
+        const rawWave = s.synthWaveform;
+        const waveform = ['triangle', 'plucked', 'twang', 'sine', 'sawtooth', 'square'].includes(rawWave) ? rawWave : 'triangle';
+        const atkMs = Number.isFinite(Number(s.synthAttack)) ? Math.min(80, Math.max(2, Number(s.synthAttack))) : 8;
+        const decVal = Number.isFinite(Number(s.synthDecay)) ? Math.min(280, Math.max(35, Number(s.synthDecay))) : 150;
+        const brightPct = Number.isFinite(Number(s.synthBrightness)) ? Math.min(100, Math.max(15, Number(s.synthBrightness))) : 60;
+        const revPct = Number.isFinite(Number(s.synthReverb)) ? Math.min(60, Math.max(0, Number(s.synthReverb))) : 18;
+        return {
+          waveform,
+          attackSec: atkMs / 1000,
+          decaySec: decVal / 100,
+          brightness: brightPct / 100,
+          reverb: revPct / 100
+        };
       },
 
       playSynthVoice(ctx, midi, t0, velocity, durationSec, releaseSec = null) {
         const freq = this.midiToFreq(midi);
-        const b = this.synthBrightness();
-        const registerScale = Math.max(0.55, 1.25 - (midi - 48) * 0.015);
+        const { waveform, attackSec, decaySec, brightness: b, reverb } = this.synthParams();
+        const registerScale = Math.max(0.55, 1.20 - (midi - 48) * 0.014);
+        const natDecay = decaySec * registerScale;
         const rel = releaseSec !== null
-          ? releaseSec * 1.6
-          : Math.max(0.45, Math.min(1.8, 1.25 - (midi - 48) * 0.015));
-        const totalSec = durationSec !== null ? (durationSec + rel) : (4.8 * registerScale);
+          ? releaseSec * 1.4
+          : Math.min(1.6, Math.max(0.28, natDecay * 0.65));
+        const totalSec = durationSec !== null
+          ? Math.max(durationSec + rel, attackSec + 0.15)
+          : Math.max(0.55, natDecay * 2.2);
 
         const env = ctx.createGain();
-        const peakGain = 0.34 * velocity;
+        const peakGain = (waveform === 'sawtooth' || waveform === 'square' || waveform === 'twang' ? 0.28 : 0.36) * velocity;
         env.gain.setValueAtTime(0.0001, t0);
-        env.gain.linearRampToValueAtTime(peakGain, t0 + 0.010);
+        env.gain.linearRampToValueAtTime(peakGain, t0 + attackSec);
+        const atkEnd = t0 + attackSec;
         if (durationSec === null) {
-          env.gain.exponentialRampToValueAtTime(peakGain * 0.30, t0 + totalSec * 0.55);
+          env.gain.exponentialRampToValueAtTime(Math.max(0.001, peakGain * 0.28), atkEnd + natDecay);
           env.gain.exponentialRampToValueAtTime(0.0008, t0 + totalSec);
         } else if (releaseSec !== null) {
-          env.gain.exponentialRampToValueAtTime(peakGain * 0.80, t0 + durationSec);
+          env.gain.exponentialRampToValueAtTime(Math.max(0.001, peakGain * 0.72), Math.max(atkEnd + 0.02, t0 + durationSec));
           env.gain.setTargetAtTime(0.0001, t0 + durationSec, Math.max(0.03, releaseSec / 4));
         } else {
-          env.gain.exponentialRampToValueAtTime(peakGain * 0.80, t0 + durationSec * 0.65);
-          env.gain.exponentialRampToValueAtTime(0.0008, t0 + totalSec);
+          const holdEnd = Math.max(atkEnd + 0.02, t0 + Math.min(durationSec * 0.65, natDecay * 0.55));
+          env.gain.exponentialRampToValueAtTime(Math.max(0.001, peakGain * 0.68), holdEnd);
+          env.gain.exponentialRampToValueAtTime(0.0008, Math.max(holdEnd + 0.05, t0 + Math.min(totalSec, durationSec + rel)));
         }
 
         const filter = ctx.createBiquadFilter();
         filter.type = 'lowpass';
-        filter.Q.setValueAtTime(1.1, t0);
-        const startCutoff = Math.min(14000, freq * (2.5 + b * 7.5));
-        const settleCutoff = Math.max(260, freq * (1.2 + b * 1.4));
+        const q = waveform === 'twang' ? 2.2 : (waveform === 'plucked' ? 1.4 : 1.0);
+        filter.Q.setValueAtTime(q, t0);
+        const startCutoff = Math.min(14000, freq * (2.2 + b * 8.5));
+        const settleCutoff = Math.max(240, freq * (1.0 + b * (waveform === 'twang' ? 2.2 : 1.4)));
+        const sweepSec = waveform === 'twang' ? 0.16 : (waveform === 'plucked' ? 0.30 : 0.45);
         filter.frequency.setValueAtTime(startCutoff, t0);
-        filter.frequency.exponentialRampToValueAtTime(settleCutoff, t0 + Math.min(0.45, totalSec));
+        filter.frequency.exponentialRampToValueAtTime(settleCutoff, t0 + Math.min(sweepSec, totalSec));
 
-        const oscs = [
-          { r: 1, g: 1.00, t: 'triangle', df: null },
-          { r: 2, g: 0.42 * (0.6 + b * 0.6), t: 'sine', df: 0.72 },
-          { r: 3, g: 0.18 * (0.4 + b * 0.8), t: 'sine', df: 0.50 },
-          { r: 4, g: 0.09 * (0.2 + b * 1.0), t: 'sine', df: 0.34 }
-        ].map(p => {
+        let voiceOut = filter;
+        if (waveform === 'twang') {
+          const body = ctx.createBiquadFilter();
+          body.type = 'peaking';
+          body.frequency.setValueAtTime(1650, t0);
+          body.Q.setValueAtTime(1.5, t0);
+          body.gain.setValueAtTime(4.5, t0);
+          filter.connect(body);
+          voiceOut = body;
+        }
+
+        let partials;
+        if (waveform === 'sine') {
+          partials = [
+            { r: 1, g: 1.00, t: 'sine', df: null },
+            { r: 2, g: 0.16 * (0.4 + b * 0.8), t: 'sine', df: 0.45 },
+            { r: 3, g: 0.05 * b, t: 'sine', df: 0.25 }
+          ];
+        } else if (waveform === 'plucked') {
+          partials = [
+            { r: 1, g: 0.90, t: 'triangle', df: null },
+            { r: 1, g: 0.28 * (0.5 + b * 0.7), t: 'sawtooth', df: 0.28 },
+            { r: 2, g: 0.34 * (0.5 + b * 0.6), t: 'sine', df: 0.55 },
+            { r: 3, g: 0.14 * (0.3 + b * 0.8), t: 'sine', df: 0.35 }
+          ];
+        } else if (waveform === 'twang') {
+          partials = [
+            { r: 1, g: 0.75, t: 'sawtooth', df: 0.55 },
+            { r: 1, g: 0.40, t: 'triangle', df: null },
+            { r: 2, g: 0.45 * (0.5 + b * 0.6), t: 'sine', df: 0.45 },
+            { r: 3, g: 0.30 * (0.4 + b * 0.7), t: 'triangle', df: 0.35 },
+            { r: 5, g: 0.16 * (0.3 + b * 0.8), t: 'sine', df: 0.24 }
+          ];
+        } else if (waveform === 'sawtooth' || waveform === 'square') {
+          partials = [
+            { r: 1, g: 0.85, t: waveform, df: null },
+            { r: 2, g: 0.18 * b, t: 'sine', df: 0.50 }
+          ];
+        } else {
+          partials = [
+            { r: 1, g: 1.00, t: 'triangle', df: null },
+            { r: 2, g: 0.42 * (0.6 + b * 0.6), t: 'sine', df: 0.72 },
+            { r: 3, g: 0.18 * (0.4 + b * 0.8), t: 'sine', df: 0.50 },
+            { r: 4, g: 0.09 * (0.2 + b * 1.0), t: 'sine', df: 0.34 }
+          ];
+        }
+
+        const oscs = partials.map(p => {
           const osc = ctx.createOscillator();
           const g = ctx.createGain();
           osc.type = p.t;
           osc.frequency.setValueAtTime(freq * p.r, t0);
           g.gain.setValueAtTime(Math.max(0.0001, p.g), t0);
           if (p.df !== null) {
-            const hDecay = Math.max(0.32, totalSec * p.df);
+            const hDecay = Math.max(0.18, totalSec * p.df);
             g.gain.exponentialRampToValueAtTime(0.0008, t0 + hDecay);
           }
           osc.connect(g);
           g.connect(filter);
           osc.start(t0);
-          osc.stop(t0 + totalSec + 0.1);
+          osc.stop(t0 + totalSec + 0.12);
           return osc;
         });
 
-        filter.connect(env);
-        env.connect(durationSec !== null ? (this.outputBus || this.master) : this.master);
+        voiceOut.connect(env);
+        const dest = durationSec !== null ? (this.outputBus || this.master) : this.master;
+        env.connect(dest);
+        if (reverb > 0.01) {
+          const revSend = this.initReverb();
+          if (revSend && this.reverbWet) {
+            try {
+              this.reverbWet.gain.cancelScheduledValues(t0);
+              this.reverbWet.gain.setValueAtTime(reverb * 0.9, t0);
+            } catch (e) {}
+            env.connect(revSend);
+          }
+        }
         return { env, oscs };
       },
 
@@ -2046,13 +2210,12 @@
       noteOn(midi, velocity = 0.88) {
         const ctx = this.ensure();
         const t0 = ctx.currentTime + 0.004;
-        const inst = this.soundSource();
-        const sampleMidi = inst === 'synth' ? null : this.nearestSample(midi, inst);
+        const sampleMidi = this.useSynth() ? null : this.nearestSample(midi);
         let stopped = false;
 
         if (sampleMidi !== null) {
           const src = ctx.createBufferSource();
-          src.buffer = this.buffers[inst][sampleMidi];
+          src.buffer = this.buffers[sampleMidi];
           src.playbackRate.value = Math.pow(2, (midi - sampleMidi) / 12);
 
           const gain = ctx.createGain();
@@ -2106,12 +2269,11 @@
           const softMs = Math.round((delaySec + duration + tailSec) * 1000) + 320;
           PianoMic.muteFor(softMs, hardMs);
         }
-        const inst = this.soundSource();
-        const sampleMidi = inst === 'synth' ? null : this.nearestSample(midi, inst);
+        const sampleMidi = this.useSynth() ? null : this.nearestSample(midi);
 
         if (sampleMidi !== null) {
           const src = ctx.createBufferSource();
-          src.buffer = this.buffers[inst][sampleMidi];
+          src.buffer = this.buffers[sampleMidi];
           src.playbackRate.value = Math.pow(2, (midi - sampleMidi) / 12);
 
           const gain = ctx.createGain();
@@ -3256,7 +3418,12 @@
       micAnyOctave: true,
       micBoost: 0.15,
       soundSource: 'piano',
-      synthBrightness: 60
+      synthPreset: 'piano',
+      synthWaveform: 'triangle',
+      synthAttack: 8,
+      synthDecay: 150,
+      synthBrightness: 60,
+      synthReverb: 18
     };
 
     const STORE_KEY = 'keys.state.v2';
@@ -3448,9 +3615,18 @@
     const noteTempoSelect = document.getElementById('noteTempoSelect');
     const resTempoSelect = document.getElementById('resTempoSelect');
     const soundSourceSelect = document.getElementById('soundSourceSelect');
-    const synthToneRow = document.getElementById('synthToneRow');
+    const synthControls = document.getElementById('synthControls');
+    const synthPresetSelect = document.getElementById('synthPresetSelect');
+    const synthTestBtn = document.getElementById('synthTestBtn');
+    const synthWaveSelect = document.getElementById('synthWaveSelect');
+    const synthAttackSlider = document.getElementById('synthAttackSlider');
+    const synthAttackVal = document.getElementById('synthAttackVal');
+    const synthDecaySlider = document.getElementById('synthDecaySlider');
+    const synthDecayVal = document.getElementById('synthDecayVal');
     const synthToneSlider = document.getElementById('synthToneSlider');
     const synthToneVal = document.getElementById('synthToneVal');
+    const synthReverbSlider = document.getElementById('synthReverbSlider');
+    const synthReverbVal = document.getElementById('synthReverbVal');
     const keyboardSelect = document.getElementById('keyboardSelect');
     const sharedCRow = document.getElementById('sharedCRow');
     const sharedCToggle = document.getElementById('sharedCToggle');
@@ -3647,16 +3823,53 @@
     cadenceTempoSelect.value = String(state.settings.cadenceTempo || 1);
     noteTempoSelect.value = String(state.settings.noteTempo || 1);
     resTempoSelect.value = String(state.settings.resTempo || 1);
+    const SYNTH_PRESETS = {
+      piano: { synthWaveform: 'triangle', synthAttack: 8, synthDecay: 150, synthBrightness: 60, synthReverb: 18 },
+      guitar: { synthWaveform: 'plucked', synthAttack: 6, synthDecay: 135, synthBrightness: 52, synthReverb: 22 },
+      banjo: { synthWaveform: 'twang', synthAttack: 2, synthDecay: 65, synthBrightness: 82, synthReverb: 14 },
+      epiano: { synthWaveform: 'sine', synthAttack: 10, synthDecay: 180, synthBrightness: 48, synthReverb: 26 }
+    };
+
+    function applySynthPreset(name) {
+      const p = SYNTH_PRESETS[name];
+      if (!p) return;
+      state.settings.synthPreset = name;
+      Object.assign(state.settings, p);
+    }
+
     function syncSynthUI() {
       const raw = state.settings.soundSource;
-      const src = (raw === 'guitar' || raw === 'banjo' || raw === 'synth') ? raw : 'piano';
-      const pct = Math.min(100, Math.max(15, Math.round(Number(state.settings.synthBrightness) || 60)));
+      if (raw === 'guitar' || raw === 'banjo') {
+        state.settings.soundSource = 'synth';
+        applySynthPreset(raw);
+      }
+      const src = state.settings.soundSource === 'synth' ? 'synth' : 'piano';
+      const p = AudioEngine.synthParams();
+      const atkMs = Math.round(p.attackSec * 1000);
+      const decCs = Math.round(p.decaySec * 100);
+      const pct = Math.round(p.brightness * 100);
+      const revPct = Math.round(p.reverb * 100);
+      let preset = state.settings.synthPreset || 'piano';
+      if (preset !== 'custom' && SYNTH_PRESETS[preset]) {
+        const sp = SYNTH_PRESETS[preset];
+        if (sp.synthWaveform !== p.waveform || sp.synthAttack !== atkMs || sp.synthDecay !== decCs || sp.synthBrightness !== pct || sp.synthReverb !== revPct) {
+          preset = 'custom';
+          state.settings.synthPreset = 'custom';
+        }
+      }
       soundSourceSelect.value = src;
+      synthPresetSelect.value = SYNTH_PRESETS[preset] ? preset : 'custom';
+      synthWaveSelect.value = p.waveform;
+      synthAttackSlider.value = String(atkMs);
+      synthAttackVal.textContent = `${atkMs} ms`;
+      synthDecaySlider.value = String(decCs);
+      synthDecayVal.textContent = `${(decCs / 100).toFixed(2)} s`;
       synthToneSlider.value = String(pct);
       const label = pct < 35 ? 'Warm' : (pct <= 70 ? 'Balanced' : 'Bright');
       synthToneVal.textContent = `${label} (${pct}%)`;
-      synthToneRow.classList.toggle('hidden', src !== 'synth');
-      if (src !== 'synth') AudioEngine.preload(src);
+      synthReverbSlider.value = String(revPct);
+      synthReverbVal.textContent = `${revPct}%`;
+      synthControls.classList.toggle('hidden', src !== 'synth');
     }
 
     syncSynthUI();
@@ -6478,15 +6691,49 @@
     });
 
     soundSourceSelect.addEventListener('change', () => {
-      const val = soundSourceSelect.value;
-      state.settings.soundSource = (val === 'guitar' || val === 'banjo' || val === 'synth') ? val : 'piano';
+      state.settings.soundSource = soundSourceSelect.value === 'synth' ? 'synth' : 'piano';
+      syncSynthUI();
+      saveState();
+    });
+    synthPresetSelect.addEventListener('change', () => {
+      const p = synthPresetSelect.value;
+      if (SYNTH_PRESETS[p]) applySynthPreset(p);
+      else state.settings.synthPreset = 'custom';
+      syncSynthUI();
+      saveState();
+    });
+    synthWaveSelect.addEventListener('change', () => {
+      state.settings.synthWaveform = synthWaveSelect.value;
+      state.settings.synthPreset = 'custom';
+      syncSynthUI();
+      saveState();
+    });
+    synthAttackSlider.addEventListener('input', () => {
+      state.settings.synthAttack = Math.min(80, Math.max(2, Number(synthAttackSlider.value) || 8));
+      state.settings.synthPreset = 'custom';
+      syncSynthUI();
+      saveState();
+    });
+    synthDecaySlider.addEventListener('input', () => {
+      state.settings.synthDecay = Math.min(280, Math.max(35, Number(synthDecaySlider.value) || 150));
+      state.settings.synthPreset = 'custom';
       syncSynthUI();
       saveState();
     });
     synthToneSlider.addEventListener('input', () => {
       state.settings.synthBrightness = Math.min(100, Math.max(15, Number(synthToneSlider.value) || 60));
+      state.settings.synthPreset = 'custom';
       syncSynthUI();
       saveState();
+    });
+    synthReverbSlider.addEventListener('input', () => {
+      state.settings.synthReverb = Math.min(60, Math.max(0, Number(synthReverbSlider.value) || 0));
+      state.settings.synthPreset = 'custom';
+      syncSynthUI();
+      saveState();
+    });
+    synthTestBtn.addEventListener('click', () => {
+      AudioEngine.whenReady(() => AudioEngine.note(60, 0, 0.95, 0.85));
     });
 
     keyboardSelect.addEventListener('change', () => {
