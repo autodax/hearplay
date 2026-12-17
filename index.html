@@ -1814,7 +1814,7 @@
   </div>
 
   <script>
-    const APP_VERSION = '2026-12-17.7';
+    const APP_VERSION = '2026-12-17.8';
 
     // =========================================================================
     // 1. Salamander Grand Piano & Synth Audio Engine + iOS Silent-Switch Bypass
@@ -4455,16 +4455,20 @@
       if (isMastered) {
         barPct = 100;
         barCls = 'strong';
-        pctLabel = 'Mastered';
+        pctLabel = 'Mastered ✓';
       } else if (isReady) {
         if (needsDay2Today) {
           const day2Frac = Math.min(1, todayCount / day2Needed);
           barPct = Math.round(85 + day2Frac * 13);
+          const rem2 = Math.max(0, day2Needed - todayCount);
+          pctLabel = rem2 > 0
+            ? (todayCount > 0 ? `${todayAcc}% · ${rem2} left` : `${rem2} left today`)
+            : `${todayAcc}% · goal 90%`;
         } else {
           barPct = 85;
+          pctLabel = 'Confirm tomorrow';
         }
         barCls = 'strong';
-        pctLabel = 'Day 1 ✓';
       } else if (tries > 0) {
         const volFrac = Math.min(1, tries / win);
         const accFrac = Math.min(1, acc / 85);
@@ -4476,8 +4480,10 @@
         barCls = acc >= 90 ? 'strong' : (acc >= 70 ? 'mid' : 'weak');
         if (keyGate.multi && tries >= win && acc >= 85 && !keyGate.allPassed) {
           pctLabel = `${acc}% · needs ${keyGate.remaining.map(k => k.name).join(', ')}`;
+        } else if (tries >= win) {
+          pctLabel = `${acc}% · goal 85%`;
         } else {
-          pctLabel = `${acc}% · ${tries}/${win}`;
+          pctLabel = `${acc}% · ${win - tries} left`;
         }
       }
 
@@ -4616,8 +4622,12 @@
       if (activeSpec) {
         const info = skillMasteryInfo(activeSpec);
         const suffix = info.isMastered
-          ? 'Mastered'
-          : (info.isReady ? (info.needsDay2Today ? `Day 2: ${info.todayCount}/${info.day2Needed}` : 'Day 1 ✓') : `${info.tries}/${info.win}`);
+          ? 'Mastered ✓'
+          : (info.isReady
+              ? (info.needsDay2Today
+                  ? (info.todayCount < info.day2Needed ? `${info.day2Needed - info.todayCount} left` : `${info.todayAcc}% · goal 90%`)
+                  : 'Confirm tomorrow')
+              : (info.tries >= info.win ? `${info.acc}% · goal 85%` : `${info.win - info.tries} left`));
         stepText = `${activeSpec.label} (${suffix})`;
       }
 
@@ -4722,7 +4732,7 @@
           weakSpots.forEach(w => {
             const row = document.createElement('div');
             row.className = 'p-row';
-            row.innerHTML = `<span style="font-size:13px;">${w.spec.label} <span class="p-muted">(${w.acc}% · ${w.tries}/${w.win})</span></span>`;
+            row.innerHTML = `<span style="font-size:13px;">${w.spec.label} <span class="p-muted">(${w.acc}% · ${w.tries >= w.win ? 'goal 85%' : `${w.win - w.tries} left`})</span></span>`;
             const btn = document.createElement('button');
             btn.type = 'button';
             const isSel = selectedMode === w.spec.id;
@@ -4794,27 +4804,33 @@
 
         if (activeFb && activeFb.id === item.spec.id) {
           addTag('Refreshing', 'refresh');
-          addText(`${item.acc !== null ? `${item.acc}% accuracy · ` : ''}${item.tries} of ${item.win} rounds`);
+          addText(`${item.acc !== null ? `${item.acc}% accuracy · ` : ''}${item.tries >= item.win ? 'goal 85%' : `${item.win - item.tries} more rounds`}`);
         } else if (item.isMastered) {
           addText('Mastered', 'prog-detail-done');
-          if (item.acc !== null) addText(`· ${item.acc}% first-try accuracy`);
+          if (item.acc !== null) addText(`· ${item.acc}% accuracy`);
         } else if (item.isReady) {
-          addTag('Day 1 ✓', 'clean');
           if (item.needsDay2Today) {
+            addTag('Confirming', 'clean');
             if (item.todayCount > 0) {
-              addText(`${item.todayCount} of ${item.day2Needed} rounds today (${item.todayAcc}% today, 90% needed to master)`);
+              const rem2 = Math.max(0, item.day2Needed - item.todayCount);
+              addText(rem2 > 0
+                ? `${item.todayAcc}% today (goal 90%) · ${rem2} more rounds`
+                : `${item.todayAcc}% today · goal 90% to finish`);
             } else {
-              addText(`Ready for Day 2 · ${item.day2Needed} rounds at 90%+ today to master`);
+              addText(`Play ${item.day2Needed} rounds at 90%+ today to finish`);
             }
           } else {
-            addText(`${item.acc !== null ? `${item.acc}% first-try accuracy · ` : ''}confirm on another day to master`);
+            addTag('Ready', 'clean');
+            addText(`${item.acc !== null ? `${item.acc}% accuracy · ` : ''}come back tomorrow to confirm`);
           }
         } else if (item.tries > 0) {
           addTag(item.isCleanPhase ? 'Clean' : 'Hunt', item.isCleanPhase ? 'clean' : '');
           if (item.keyGate.multi && item.tries >= item.win && item.acc >= 85 && !item.keyGate.allPassed) {
-            addText(`${item.acc}% first-try accuracy · ${item.tries} of ${item.win} rounds · still needs ${item.keyGate.remaining.map(k => k.name).join(', ')}`);
+            addText(`${item.acc}% accuracy · still needs ${item.keyGate.remaining.map(k => k.name).join(', ')}`);
+          } else if (item.tries >= item.win) {
+            addText(`${item.acc}% accuracy · goal 85% to advance`);
           } else {
-            addText(`${item.acc}% first-try accuracy · ${item.tries} of ${item.win} rounds toward Day 1`);
+            addText(`${item.acc}% accuracy · ${item.win - item.tries} more rounds to advance`);
           }
         } else {
           addText('Not started yet');

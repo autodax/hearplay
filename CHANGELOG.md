@@ -2,6 +2,10 @@
 
 What changed in each version, in plain language. Newest first.
 
+## 2026-12-17.8
+
+- Replaced cryptic progress numbers (like `78% · 40/40` and `Day 1 ✓`) with plain learner-friendly labels (`78% · goal 85%`, `12 left`, `Confirm tomorrow`, `Mastered ✓`) in **Progress** and on the **Current Step** card.
+
 ## 2026-12-17.7
 
 - Kept lessons in the same key and octave for **at least 20 questions** before rotating (while still playing periodic cadences), and kept Day 2 confirmations and reviews in your current key whenever possible.
