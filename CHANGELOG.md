@@ -2,6 +2,10 @@
 
 What changed in each version, in plain language. Newest first.
 
+## 2026-12-17.7
+
+- Kept lessons in the same key and octave for **at least 20 questions** before rotating (while still playing periodic cadences), and kept Day 2 confirmations and reviews in your current key whenever possible.
+
 ## 2026-12-17.6
 
 - Fixed on-screen keyboard taps cutting off early when answering a lesson prompt—tapped answer notes now ring out naturally while **Free Play** and **Jam** keep hold-to-sustain and damper release.

@@ -1814,7 +1814,7 @@
   </div>
 
   <script>
-    const APP_VERSION = '2026-12-17.6';
+    const APP_VERSION = '2026-12-17.7';
 
     // =========================================================================
     // 1. Salamander Grand Piano & Synth Audio Engine + iOS Silent-Switch Bypass
@@ -3972,6 +3972,8 @@
 
     const GOLDEN_OCTAVES = [2, 3, 4, 5, 6]; // 5 full octaves: C2..C6 (lessons stay in C2..C7)
     const CLEAN_PER_OCTAVE = 6;
+    const MIN_KEY_QUESTIONS = 20;
+    const MIN_OCTAVE_QUESTIONS = 20;
 
     let selectedMode = 'auto';
     let currentSpec = FRONTIER[0];
@@ -3986,6 +3988,8 @@
     let cadKeyPc = null;
     let cadOct = null;
     let sinceCad = 999;
+    let questionsInKey = 0;
+    let questionsInOctave = 0;
     let currentLeftKey = 16; // leftmost visible white key index on the 52-white-key track (16 = C3)
     let cleanInOctave = 0;
     let recentCleanStreak = 0;
@@ -4341,7 +4345,7 @@
       const rotateEvery = cadEvery > 0 ? cadEvery : 5;
       const atKeyBoundary = !isMultiKey || spec.newKeyEveryRound || cadKeyPc === null || sinceCad >= rotateEvery;
       const minClean = isMultiKey ? Math.max(5, Math.min(CLEAN_PER_OCTAVE, rotateEvery)) : CLEAN_PER_OCTAVE;
-      return atKeyBoundary && cleanInOctave >= minClean && recentCleanStreak >= 2;
+      return atKeyBoundary && questionsInOctave >= MIN_OCTAVE_QUESTIONS && cleanInOctave >= minClean && recentCleanStreak >= 2;
     }
 
     function maybeRotateOctave() {
@@ -4868,9 +4872,10 @@
       return todayKey() >= nextDay;
     }
 
-    // Take the step's own keys in turn, so confirmation covers what the step teaches
+    // Take the step's own keys in turn, staying in the current key when it fits to avoid short key jumps
     function nextConfirmKey(spec) {
       const pool = Array.isArray(spec.keys) ? spec.keys : [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+      if (cadKeyPc !== null && pool.includes(currentKeyPc)) return currentKeyPc;
       const turn = confirmTurns[spec.id] === undefined
         ? Math.floor(Math.random() * pool.length)
         : confirmTurns[spec.id] + 1;
@@ -4906,13 +4911,17 @@
         const target = due || expDue;
         if (target) {
           const dueOcts = state.settings.varyOctaves === false ? [4] : allowedOctavesForSpec(target);
+          const dueKeys = Array.isArray(target.keys) ? target.keys : [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
           const canEnterDueOctave = dueOcts.includes(currentOctave) || octaveShiftEarned(FRONTIER[frontierIdx]);
-          if (canEnterDueOctave) {
+          const canEnterDueKey = cadKeyPc === null || dueKeys.includes(currentKeyPc) || questionsInKey >= MIN_KEY_QUESTIONS;
+          if (canEnterDueOctave && canEnterDueKey) {
             const every = Number(state.settings.cadenceEvery !== undefined ? state.settings.cadenceEvery : 5);
             const len = every > 0 ? every : 5;
             const share = due ? 0.65 : 0.35;
             if (Math.random() < share / (len * (1 - share) + share)) {
-              confirmBlock = { id: target.id, left: len, keyPc: nextConfirmKey(target) };
+              const keyPc = nextConfirmKey(target);
+              const blockLen = (cadKeyPc !== null && keyPc !== currentKeyPc) ? Math.max(MIN_KEY_QUESTIONS, len) : len;
+              confirmBlock = { id: target.id, left: blockLen, keyPc };
             }
           }
         }
@@ -4960,6 +4969,8 @@
         saveState();
         return;
       }
+      questionsInKey++;
+      questionsInOctave++;
 
       if (misses > 0 && currentSpec.mode !== 'rhythm-echo' && promptNotes.length >= 2) {
         missedQueue.push(promptNotes.slice());
@@ -5348,7 +5359,7 @@
       if (lastRoundWasKeyIntro && pool.includes(currentKeyPc)) return currentKeyPc;
       const cadEvery = Number(state.settings.cadenceEvery !== undefined ? state.settings.cadenceEvery : 5);
       const rotateEvery = cadEvery > 0 ? cadEvery : 5;
-      const mustSwitch = keySpec.newKeyEveryRound || cadKeyPc === null || !pool.includes(currentKeyPc) || sinceCad >= rotateEvery;
+      const mustSwitch = keySpec.newKeyEveryRound || cadKeyPc === null || !pool.includes(currentKeyPc) || (sinceCad >= rotateEvery && questionsInKey >= MIN_KEY_QUESTIONS);
       if (mustSwitch) {
         const kg = keyGateInfo(keySpec);
         if (kg.multi && !kg.allPassed) {
@@ -5456,10 +5467,14 @@
 
     function buildPrompt() {
       const steps = currentScaleSteps();
+      const prevKey = currentKeyPc;
+      const prevOct = currentOctave;
       currentSpec = pickSpecForPrompt();
       maybeRotateOctave();
       currentKeyPc = pickKeyForSpec(currentSpec);
       settleOctave();
+      if (currentKeyPc !== prevKey) questionsInKey = 0;
+      if (currentOctave !== prevOct) questionsInOctave = 0;
       const tonicMidi = tonicMidiFor(currentKeyPc, currentOctave);
       missesThisPrompt = 0;
       phraseTargetLen = 0;
@@ -6079,6 +6094,8 @@
       cadKeyPc = null;
       cadOct = null;
       sinceCad = 999;
+      questionsInKey = 0;
+      questionsInOctave = 0;
       cleanInOctave = 0;
       recentCleanStreak = 0;
       pendingOctaveShift = null;
