@@ -1814,7 +1814,7 @@
   </div>
 
   <script>
-    const APP_VERSION = '2026-12-17.3';
+    const APP_VERSION = '2026-12-17.4';
 
     // =========================================================================
     // 1. Salamander Grand Piano & Synth Audio Engine + iOS Silent-Switch Bypass
@@ -3178,12 +3178,12 @@
       return leftIdx !== -1 ? leftIdx + 0.5 : 23; // 23 = Middle C4
     }
 
-    function buildFull88Track() {
+    function buildFull88Track(trackId = 'kbTrack', visCount = null, bScale = 0.73) {
       const whites = document.createElement('div');
       whites.className = 'white-keys';
       const numW = FULL_WHITE_MIDIS.length; // 52
       const wPct = 100 / numW;
-      const bWidthPct = wPct * 0.73;
+      const bWidthPct = wPct * bScale;
 
       FULL_WHITE_MIDIS.forEach(m => whites.appendChild(createKeyEl(m, false, 0, 0)));
 
@@ -3195,14 +3195,31 @@
       });
 
       const track = document.createElement('div');
-      track.id = 'kbTrack';
+      track.id = trackId;
       track.className = 'kb-track';
+      if (visCount) track.style.width = ((numW / visCount) * 100).toFixed(4) + '%';
       track.appendChild(whites);
       track.appendChild(blacks);
       return track;
     }
 
+    function buildTwoTierWrap(trackId, tagId, visCount, tagText) {
+      const wrap = document.createElement('div');
+      wrap.className = 'tier-wrap';
+      const tag = document.createElement('span');
+      tag.id = tagId;
+      tag.className = 'tier-tag';
+      tag.textContent = tagText;
+      const tier = document.createElement('div');
+      tier.className = 'piano-tier';
+      tier.appendChild(buildFull88Track(trackId, visCount, 0.65));
+      wrap.appendChild(tag);
+      wrap.appendChild(tier);
+      return wrap;
+    }
+
     let currentOctave = 4; // Lesson octaves: C2 (2) through C6 (6), spanning C2..C7 (36..96)
+    let twoTierLowLeft = 9; // white-key index of C2 (MIDI 36)
 
     function buildKeyboard() {
       keyEls.clear();
@@ -3217,8 +3234,9 @@
         pianoEl.appendChild(buildFull88Track());
         if (typeof syncTrackPosition === 'function') syncTrackPosition();
       } else {
-        const lowTier = buildTierDom(2, 2, sharedC, sharedC ? 'C2 – C4' : 'C2 – B3');
-        const highTier = buildTierDom(4, 2, sharedC, sharedC ? 'C4 – C6' : 'C4 – B5');
+        const tierVis = sharedC ? 15 : 14;
+        const lowTier = buildTwoTierWrap('kbTrackLow', 'tierTagLow', tierVis, sharedC ? 'C2 – C4' : 'C2 – B3');
+        const highTier = buildTwoTierWrap('kbTrackHigh', 'tierTagHigh', tierVis, sharedC ? 'C4 – C6' : 'C4 – B5');
         if (kbMode === 'two-high') {
           pianoEl.appendChild(highTier);
           pianoEl.appendChild(lowTier);
@@ -3226,6 +3244,7 @@
           pianoEl.appendChild(lowTier);
           pianoEl.appendChild(highTier);
         }
+        if (typeof setTwoTierLeftKey === 'function') setTwoTierLeftKey(twoTierLowLeft, false);
       }
       if (typeof applySpotlight === 'function') applySpotlight();
     }
@@ -4172,7 +4191,33 @@
       track.style.transform = `translateX(${offsetPct.toFixed(4)}%)`;
     }
 
+    function setTwoTierLeftKey(lowLeft, quick = false) {
+      const lowTrack = document.getElementById('kbTrackLow');
+      const highTrack = document.getElementById('kbTrackHigh');
+      if (!lowTrack || !highTrack) return;
+      const tierVis = state.settings.sharedC ? 15 : 14;
+      const maxLow = FULL_WHITE_MIDIS.length - tierVis - 14;
+      twoTierLowLeft = Math.max(0, Math.min(maxLow, Math.round(lowLeft)));
+      const highLeft = twoTierLowLeft + 14;
+      [
+        [lowTrack, twoTierLowLeft, 'tierTagLow'],
+        [highTrack, highLeft, 'tierTagHigh']
+      ].forEach(([tr, leftIdx, tagId]) => {
+        tr.classList.toggle('quick-slide', !!quick);
+        const offsetPct = -(leftIdx / FULL_WHITE_MIDIS.length) * 100;
+        tr.style.transform = `translateX(${offsetPct.toFixed(4)}%)`;
+        const tag = document.getElementById(tagId);
+        if (tag && FULL_WHITE_MIDIS[leftIdx] && FULL_WHITE_MIDIS[leftIdx + tierVis - 1]) {
+          tag.textContent = `${noteLabel(FULL_WHITE_MIDIS[leftIdx])} – ${noteLabel(FULL_WHITE_MIDIS[leftIdx + tierVis - 1])}`;
+        }
+      });
+    }
+
     function syncTrackPosition() {
+      if ((state.settings.keyboard || 'single') !== 'single') {
+        setTwoTierLeftKey(9, false);
+        return;
+      }
       const notes = (currentActiveNotes && currentActiveNotes.length) ? currentActiveNotes : [60];
       const minPos = midiToWhitePos(Math.min(...notes));
       const maxPos = midiToWhitePos(Math.max(...notes));
@@ -4181,7 +4226,11 @@
     }
 
     function shiftFreePlay(deltaKeys) {
-      setTrackLeftKey(currentLeftKey + deltaKeys, true);
+      if ((state.settings.keyboard || 'single') !== 'single') {
+        setTwoTierLeftKey(twoTierLowLeft + deltaKeys, true);
+      } else {
+        setTrackLeftKey(currentLeftKey + deltaKeys, true);
+      }
     }
 
     function shiftFreePlayOctave(deltaOct) {
@@ -5098,7 +5147,7 @@
       const showRescue = !freePlay && !jamActive && phase === 'listening';
       showBtn.classList.toggle('hidden', !showRescue);
       cadenceBtn.classList.toggle('hidden', freePlay);
-      const showOctBtns = freePlay && (state.settings.keyboard || 'single') === 'single';
+      const showOctBtns = freePlay;
       octShiftGroup.classList.toggle('hidden', !showOctBtns);
       updateStageProgressBadge();
     }
