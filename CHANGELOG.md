@@ -2,6 +2,10 @@
 
 What changed in each version, in plain language. Newest first.
 
+## 2026-12-17.9
+
+- **Repeating 3-phrase sets & growing review:** 2- to 5-note phrases and melodies now work from a **3-phrase working set** instead of random melodies every round. Once you play a phrase cleanly twice, it graduates into a growing **learned pool** (and still comes back ~25% of the time for review), while a new phrase covering new intervals takes its place.
+
 ## 2026-12-17.8
 
 - Replaced cryptic progress numbers (like `78% · 40/40` and `Day 1 ✓`) with plain learner-friendly labels (`78% · goal 85%`, `12 left`, `Confirm tomorrow`, `Mastered ✓`) in **Progress** and on the **Current Step** card.

@@ -1814,7 +1814,7 @@
   </div>
 
   <script>
-    const APP_VERSION = '2026-12-17.8';
+    const APP_VERSION = '2026-12-17.9';
 
     // =========================================================================
     // 1. Salamander Grand Piano & Synth Audio Engine + iOS Silent-Switch Bypass
@@ -3517,6 +3517,7 @@
       ready: {},
       mastered: {},
       phraseKeyClean: {},
+      phraseDecks: {},
       keyHist: {},
       fallback: null,
       struggle: null,
@@ -3551,6 +3552,7 @@
       st.ready = st.ready || {};
       st.mastered = st.mastered || {};
       st.phraseKeyClean = st.phraseKeyClean || {};
+      st.phraseDecks = st.phraseDecks || {};
       st.keyHist = st.keyHist || {};
       st.fallback = (st.fallback && typeof st.fallback === 'object' && STAGE_BY_ID[st.fallback.targetId])
         ? { targetId: st.fallback.targetId, fromId: st.fallback.fromId || null, hist: Array.isArray(st.fallback.hist) ? st.fallback.hist.slice(-12) : [] }
@@ -3596,12 +3598,13 @@
         ready: state.ready,
         mastered: state.mastered,
         phraseKeyClean: state.phraseKeyClean || {},
+        phraseDecks: state.phraseDecks || {},
         keyHist: state.keyHist || {},
         fallback: state.fallback || null,
         struggle: state.struggle || null
       };
       state.mode = newMode;
-      const incoming = state.modeStore[newMode] || { skill: 0, stats: {}, hist: {}, items: {}, reviews: {}, ready: {}, mastered: {}, phraseKeyClean: {}, keyHist: {}, fallback: null, struggle: null };
+      const incoming = state.modeStore[newMode] || { skill: 0, stats: {}, hist: {}, items: {}, reviews: {}, ready: {}, mastered: {}, phraseKeyClean: {}, phraseDecks: {}, keyHist: {}, fallback: null, struggle: null };
       state.skill = incoming.skill || 0;
       state.stats = incoming.stats || {};
       state.hist = incoming.hist || {};
@@ -3610,6 +3613,7 @@
       state.ready = incoming.ready || {};
       state.mastered = incoming.mastered || {};
       state.phraseKeyClean = incoming.phraseKeyClean || {};
+      state.phraseDecks = incoming.phraseDecks || {};
       state.keyHist = incoming.keyHist || {};
       state.fallback = incoming.fallback || null;
       state.struggle = incoming.struggle || null;
@@ -3653,6 +3657,7 @@
           ready: saved.ready || {},
           mastered: saved.mastered || {},
           phraseKeyClean: saved.phraseKeyClean || {},
+          phraseDecks: saved.phraseDecks || {},
           keyHist: saved.keyHist || {},
           fallback: saved.fallback || null,
           struggle: saved.struggle || null,
@@ -4994,10 +4999,40 @@
       }
 
       const id = currentSpec.id;
-      if (currentSpec.kind === 'phrase' && misses === 0) {
-        if (!state.phraseKeyClean) state.phraseKeyClean = {};
-        const pkId = `${id}:${currentKeyPc}`;
-        state.phraseKeyClean[pkId] = (state.phraseKeyClean[pkId] || 0) + 1;
+      if (currentSpec.kind === 'phrase') {
+        if (misses === 0) {
+          if (!state.phraseKeyClean) state.phraseKeyClean = {};
+          const pkId = `${id}:${currentKeyPc}`;
+          state.phraseKeyClean[pkId] = (state.phraseKeyClean[pkId] || 0) + 1;
+        }
+        if (promptMeta && promptMeta.phraseRef) {
+          const { deckKey, pat } = promptMeta.phraseRef;
+          const deck = getPhraseDeckByKey(deckKey);
+          const actIdx = deck.active.findIndex(e => e.pat === pat);
+          const lrnIdx = deck.learned.findIndex(e => e.pat === pat);
+          if (misses === 0) {
+            if (actIdx !== -1) {
+              deck.active[actIdx].clean = (deck.active[actIdx].clean || 0) + 1;
+              if (deck.active[actIdx].clean >= 2) {
+                const grad = deck.active.splice(actIdx, 1)[0];
+                grad.clean = 2;
+                if (!deck.learned.some(e => e.pat === grad.pat)) {
+                  deck.learned.push(grad);
+                  if (deck.learned.length > 80) deck.learned.shift();
+                }
+              }
+            }
+          } else {
+            if (actIdx !== -1) {
+              deck.active[actIdx].clean = 0;
+            } else if (lrnIdx !== -1) {
+              const back = deck.learned.splice(lrnIdx, 1)[0];
+              back.clean = 0;
+              deck.active.unshift(back);
+              if (deck.active.length > 3) deck.learned.push(deck.active.pop());
+            }
+          }
+        }
       }
       const win = masteryWindow(currentSpec);
       const today = todayKey();
@@ -5591,59 +5626,124 @@
         return;
       }
 
-      // 5. PHRASES & MELODIES (2 to 6 notes, with optional stepping-stone lit keys & musical hooks)
-      if (missedQueue.length > 0 && Math.random() < 0.20) {
-        const matchIdx = missedQueue.findIndex(q =>
-          q.length === currentSpec.len &&
-          q.every(n => activeSet.has(n)) &&
-          recentSignatures[recentSignatures.length - 1] !== `m:${q.join('-')}`
-        );
-        if (matchIdx !== -1) {
-          const revisit = missedQueue.splice(matchIdx, 1)[0];
-          currentRoot = revisit[0];
-          promptNotes = revisit;
-          promptTimes = (MELODY_RHYTHMS[revisit.length] || MELODY_RHYTHMS[3])[0].slice();
-          rememberSignature(`m:${revisit.join('-')}`);
-          phraseTargetLen = isPhraseBuilding() ? 2 : 0;
-          stepIndex = 0;
-          return;
+      // 5. PHRASES & MELODIES (3-phrase working set + growing learned review pool)
+      const deckKey = `${currentSpec.id}:${currentKeyPc}`;
+      const deck = getPhraseDeckByKey(deckKey);
+      const fitToActive = (notes) => {
+        for (const shift of [0, 12, -12, 24, -24]) {
+          const shifted = notes.map(n => n + shift);
+          if (shifted.every(n => activeSet.has(n))) return shifted;
+        }
+        return null;
+      };
+      const patKey = (notes) => {
+        const rel = notes.map(n => n - notes[0]).join(',');
+        const degPc = ((notes[0] - tonicMidi) % 12 + 12) % 12;
+        return `${rel}@${degPc}`;
+      };
+      const coveredIntervals = new Set();
+      [...deck.active, ...deck.learned].forEach(e => {
+        for (let i = 1; i < e.notes.length; i++) coveredIntervals.add(Math.abs(e.notes[i] - e.notes[i - 1]));
+      });
+      const usedPats = new Set([...deck.active, ...deck.learned].map(e => e.pat));
+
+      // Keep 3 active phrases on the stand, drawing new ones that cover new intervals
+      let genTries = 0;
+      while (deck.active.length < 3 && genTries < 24) {
+        genTries++;
+        const cands = [];
+        for (let attempt = 0; attempt < 16; attempt++) {
+          const startNote = currentActiveNotes[Math.floor(Math.random() * currentActiveNotes.length)];
+          let seq = null;
+          if (currentSpec.hooks && currentSpec.len <= 5 && Math.random() < 0.42) {
+            const bank = currentSpec.len === 5 ? HOOKS_5 : (currentSpec.len === 4 ? HOOKS_4 : HOOKS_3);
+            const valid = bank
+              .map(h => h.map(off => startNote + off))
+              .filter(notes => notes.every(n => activeSet.has(n)));
+            if (valid.length) seq = valid[Math.floor(Math.random() * valid.length)];
+          }
+          if (!seq) seq = generateContourPhrase(currentActiveNotes, startNote, currentSpec.len);
+          const pk = patKey(seq);
+          if (!usedPats.has(pk) || attempt >= 12) {
+            cands.push({ seq, pk });
+            if (cands.length >= 6) break;
+          }
+        }
+        if (!cands.length) break;
+        // Prefer candidates that introduce intervals not yet covered in this step/key
+        let best = cands[0];
+        let bestNew = -1;
+        for (const c of cands) {
+          let newInts = 0;
+          for (let i = 1; i < c.seq.length; i++) {
+            if (!coveredIntervals.has(Math.abs(c.seq[i] - c.seq[i - 1]))) newInts++;
+          }
+          if (newInts > bestNew) { bestNew = newInts; best = c; }
+        }
+        if (usedPats.has(best.pk) && deck.active.length > 0) break;
+        usedPats.add(best.pk);
+        for (let i = 1; i < best.seq.length; i++) coveredIntervals.add(Math.abs(best.seq[i] - best.seq[i - 1]));
+        deck.active.push({ notes: best.seq, pat: best.pk, clean: 0 });
+      }
+
+      const lastSig = recentSignatures[recentSignatures.length - 1];
+      let chosenEntry = null;
+      let fittedNotes = null;
+
+      // ~25% of the time, bring back a previously learned phrase for review
+      if (deck.learned.length > 0 && (deck.active.length === 0 || Math.random() < 0.25)) {
+        const revPool = deck.learned
+          .map(e => ({ e, fitted: fitToActive(e.notes) }))
+          .filter(x => x.fitted && `m:${x.fitted.join('-')}` !== lastSig);
+        if (revPool.length) {
+          const pick = revPool[Math.floor(Math.random() * revPool.length)];
+          chosenEntry = pick.e;
+          fittedNotes = pick.fitted;
         }
       }
 
-      let bestSeq = null;
-      const cands = [];
-      for (let attempt = 0; attempt < 14; attempt++) {
+      if (!fittedNotes && deck.active.length > 0) {
+        const actPool = deck.active
+          .map(e => ({ e, fitted: fitToActive(e.notes) }))
+          .filter(x => x.fitted);
+        const nonRepeat = actPool.filter(x => `m:${x.fitted.join('-')}` !== lastSig);
+        const pool = nonRepeat.length ? nonRepeat : actPool;
+        if (pool.length) {
+          // Slightly favor phrases with fewer clean tries so far
+          const weights = pool.map(x => (x.e.clean || 0) === 0 ? 2.0 : 1.0);
+          const totalW = weights.reduce((a, b) => a + b, 0);
+          let r = Math.random() * totalW;
+          let picked = pool[0];
+          for (let i = 0; i < pool.length; i++) {
+            r -= weights[i];
+            if (r <= 0) { picked = pool[i]; break; }
+          }
+          chosenEntry = picked.e;
+          fittedNotes = picked.fitted;
+        }
+      }
+
+      if (!fittedNotes) {
         const startNote = currentActiveNotes[Math.floor(Math.random() * currentActiveNotes.length)];
-        let seq = null;
-
-        if (currentSpec.hooks && currentSpec.len <= 5 && Math.random() < 0.42) {
-          const bank = currentSpec.len === 5 ? HOOKS_5 : (currentSpec.len === 4 ? HOOKS_4 : HOOKS_3);
-          const valid = bank
-            .map(h => h.map(off => startNote + off))
-            .filter(notes => notes.every(n => activeSet.has(n)));
-          if (valid.length) seq = valid[Math.floor(Math.random() * valid.length)];
-        }
-        if (!seq) {
-          seq = generateContourPhrase(currentActiveNotes, startNote, currentSpec.len);
-        }
-
-        const sig = `m:${seq.join('-')}`;
-        bestSeq = seq;
-        const lastSig = recentSignatures[recentSignatures.length - 1];
-        if (sig !== lastSig && (!recentSignatures.includes(sig) || attempt >= 8)) {
-          cands.push(seq);
-          if (cands.length >= 5) break;
-        }
+        fittedNotes = generateContourPhrase(currentActiveNotes, startNote, currentSpec.len);
+        chosenEntry = { notes: fittedNotes, pat: patKey(fittedNotes), clean: 0 };
       }
-      // Several fresh candidates: lean toward the one that practices your weaker intervals, degrees and directions
-      if (cands.length) bestSeq = pickWeighted(cands, s => phraseFeatureKeys(s, tonicMidi), undefined);
 
-      currentRoot = bestSeq[0];
-      promptNotes = bestSeq;
-      rememberSignature(`m:${bestSeq.join('-')}`);
-      promptTimes = (MELODY_RHYTHMS[bestSeq.length] || MELODY_RHYTHMS[3])[0].slice();
+      currentRoot = fittedNotes[0];
+      promptNotes = fittedNotes;
+      promptMeta.phraseRef = { deckKey, pat: chosenEntry.pat };
+      rememberSignature(`m:${fittedNotes.join('-')}`);
+      promptTimes = (MELODY_RHYTHMS[fittedNotes.length] || MELODY_RHYTHMS[3])[0].slice();
       phraseTargetLen = isPhraseBuilding() ? 2 : 0;
       stepIndex = 0;
+    }
+
+    function getPhraseDeckByKey(deckKey) {
+      if (!state.phraseDecks) state.phraseDecks = {};
+      if (!state.phraseDecks[deckKey] || !Array.isArray(state.phraseDecks[deckKey].active)) {
+        state.phraseDecks[deckKey] = { active: [], learned: [] };
+      }
+      return state.phraseDecks[deckKey];
     }
 
     function playLivingBacking(tonicMidi, when) {
@@ -6332,6 +6432,7 @@
         ready: incoming.ready || {},
         mastered: incoming.mastered || {},
         phraseKeyClean: incoming.phraseKeyClean || {},
+        phraseDecks: incoming.phraseDecks || {},
         keyHist: incoming.keyHist || {},
         fallback: incoming.fallback || null,
         struggle: incoming.struggle || null,
@@ -7287,6 +7388,7 @@
       state.ready = {};
       state.mastered = {};
       state.phraseKeyClean = {};
+      state.phraseDecks = {};
       state.keyHist = {};
       state.fallback = null;
       state.struggle = null;
