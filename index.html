@@ -175,7 +175,7 @@
     .info-cards {
       flex: 0 0 auto;
       display: grid;
-      grid-template-columns: 1.15fr 0.6fr 1.4fr;
+      grid-template-columns: minmax(165px, auto) auto 1fr;
       gap: 8px;
       padding-left: max(18px, env(safe-area-inset-left));
       padding-right: max(18px, env(safe-area-inset-right));
@@ -197,6 +197,7 @@
       letter-spacing: 0.05em;
       color: var(--muted);
       line-height: 1.1;
+      white-space: nowrap;
     }
     .info-card-val {
       font-size: 17px;
@@ -1806,7 +1807,7 @@
         <span id="cardTodayVal" class="info-card-val">0 done · 40 left</span>
       </div>
       <div class="info-card">
-        <span class="info-card-lbl">Accuracy</span>
+        <span class="info-card-lbl">Today's Accuracy</span>
         <span id="cardAccVal" class="info-card-val hi">—</span>
       </div>
       <div class="info-card">
@@ -1836,7 +1837,7 @@
   </div>
 
   <script>
-    const APP_VERSION = '2026-12-18.3';
+    const APP_VERSION = '2026-12-18.4';
 
     // =========================================================================
     // 1. Salamander Grand Piano & Synth Audio Engine + iOS Silent-Switch Bypass
@@ -3605,28 +3606,55 @@
 
     // Fresh start on the 28-step C-first hybrid ladder (ladder: 2). Preserves settings, daily goals, sync & mic calibration.
     function ensureLadderV2(st) {
-      if (st.ladder === 2) return;
-      Object.assign(st, {
-        ladder: 2,
-        skill: 0,
-        stats: {},
-        hist: {},
-        items: {},
-        reviews: {},
-        ready: {},
-        mastered: {},
-        phraseKeyClean: {},
-        phraseDecks: {},
-        keyHist: {},
-        seenPatterns: {},
-        diag: emptyDiagState(),
-        fallback: null,
-        struggle: null,
-        modeStore: {}
-      });
-      delete st.ladderArchive;
-      delete st.ladderNote;
-      delete st.quick;
+      const today = todayKey();
+      if (st.ladder !== 2) {
+        Object.assign(st, {
+          ladder: 2,
+          dailySyncedV2: true,
+          skill: 0,
+          stats: {},
+          hist: {},
+          items: {},
+          reviews: {},
+          ready: {},
+          mastered: {},
+          phraseKeyClean: {},
+          phraseDecks: {},
+          keyHist: {},
+          seenPatterns: {},
+          diag: emptyDiagState(),
+          fallback: null,
+          struggle: null,
+          modeStore: {},
+          daily: { day: today, rounds: 0, clean: 0, seconds: 0, celebrated: false }
+        });
+        delete st.ladderArchive;
+        delete st.ladderNote;
+        delete st.quick;
+        return;
+      }
+      if (!st.dailySyncedV2) {
+        st.dailySyncedV2 = true;
+        if (st.daily && st.daily.day === today) {
+          let todayRounds = 0, todayClean = 0;
+          if (st.hist && typeof st.hist === 'object') {
+            for (const arr of Object.values(st.hist)) {
+              if (!Array.isArray(arr)) continue;
+              for (const e of arr) {
+                if (e && e.day === today) {
+                  todayRounds++;
+                  if (e.ok) todayClean++;
+                }
+              }
+            }
+          }
+          if (st.daily.rounds > todayRounds) {
+            st.daily.rounds = todayRounds;
+            st.daily.clean = todayClean;
+            st.daily.celebrated = false;
+          }
+        }
+      }
     }
 
     function hydrateMasteryState(st) {

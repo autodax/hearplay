@@ -2,6 +2,10 @@
 
 What changed in each version, in plain language. Newest first.
 
+## 2026-12-18.4
+
+- **Clearer daily accuracy readout:** Renamed the keyboard screen's **Accuracy** box to **Today's Accuracy** and cleared any pre-update rounds from earlier today so your daily percentage reflects only your fresh-start rounds and updates responsively.
+
 ## 2026-12-18.3
 
 - **New 28-step C-first hybrid curriculum (Stage 1):** Stay in C longer (Chapters 1–4) with single notes, functional 2-note pairs (never random intervals), 3-note idioms, early chords (`I, V`, then `I, IV, V, vi`, then all seven), natural ungraded phrasing, melodies over moving chords, and 6–8 note dictation before expanding to F, G, and all 12 keys in Chapter 5.
