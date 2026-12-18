@@ -28,7 +28,7 @@ The first trial (`2026-12-18.1`, reverted in `2026-12-18.2`) felt too steep righ
 ### Confirmed Guardrails (Steve, Dec 18 2026)
 - **Accept any octave by default** on the on-screen keyboard (`midi % 12` pitch-class match, matching real-piano mic behavior), with an optional **"Require exact octave"** toggle in Settings (off by default).
 - **Single-octave chords, phrases & melodies first:** Single-note scale degrees can span octaves (`C3–C5` in Step 2), but all **chords, phrases, and melodies in Chapters 1–4 stay strictly inside one octave around middle C (`C4–C5`)** before expanding to additional octaves later in Chapter 5.
-- **Explicit 2-note phrase steps** before 3-note phrases whenever new scale degrees enter.
+- **Explicit 2-note functional-pair bridges (never random intervals):** Whenever new scale degrees enter, a dedicated 2-note step uses **in-key functional and tendency pairs only** (e.g., `1–3`, `3–5`, `5–1`; `7–1`, `2–1`, `5–7`, `5–2`; `4–3`, `6–5`, `4–6`, `6–1`)—never random intervals—before moving to 3-note chord idioms.
 - **Always build new 3+ note phrases step by step** (`2 of N → ... → full`, even in Clean mode) while a phrase is still being learned in the 3-phrase working set.
 - **One-time preview for brand-new phrases and chords:** The very first time a new chord or working-set phrase appears, play and light it once (with an immediate echo/imitation tap-back) before fading straight into **Hunt → Clean** retrieval. Never leave lit-key previews on permanently (avoids the expertise reversal effect / visual-memory shortcut).
 - **Ease in carried-over reviews** after migrating so `3/7/21`-day checks don't ambush the learner on day 1 of the new ladder.
@@ -53,20 +53,20 @@ The first trial (`2026-12-18.1`, reverted in `2026-12-18.2`) felt too steep righ
 | **Ch. 1** | **Key of C · Home Chord (`1, 3, 5`) & Beat Feel** | | |
 | 1 | Single notes: `1, 3, 5` around middle C | `C4` window | `m01` |
 | 2 | Single notes: `1, 3, 5` heard across octaves | Plays `C3–C5`; any matching `C/E/G` key accepted | `m02` |
-| 3 | Home-chord 2-note idioms (`1–3`, `3–5`, `5–1`, etc.) | Evenly spaced, `C4` centered | `m05` |
-| 4 | Home-chord 3-note idioms (`1–3–5`, `5–3–1`, `1–5–3`, `3–1–5`) | Evenly spaced, `C4` centered | `m12` |
+| 3 | Home-chord 2-note functional pairs (`1–3`, `3–5`, `5–1`, etc.) | Functional chord pairs only (never random intervals), one octave (`C4–C5`) | `m05` |
+| 4 | Home-chord 3-note idioms (`1–3–5`, `5–3–1`, `1–5–3`, `3–1–5`) | Evenly spaced, one octave (`C4–C5`) | `m12` |
 | 5 | Chord roots: `I` and `V` | Early harmony anchor | `m26c` |
 | 6 | Home-chord patterns with natural rhythm | 3–4 notes in `1, 3, 5` with bar phrasing | Quick check |
 | **Ch. 2** | **Key of C · Pull Toward Home (`7, 2`) & Cadence Phrases** | | |
 | 7 | Single notes: add `7` and `2` | `1, 2, 3, 5, 7` around `C4` | `m13` |
-| 8 | Two-note pull patterns (`7–1`, `2–1`, `5–7`, `5–2`) mixed with home notes | `1, 2, 3, 5, 7` | `m15` |
+| 8 | Two-note tendency & pull pairs (`7–1`, `2–1`, `5–7`, `5–2`) | In-key functional pairs only (never random intervals), one octave | `m15` |
 | 9 | Three-note pull idioms (`5–7–2`, `2–7–5`, `7–2–1`) | `1, 2, 3, 5, 7`, evenly spaced | `m16` (partial / quick check) |
 | 10 | Ending phrases with rhythm (`3–2–1`, `1–7–1`, `5–2–1`, `1–2–3`) | 3 notes with natural cadence holds | `m16` |
 | 11 | Chord tones: `I` and `V` triads | One at a time, then together | `m30c` / `m31c` (quick check) |
 | 12 | 3-note melodies over a soft `I` or `V` chord | Soft backing chord active | New |
 | **Ch. 3** | **Key of C · Color Notes (`4, 6`) & Full Harmony** | | |
 | 13 | Single notes: add `4` and `6` | Full 7-note scale around `C4` | `m18` |
-| 14 | Two-note color & neighbor patterns (`4–3`, `6–5`, `4–6`, `6–1`) | Full scale | `m19` |
+| 14 | Two-note color & resolution pairs (`4–3`, `6–5`, `4–6`, `6–1`) | In-key functional pairs only (never random intervals), one octave | `m19` |
 | 15 | Three-note color & neighbor idioms (`4–6–1`, `6–4–1`, `5–6–5`, `3–4–3`) | Full scale, with rhythm | `m19c3` |
 | 16 | Chord roots: `I, IV, V, vi` | The 4 core pop/folk chords | `m27c` (quick check with `vi`) |
 | 17 | Chord roots: all seven | `I–vii°` | `m28c` |
