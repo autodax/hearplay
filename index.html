@@ -1410,20 +1410,6 @@
             <span class="slider"></span>
           </label>
         </div>
-        <div class="p-row">
-          <label for="listenMomentsToggle">Listen-only moments</label>
-          <label class="switch">
-            <input id="listenMomentsToggle" type="checkbox" checked />
-            <span class="slider"></span>
-          </label>
-        </div>
-        <div class="p-row">
-          <label for="memPauseToggle">"Hear it in your head" pause</label>
-          <label class="switch">
-            <input id="memPauseToggle" type="checkbox" />
-            <span class="slider"></span>
-          </label>
-        </div>
       </section>
 
       <section class="p-card">
@@ -1828,7 +1814,7 @@
   </div>
 
   <script>
-    const APP_VERSION = '2026-12-18.1';
+    const APP_VERSION = '2026-12-18.2';
 
     // =========================================================================
     // 1. Salamander Grand Piano & Synth Audio Engine + iOS Silent-Switch Bypass
@@ -3290,328 +3276,81 @@
     const KEY_NAMES = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'G♭', 'G', 'A♭', 'A', 'B♭', 'B'];
     const currentScaleSteps = () => (SCALES[state.mode || 'major'] || SCALES.major).steps;
 
-    // Stage 1 ladder (Dec 2026): Gordon / Karpinski hybrid. Stay in C a long time, bring chords in early,
-    // build melodies from musical idioms by scale degree (never random walks), and give longer phrases natural rhythm.
-    // Degrees are 0-based scale steps (0 = 1, 4 = 5); negative = below home, 7+ = above (e.g. -3 = low 5, 8 = high 2).
-    const LADDER_VERSION = 2;
-    const C_OCTS = [3, 4, 5];
-    const ALL7 = [0, 1, 2, 3, 4, 5, 6];
-    const TOUR_KEYS = [10, 3, 8, 1, 6, 11, 4, 9, 2];
-    const G1 = '1 · Key of C: Home chord (1, 3, 5)';
-    const G2 = '2 · Key of C: Pull toward home (7, 2)';
-    const G3 = '3 · Key of C: Color notes (4, 6) & all chords';
-    const G4 = '4 · Key of C: Real melodies & progressions';
-    const G5 = '5 · Other keys';
-    const SPRINT_MIX = [
-      { w: 1,   kind: 'single', degs: ALL7, len: 1 },
-      { w: 2,   kind: 'phrase', bank: 'overIV', rhythm: true, degs: ALL7, lo: -3, hi: 8, len: 3 },
-      { w: 1,   kind: 'phrase', bank: 'four', rhythm: true, degs: ALL7, lo: -3, hi: 8, len: 4 },
-      { w: 1.5, kind: 'chord-change', progressions: true, chordDegs: [0, 3, 4, 5], len: 3 }
-    ];
-    const TOUR_MIX = [
-      { w: 1,   kind: 'single', degs: ALL7, len: 1 },
-      { w: 2,   kind: 'phrase', bank: 'five', rhythm: true, degs: ALL7, lo: -3, hi: 8, len: 5 },
-      { w: 1,   kind: 'phrase', bank: 'overIV', rhythm: true, degs: ALL7, lo: -3, hi: 8, len: 3 },
-      { w: 1.5, kind: 'chord-change', progressions: true, chordDegs: [0, 1, 3, 4, 5], len: 3 }
-    ];
-    const ALL_MIX = [
-      { w: 2,   kind: 'phrase', bank: 'five', rhythm: true, degs: ALL7, lo: -3, hi: 8, len: 5 },
-      { w: 1,   kind: 'phrase', bank: 'moving', rhythm: true, degs: ALL7, lo: -3, hi: 8, len: 6 },
-      { w: 1,   kind: 'phrase', bank: 'long', rhythm: true, degs: ALL7, lo: -3, hi: 8, len: 7 },
-      { w: 1.5, kind: 'chord-change', progressions: true, chordDegs: [0, 1, 3, 4, 5], len: 3 },
-      { w: 0.5, kind: 'chord-root', chordDegs: ALL7, inversions: true, len: 1 }
-    ];
     const FRONTIER = [
-      // Chapter 1 · Key of C — home chord (1, 3, 5) & beat feel
-      { id: 'L01', group: G1, label: 'Single notes: 1, 3, 5 · middle C', kind: 'single', degs: [0, 2, 4], keys: [0], octs: [4], len: 1 },
-      { id: 'L02', group: G1, label: 'Single notes: 1, 3, 5 · all octaves',     kind: 'single', degs: [0, 2, 4], keys: [0], octs: C_OCTS, multiOctave: true, len: 1 },
-      { id: 'L03', group: G1, label: 'Home-chord patterns (1–3–5, 5–3–1)',      kind: 'phrase', bank: 'tonic', degs: [0, 2, 4], lo: -3, hi: 7, keys: [0], octs: C_OCTS, len: 3 },
-      { id: 'L04', group: G1, label: 'Chord roots: I and V',                    kind: 'chord-root', chordDegs: [0, 4], keys: [0], octs: C_OCTS, len: 1 },
-      { id: 'L05', group: G1, label: 'Home-chord patterns with rhythm',         kind: 'phrase', bank: 'tonicRhythm', rhythm: true, degs: [0, 2, 4], lo: -3, hi: 7, keys: [0], octs: C_OCTS, len: 4 },
+      // Chapter 1 · Key of C — Tonic (1, 3, 5) · C3–C5
+      { id: 'm01',  group: '1 · Key of C: Tonic (1, 3, 5) · C3–C5', label: 'Single notes: 1, 3, 5 · C4',      kind: 'single', degs: [0, 2, 4], keys: [0], octs: [4], len: 1 },
+      { id: 'm02',  group: '1 · Key of C: Tonic (1, 3, 5) · C3–C5', label: 'Single notes: 1, 3, 5 · C',       kind: 'single', degs: [0, 2, 4], keys: [0], octs: [3, 4, 5], multiOctave: true, len: 1 },
+      { id: 'm05',  group: '1 · Key of C: Tonic (1, 3, 5) · C3–C5', label: 'Two notes: 1, 3, 5 · C',          kind: 'phrase', degs: [0, 2, 4], keys: [0], octs: [3, 4, 5], len: 2 },
+      { id: 'm12',  group: '1 · Key of C: Tonic (1, 3, 5) · C3–C5', label: 'Three notes: 1, 3, 5 · C',        kind: 'phrase', degs: [0, 2, 4], keys: [0], octs: [3, 4, 5], len: 3 },
 
-      // Chapter 2 · Key of C — the pull toward home (7, 2)
-      { id: 'L06', group: G2, label: 'Single notes: add 7 and 2',               kind: 'single', degs: [0, 1, 2, 4, 6], keys: [0], octs: C_OCTS, len: 1 },
-      { id: 'L07', group: G2, label: 'Pull patterns (5–7–2, 7–2–1)',             kind: 'phrase', bank: 'dominant', degs: [0, 1, 2, 4, 6], lo: -3, hi: 8, keys: [0], octs: C_OCTS, len: 3 },
-      { id: 'L08', group: G2, label: 'Ending phrases with rhythm (3–2–1)',       kind: 'phrase', bank: 'cadence', rhythm: true, degs: [0, 1, 2, 4, 6], lo: -3, hi: 8, keys: [0], octs: C_OCTS, len: 3 },
-      { id: 'L09', group: G2, label: 'Chord tones: I and V',                     kind: 'mixed', keys: [0], octs: C_OCTS, len: 3, mix: [
-          { w: 1, kind: 'chord-build', chordDegs: [0, 4], arpeggio: true, len: 3 },
-          { w: 1, kind: 'chord-build', chordDegs: [0, 4], len: 3 }
-        ] },
-      { id: 'L10', group: G2, label: 'Melodies over a soft I or V chord',        kind: 'phrase', bank: 'overIV', rhythm: true, degs: [0, 1, 2, 4, 6], lo: -3, hi: 8, keys: [0], octs: C_OCTS, len: 3 },
+      // Chapter 2 · Key of C — Dominant (7, 2), Subdominant (4, 6) & Melodies · C3–C5
+      { id: 'm13',   group: '2 · Key of C: Full Scale & Melodies · C3–C5', label: 'Single notes: add 7 & 2 · C',    kind: 'single', degs: [0, 1, 2, 4, 6], keys: [0], octs: [3, 4, 5], len: 1 },
+      { id: 'm15',   group: '2 · Key of C: Full Scale & Melodies · C3–C5', label: 'Two notes: 1, 2, 3, 5, 7 · C',   kind: 'phrase', degs: [0, 1, 2, 4, 6], keys: [0], octs: [3, 4, 5], len: 2 },
+      { id: 'm16',   group: '2 · Key of C: Full Scale & Melodies · C3–C5', label: 'Three notes: 1, 2, 3, 5, 7 · C', kind: 'phrase', degs: [0, 1, 2, 4, 6], keys: [0], octs: [3, 4, 5], len: 3, hooks: true },
+      { id: 'm18',   group: '2 · Key of C: Full Scale & Melodies · C3–C5', label: 'Single notes: add 4 & 6 · C',    kind: 'single', degs: [0, 1, 2, 3, 4, 5, 6], keys: [0], octs: [3, 4, 5], len: 1 },
+      { id: 'm19',   group: '2 · Key of C: Full Scale & Melodies · C3–C5', label: 'Two notes: full scale · C',      kind: 'phrase', degs: [0, 1, 2, 3, 4, 5, 6], keys: [0], octs: [3, 4, 5], len: 2 },
+      { id: 'm19c3', group: '2 · Key of C: Full Scale & Melodies · C3–C5', label: 'Three notes: full scale · C',    kind: 'phrase', degs: [0, 1, 2, 3, 4, 5, 6], keys: [0], octs: [3, 4, 5], len: 3, hooks: true },
+      { id: 'm19c4', group: '2 · Key of C: Full Scale & Melodies · C3–C5', label: 'Four-note melodies · C',         kind: 'phrase', degs: [0, 1, 2, 3, 4, 5, 6], keys: [0], octs: [3, 4, 5], len: 4, hooks: true },
+      { id: 'm19c5', group: '2 · Key of C: Full Scale & Melodies · C3–C5', label: 'Five-note melodies · C',         kind: 'phrase', degs: [0, 1, 2, 3, 4, 5, 6], keys: [0], octs: [3, 4, 5], len: 5, hooks: true },
 
-      // Chapter 3 · Key of C — color notes (4, 6) & all the chords
-      { id: 'L11', group: G3, label: 'Single notes: add 4 and 6',                kind: 'single', degs: ALL7, keys: [0], octs: C_OCTS, len: 1 },
-      { id: 'L12', group: G3, label: 'Color patterns (4–6–1, 5–6–5)',            kind: 'phrase', bank: 'subdominant', degs: ALL7, lo: -3, hi: 8, keys: [0], octs: C_OCTS, len: 3 },
-      { id: 'L13', group: G3, label: 'Chord roots: I, IV, V, vi',                kind: 'chord-root', chordDegs: [0, 3, 4, 5], keys: [0], octs: C_OCTS, len: 1 },
-      { id: 'L14', group: G3, label: 'Chord roots: all seven',                   kind: 'chord-root', chordDegs: ALL7, keys: [0], octs: C_OCTS, len: 1 },
-      { id: 'L15', group: G3, label: 'Four-note melodies with rhythm',           kind: 'phrase', bank: 'four', rhythm: true, degs: ALL7, lo: -3, hi: 8, keys: [0], octs: C_OCTS, len: 4 },
-      { id: 'L16', group: G3, label: 'Chord tones & inversions: I, IV, V, vi',   kind: 'mixed', keys: [0], octs: C_OCTS, len: 3, mix: [
-          { w: 1, kind: 'chord-root', chordDegs: [0, 3, 4, 5], inversions: true, len: 1 },
-          { w: 1, kind: 'chord-build', chordDegs: [0, 3, 4, 5], len: 3 }
-        ] },
+      // Chapter 3 · Double Back to F & G · C3–C5
+      { id: 'm03f',  group: '3 · Keys of F & G · C3–C5', label: 'Single notes: 1, 3, 5 · F',       kind: 'single', degs: [0, 2, 4], keys: [5], octs: [3, 4, 5], len: 1 },
+      { id: 'm18f',  group: '3 · Keys of F & G · C3–C5', label: 'Single notes: full scale · F',    kind: 'single', degs: [0, 1, 2, 3, 4, 5, 6], keys: [5], octs: [3, 4, 5], len: 1 },
+      { id: 'm19f',  group: '3 · Keys of F & G · C3–C5', label: 'Two notes: full scale · F',       kind: 'phrase', degs: [0, 1, 2, 3, 4, 5, 6], keys: [5], octs: [3, 4, 5], len: 2 },
+      { id: 'm19f3', group: '3 · Keys of F & G · C3–C5', label: 'Three notes: full scale · F',     kind: 'phrase', degs: [0, 1, 2, 3, 4, 5, 6], keys: [5], octs: [3, 4, 5], len: 3, hooks: true },
+      { id: 'm19f4', group: '3 · Keys of F & G · C3–C5', label: 'Four-note melodies · F',          kind: 'phrase', degs: [0, 1, 2, 3, 4, 5, 6], keys: [5], octs: [3, 4, 5], len: 4, hooks: true },
+      { id: 'm19f5', group: '3 · Keys of F & G · C3–C5', label: 'Five-note melodies · F',          kind: 'phrase', degs: [0, 1, 2, 3, 4, 5, 6], keys: [5], octs: [3, 4, 5], len: 5, hooks: true },
+      { id: 'm03g',  group: '3 · Keys of F & G · C3–C5', label: 'Single notes: 1, 3, 5 · G',       kind: 'single', degs: [0, 2, 4], keys: [7], octs: [3, 4, 5], len: 1 },
+      { id: 'm18g',  group: '3 · Keys of F & G · C3–C5', label: 'Single notes: full scale · G',    kind: 'single', degs: [0, 1, 2, 3, 4, 5, 6], keys: [7], octs: [3, 4, 5], len: 1 },
+      { id: 'm19g',  group: '3 · Keys of F & G · C3–C5', label: 'Two notes: full scale · G',       kind: 'phrase', degs: [0, 1, 2, 3, 4, 5, 6], keys: [7], octs: [3, 4, 5], len: 2 },
+      { id: 'm19g3', group: '3 · Keys of F & G · C3–C5', label: 'Three notes: full scale · G',     kind: 'phrase', degs: [0, 1, 2, 3, 4, 5, 6], keys: [7], octs: [3, 4, 5], len: 3, hooks: true },
+      { id: 'm19g4', group: '3 · Keys of F & G · C3–C5', label: 'Four-note melodies · G',          kind: 'phrase', degs: [0, 1, 2, 3, 4, 5, 6], keys: [7], octs: [3, 4, 5], len: 4, hooks: true },
+      { id: 'm19g5', group: '3 · Keys of F & G · C3–C5', label: 'Five-note melodies · G',          kind: 'phrase', degs: [0, 1, 2, 3, 4, 5, 6], keys: [7], octs: [3, 4, 5], len: 5, hooks: true },
 
-      // Chapter 4 · Key of C — real-style melodies & chord progressions
-      { id: 'L17', group: G4, label: 'Five-note melodies',                       kind: 'phrase', bank: 'five', rhythm: true, degs: ALL7, lo: -3, hi: 8, keys: [0], octs: C_OCTS, len: 5 },
-      { id: 'L18', group: G4, label: 'Chord progressions (2–3 chords)',          kind: 'chord-change', progressions: true, chordDegs: [0, 1, 3, 4, 5], keys: [0], octs: C_OCTS, len: 3 },
-      { id: 'L19', group: G4, label: 'Six-note melodies over moving chords',     kind: 'phrase', bank: 'moving', rhythm: true, degs: ALL7, lo: -3, hi: 8, keys: [0], octs: C_OCTS, len: 6 },
-      { id: 'L20', group: G4, label: 'Longer melodies (6–8 notes)',              kind: 'phrase', bank: 'long', rhythm: true, degs: ALL7, lo: -3, hi: 8, keys: [0], octs: C_OCTS, len: 7 },
-      { id: 'L21', group: G4, label: 'Outside color notes (♭7, ♯4, ♭3) · optional', kind: 'single', degs: ALL7, chromatic: [10, 6, 3], optional: true, keys: [0], octs: C_OCTS, len: 1 },
+      // Chapter 4 · All 12 Keys & Melodies — Full Octaves C2–C7 (MLT circle of 4ths: B♭ → E♭ → A♭ → D♭ → F♯ → B → E → A → D, then all 12)
+      { id: 'm20bb', group: '4 · All 12 Keys & Melodies · C2–C7', label: 'Single notes: full scale · B♭', kind: 'single', degs: [0, 1, 2, 3, 4, 5, 6], keys: [10], octs: [2, 3, 4, 5, 6], len: 1 },
+      { id: 'm20eb', group: '4 · All 12 Keys & Melodies · C2–C7', label: 'Single notes: full scale · E♭', kind: 'single', degs: [0, 1, 2, 3, 4, 5, 6], keys: [3],  octs: [2, 3, 4, 5, 6], len: 1 },
+      { id: 'm20ab', group: '4 · All 12 Keys & Melodies · C2–C7', label: 'Single notes: full scale · A♭', kind: 'single', degs: [0, 1, 2, 3, 4, 5, 6], keys: [8],  octs: [2, 3, 4, 5, 6], len: 1 },
+      { id: 'm20db', group: '4 · All 12 Keys & Melodies · C2–C7', label: 'Single notes: full scale · D♭', kind: 'single', degs: [0, 1, 2, 3, 4, 5, 6], keys: [1],  octs: [2, 3, 4, 5, 6], len: 1 },
+      { id: 'm20fs', group: '4 · All 12 Keys & Melodies · C2–C7', label: 'Single notes: full scale · F♯', kind: 'single', degs: [0, 1, 2, 3, 4, 5, 6], keys: [6],  octs: [2, 3, 4, 5, 6], len: 1 },
+      { id: 'm20b',  group: '4 · All 12 Keys & Melodies · C2–C7', label: 'Single notes: full scale · B',  kind: 'single', degs: [0, 1, 2, 3, 4, 5, 6], keys: [11], octs: [2, 3, 4, 5, 6], len: 1 },
+      { id: 'm20e',  group: '4 · All 12 Keys & Melodies · C2–C7', label: 'Single notes: full scale · E',  kind: 'single', degs: [0, 1, 2, 3, 4, 5, 6], keys: [4],  octs: [2, 3, 4, 5, 6], len: 1 },
+      { id: 'm20a',  group: '4 · All 12 Keys & Melodies · C2–C7', label: 'Single notes: full scale · A',  kind: 'single', degs: [0, 1, 2, 3, 4, 5, 6], keys: [9],  octs: [2, 3, 4, 5, 6], len: 1 },
+      { id: 'm20d',  group: '4 · All 12 Keys & Melodies · C2–C7', label: 'Single notes: full scale · D',  kind: 'single', degs: [0, 1, 2, 3, 4, 5, 6], keys: [2],  octs: [2, 3, 4, 5, 6], len: 1 },
+      { id: 'm20',   group: '4 · All 12 Keys & Melodies · C2–C7', label: 'Single notes: all 12 keys',         kind: 'single', degs: [0, 1, 2, 3, 4, 5, 6], keys: 'all', octs: [2, 3, 4, 5, 6], len: 1 },
+      { id: 'm21',   group: '4 · All 12 Keys & Melodies · C2–C7', label: 'Two notes: full scale, any key',    kind: 'phrase', degs: [0, 1, 2, 3, 4, 5, 6], keys: 'all', octs: [2, 3, 4, 5, 6], len: 2 },
+      { id: 'm22',   group: '4 · All 12 Keys & Melodies · C2–C7', label: 'Three notes: full scale, any key',  kind: 'phrase', degs: [0, 1, 2, 3, 4, 5, 6], keys: 'all', octs: [2, 3, 4, 5, 6], len: 3, hooks: true },
+      { id: 'm23',   group: '4 · All 12 Keys & Melodies · C2–C7', label: 'Four-note melodies',                kind: 'phrase', degs: [0, 1, 2, 3, 4, 5, 6], keys: 'all', octs: [2, 3, 4, 5, 6], len: 4, hooks: true },
+      { id: 'm24',   group: '4 · All 12 Keys & Melodies · C2–C7', label: 'Five-note melodies',                kind: 'phrase', degs: [0, 1, 2, 3, 4, 5, 6], keys: 'all', octs: [2, 3, 4, 5, 6], len: 5, hooks: true },
+      { id: 'm25',   group: '4 · All 12 Keys & Melodies · C2–C7', label: 'Six-note melodies',                 kind: 'phrase', degs: [0, 1, 2, 3, 4, 5, 6], keys: 'all', octs: [2, 3, 4, 5, 6], len: 6 },
 
-      // Chapter 5 · Fast transfer to other keys
-      { id: 'L22', group: G5, label: 'Key of F sprint',                          kind: 'mixed', keys: [5], octs: C_OCTS, len: 3, mix: SPRINT_MIX },
-      { id: 'L23', group: G5, label: 'Key of G sprint',                          kind: 'mixed', keys: [7], octs: C_OCTS, len: 3, mix: SPRINT_MIX },
-      { id: 'L24', group: G5, label: 'Key tour: B♭ E♭ A♭ D♭ F♯ B E A D',          kind: 'mixed', keys: TOUR_KEYS, octs: C_OCTS, len: 3, mix: TOUR_MIX },
-      { id: 'L25', group: G5, label: 'All 12 keys: melodies & progressions',     kind: 'mixed', keys: 'all', octs: C_OCTS, len: 3, mix: ALL_MIX }
+      // Chapter 5 · Chords & Harmony — Key of C first, then F & G, then All 12 Keys · C2–C7
+      { id: 'm26c', group: '5 · Chords & Harmony (Key of C) · C2–C7',   label: 'Chord roots: I and V · C',             kind: 'chord-root',   chordDegs: [0, 4], keys: [0], octs: [2, 3, 4, 5, 6], len: 1 },
+      { id: 'm27c', group: '5 · Chords & Harmony (Key of C) · C2–C7',   label: 'Chord roots: I, IV, V · C',            kind: 'chord-root',   chordDegs: [0, 3, 4], keys: [0], octs: [2, 3, 4, 5, 6], len: 1 },
+      { id: 'm28c', group: '5 · Chords & Harmony (Key of C) · C2–C7',   label: 'Chord roots: all seven · C',           kind: 'chord-root',   chordDegs: [0, 1, 2, 3, 4, 5, 6], keys: [0], octs: [2, 3, 4, 5, 6], len: 1 },
+      { id: 'm29c', group: '5 · Chords & Harmony (Key of C) · C2–C7',   label: 'Chord roots: inversions · C',          kind: 'chord-root',   chordDegs: [0, 1, 2, 3, 4, 5, 6], inversions: true, keys: [0], octs: [2, 3, 4, 5, 6], len: 1 },
+      { id: 'm30c', group: '5 · Chords & Harmony (Key of C) · C2–C7',   label: 'Chord tones: one at a time · C',       kind: 'chord-build',  chordDegs: [0, 3, 4], arpeggio: true, keys: [0], octs: [2, 3, 4, 5, 6], len: 3 },
+      { id: 'm31c', group: '5 · Chords & Harmony (Key of C) · C2–C7',   label: 'Chord tones: together, I IV V · C',    kind: 'chord-build',  chordDegs: [0, 3, 4], keys: [0], octs: [2, 3, 4, 5, 6], len: 3 },
+      { id: 'm32c', group: '5 · Chords & Harmony (Key of C) · C2–C7',   label: 'Chord tones: together, any chord · C', kind: 'chord-build',  chordDegs: [0, 1, 2, 3, 4, 5, 6], keys: [0], octs: [2, 3, 4, 5, 6], len: 3 },
+      { id: 'm33c', group: '5 · Chords & Harmony (Key of C) · C2–C7',   label: 'Chord changes · C',                    kind: 'chord-change', chordDegs: [0, 1, 2, 3, 4, 5], keys: [0], octs: [2, 3, 4, 5, 6], len: 2 },
+
+      { id: 'm27f', group: '6 · Chords in F, G & All 12 Keys · C2–C7',  label: 'Chord roots: I, IV, V · F',            kind: 'chord-root',   chordDegs: [0, 3, 4], keys: [5], octs: [2, 3, 4, 5, 6], len: 1 },
+      { id: 'm28f', group: '6 · Chords in F, G & All 12 Keys · C2–C7',  label: 'Chord roots: all seven · F',           kind: 'chord-root',   chordDegs: [0, 1, 2, 3, 4, 5, 6], keys: [5], octs: [2, 3, 4, 5, 6], len: 1 },
+      { id: 'm31f', group: '6 · Chords in F, G & All 12 Keys · C2–C7',  label: 'Chord tones: together, I IV V · F',    kind: 'chord-build',  chordDegs: [0, 3, 4], keys: [5], octs: [2, 3, 4, 5, 6], len: 3 },
+      { id: 'm33f', group: '6 · Chords in F, G & All 12 Keys · C2–C7',  label: 'Chord changes · F',                    kind: 'chord-change', chordDegs: [0, 1, 2, 3, 4, 5], keys: [5], octs: [2, 3, 4, 5, 6], len: 2 },
+      { id: 'm27g', group: '6 · Chords in F, G & All 12 Keys · C2–C7',  label: 'Chord roots: I, IV, V · G',            kind: 'chord-root',   chordDegs: [0, 3, 4], keys: [7], octs: [2, 3, 4, 5, 6], len: 1 },
+      { id: 'm28g', group: '6 · Chords in F, G & All 12 Keys · C2–C7',  label: 'Chord roots: all seven · G',           kind: 'chord-root',   chordDegs: [0, 1, 2, 3, 4, 5, 6], keys: [7], octs: [2, 3, 4, 5, 6], len: 1 },
+      { id: 'm31g', group: '6 · Chords in F, G & All 12 Keys · C2–C7',  label: 'Chord tones: together, I IV V · G',    kind: 'chord-build',  chordDegs: [0, 3, 4], keys: [7], octs: [2, 3, 4, 5, 6], len: 3 },
+      { id: 'm33g', group: '6 · Chords in F, G & All 12 Keys · C2–C7',  label: 'Chord changes · G',                    kind: 'chord-change', chordDegs: [0, 1, 2, 3, 4, 5], keys: [7], octs: [2, 3, 4, 5, 6], len: 2 },
+
+      { id: 'm27',  group: '6 · Chords in F, G & All 12 Keys · C2–C7',  label: 'Chord roots: I, IV, V · all 12 keys',  kind: 'chord-root',   chordDegs: [0, 3, 4], keys: 'all', octs: [2, 3, 4, 5, 6], len: 1 },
+      { id: 'm28',  group: '6 · Chords in F, G & All 12 Keys · C2–C7',  label: 'Chord roots: all seven · all 12',      kind: 'chord-root',   chordDegs: [0, 1, 2, 3, 4, 5, 6], keys: 'all', octs: [2, 3, 4, 5, 6], len: 1 },
+      { id: 'm29',  group: '6 · Chords in F, G & All 12 Keys · C2–C7',  label: 'Chord roots: inversions · all 12',     kind: 'chord-root',   chordDegs: [0, 1, 2, 3, 4, 5, 6], inversions: true, keys: 'all', octs: [2, 3, 4, 5, 6], len: 1 },
+      { id: 'm30',  group: '6 · Chords in F, G & All 12 Keys · C2–C7',  label: 'Chord tones: one at a time · all 12',  kind: 'chord-build',  chordDegs: [0, 3, 4], arpeggio: true, keys: 'all', octs: [2, 3, 4, 5, 6], len: 3 },
+      { id: 'm31',  group: '6 · Chords in F, G & All 12 Keys · C2–C7',  label: 'Chord tones: together, I IV V · all 12', kind: 'chord-build', chordDegs: [0, 3, 4], keys: 'all', octs: [2, 3, 4, 5, 6], len: 3 },
+      { id: 'm32',  group: '6 · Chords in F, G & All 12 Keys · C2–C7',  label: 'Chord tones: together, any chord',     kind: 'chord-build',  chordDegs: [0, 1, 2, 3, 4, 5, 6], keys: 'all', octs: [2, 3, 4, 5, 6], len: 3 },
+      { id: 'm33',  group: '6 · Chords in F, G & All 12 Keys · C2–C7',  label: 'Chord changes · all 12 keys',          kind: 'chord-change', chordDegs: [0, 1, 2, 3, 4, 5], keys: 'all', octs: [2, 3, 4, 5, 6], len: 2 }
     ];
-
-    // How old (Nov–Dec 2026) step ids carry over: `from` = all must be earned to count as earned here;
-    // `partial` = any earned gives this step a short quick check instead.
-    const LADDER_MAP = {
-      L01: { from: ['m01'] },
-      L02: { from: ['m02'] },
-      L03: { from: ['m12'], partial: ['m05'] },
-      L04: { from: ['m26c'] },
-      L06: { from: ['m13'] },
-      L07: { from: ['m15'] },
-      L08: { from: ['m16'] },
-      L09: { partial: ['m30c', 'm31c'] },
-      L11: { from: ['m18'] },
-      L12: { from: ['m19c3'], partial: ['m19'] },
-      L13: { from: ['m27c'] },
-      L14: { from: ['m28c'] },
-      L15: { from: ['m19c4'] },
-      L16: { from: ['m29c', 'm32c'], partial: ['m29c', 'm31c', 'm32c'] },
-      L17: { from: ['m19c5'] },
-      L18: { from: ['m33c'] },
-      L22: { from: ['m19f5', 'm33f'], partial: ['m19f5', 'm33f', 'm31f'] },
-      L23: { from: ['m19g5', 'm33g'], partial: ['m19g5', 'm33g', 'm31g'] },
-      L24: { partial: ['m20d'] },
-      L25: { from: ['m25', 'm33'], partial: ['m24', 'm23', 'm33'] }
-    };
-    const QUICK_N = 10;
-
-    // Scale-degree index (any octave) -> MIDI, in the active musical mode
-    function degToMidi(t, d) {
-      const s = currentScaleSteps();
-      return t + 12 * Math.floor(d / 7) + s[((d % 7) + 7) % 7];
-    }
-
-    // Idiom banks (scale degrees, so every mode and key works the same way)
-    const TONIC_2 = [[0, 2], [2, 0], [0, 4], [4, 0], [2, 4], [4, 2], [4, 7], [7, 4], [-3, 0], [0, -3]];
-    const TONIC_3 = [[0, 2, 4], [4, 2, 0], [0, 4, 2], [2, 0, 4], [2, 4, 7], [7, 4, 2], [4, 2, 4], [0, 4, 7], [7, 4, 0],
-      [-3, 0, 2], [2, 0, -3], [4, 0, 2], [0, 2, 0], [4, 7, 4], [2, 4, 2], [-3, 0, 4]];
-    const TONIC_4 = [[0, 2, 4, 7], [7, 4, 2, 0], [0, 4, 2, 0], [4, 2, 0, -3], [-3, 0, 2, 4], [2, 4, 2, 0], [4, 4, 2, 0],
-      [0, 2, 4, 2], [7, 4, 4, 0], [-3, 0, 4, 2], [2, 0, -3, 0], [0, 0, 4, 4], [4, 7, 4, 2], [2, 2, 0, 0]];
-    const DOMINANT_3 = [[-3, -1, 1], [1, -1, -3], [-1, 1, 0], [1, -1, 0], [4, 6, 8], [8, 6, 4], [6, 8, 7], [4, 6, 7],
-      [-3, -1, 0], [1, 4, 6], [6, 4, 1], [-1, 1, 4], [4, 1, -1], [8, 6, 7]];
-    const CADENCE = [[2, 1, 0], [0, -1, 0], [4, 1, 0], [0, 1, 2], [4, 6, 7], [7, 6, 7], [1, -1, 0], [2, 1, 1, 0],
-      [4, 2, 1, 0], [2, 1, -1, 0], [0, 1, 2, 2], [4, 1, 2, 0], [7, 6, 6, 7], [2, 2, 1, 0]];
-    const OVER_IV = [
-      { n: [0, 2, 4], c: 0 }, { n: [4, 2, 0], c: 0 }, { n: [2, 4, 7], c: 0 }, { n: [7, 4, 2], c: 0 }, { n: [0, 4, 2], c: 0 },
-      { n: [2, 0, -3], c: 0 }, { n: [4, 7, 4], c: 0 }, { n: [-3, 0, 2], c: 0 }, { n: [0, 1, 2], c: 0 }, { n: [2, 1, 0], c: 0 },
-      { n: [-3, -1, 1], c: 4 }, { n: [1, -1, -3], c: 4 }, { n: [4, 6, 8], c: 4 }, { n: [8, 6, 4], c: 4 }, { n: [1, 4, 6], c: 4 },
-      { n: [6, 4, 1], c: 4 }, { n: [-1, 1, 4], c: 4 }, { n: [4, 1, -1], c: 4 }, { n: [1, 2, 1], c: 4 }, { n: [6, 8, 6], c: 4 }
-    ];
-    const SUBDOM = [[3, 5, 7], [5, 3, 0], [4, 5, 4], [2, 3, 2], [5, 4, 3], [0, 3, 5], [7, 5, 3], [3, 5, 4], [5, 4, 2],
-      [0, -2, -3], [-3, -2, 0], [3, 2, 0], [7, 5, 4], [4, 3, 2], [2, 3, 4], [-2, 0, 3], [3, 2, 1, 0], [5, 4, 3, 2],
-      [0, 3, 5, 4], [7, 5, 3, 2], [4, 5, 4, 2], [2, 3, 2, 0]];
-    const FOUR = [[0, 2, 4, 2], [4, 3, 2, 0], [0, 1, 2, 0], [2, 3, 4, 2], [4, 5, 4, 2], [7, 6, 5, 4], [0, 4, 5, 4],
-      [0, 2, 1, 0], [2, 1, -1, 0], [-3, 0, 1, 2], [4, 6, 8, 7], [7, 4, 5, 4], [3, 2, 1, 0], [0, -1, 0, 2], [4, 7, 6, 7],
-      [2, 4, 3, 2], [0, 3, 2, 0], [5, 4, 2, 0], [4, 4, 5, 4], [2, 2, 3, 4]];
-    const FIVE = [[0, 1, 2, 3, 4], [4, 3, 2, 1, 0], [0, 2, 4, 2, 0], [2, 1, 0, 1, 2], [0, 0, 4, 4, 5], [4, 5, 4, 3, 2],
-      [2, 3, 4, 2, 0], [0, 2, 1, -1, 0], [4, 2, 3, 1, 0], [7, 4, 5, 6, 7], [0, 4, 3, 2, 0], [-3, 0, 2, 1, 0],
-      [4, 7, 6, 5, 4], [2, 4, 3, 2, 0], [0, 1, 2, 4, 2], [4, 3, 2, 3, 4], [7, 6, 5, 4, 2], [0, -1, 0, 2, 4],
-      [2, 2, 3, 4, 4], [4, 4, 3, 2, 2], [5, 4, 3, 2, 0], [0, 0, 1, 2, 0]];
-    const CELLS2 = [[0, 2], [2, 4], [4, 2], [2, 0], [4, 7], [7, 4], [1, 0], [-1, 0], [6, 7], [3, 2], [5, 4], [4, 5],
-      [1, 2], [3, 4], [0, 1], [2, 1], [4, 3], [0, -1], [4, 6], [5, 7], [7, 5]];
-    const CHORD_PAIRS = [[0, 4], [3, 0], [0, 5], [4, 0], [0, 3], [5, 4], [1, 4], [3, 4]];
-    const PROGRESSIONS = [[0, 3], [0, 4], [3, 4], [4, 0], [3, 0], [0, 5], [5, 3], [1, 4], [4, 5], [0, 3, 4], [0, 5, 3],
-      [1, 4, 0], [3, 4, 0], [0, 4, 5], [5, 3, 4], [0, 1, 4], [5, 1, 4], [0, 3, 0], [0, 4, 0]];
-
-    const pickOne = arr => arr[Math.floor(Math.random() * arr.length)];
-    const mod7 = d => ((d % 7) + 7) % 7;
-    const isStableDeg = d => { const m = mod7(d); return m === 0 || m === 2 || m === 4; };
-
-    function stitchDegs(poolA, poolB) {
-      for (let a = 0; a < 40; a++) {
-        const x = pickOne(poolA);
-        const y = pickOne(poolB);
-        const gap = Math.abs(y[0] - x[x.length - 1]);
-        if (gap <= 2 && isStableDeg(y[y.length - 1])) return x.concat(y);
-      }
-      return null;
-    }
-
-    function chordFigure(c, lo, hi, near) {
-      const set = [mod7(c), mod7(c + 2), mod7(c + 4)];
-      const tones = [];
-      for (let d = lo; d <= hi; d++) if (set.includes(mod7(d))) tones.push(d);
-      let starts = near === null ? tones : tones.filter(d => Math.abs(d - near) <= 2);
-      if (!starts.length && near !== null) starts = tones.filter(d => Math.abs(d - near) <= 3);
-      if (!starts.length) return null;
-      const s0 = pickOne(starts);
-      const figs = [];
-      const up = tones.filter(d => d > s0).slice(0, 2);
-      const dn = tones.filter(d => d < s0).slice(-2).reverse();
-      if (up.length === 2) figs.push([s0, up[0], up[1]]);
-      if (dn.length === 2) figs.push([s0, dn[0], dn[1]]);
-      [1, -1].forEach(x => { if (s0 + x >= lo && s0 + x <= hi) figs.push([s0, s0 + x, s0]); });
-      [2, -2].forEach(x => { if (tones.includes(s0 + x)) figs.push([s0, s0 + x / 2, s0 + x]); });
-      if (up.length) figs.push([s0, up[0], s0]);
-      if (dn.length) figs.push([s0, dn[0], s0]);
-      return figs.length ? pickOne(figs) : null;
-    }
-
-    function drawBankDegs(spec) {
-      const lo = typeof spec.lo === 'number' ? spec.lo : -3;
-      const hi = typeof spec.hi === 'number' ? spec.hi : 8;
-      switch (spec.bank) {
-        case 'tonic': return { degs: pickOne(Math.random() < 0.4 ? TONIC_2 : TONIC_3) };
-        case 'tonicRhythm': return { degs: pickOne(Math.random() < 0.5 ? TONIC_3 : TONIC_4) };
-        case 'dominant': return { degs: pickOne(Math.random() < 0.65 ? DOMINANT_3 : TONIC_3) };
-        case 'cadence': return { degs: pickOne(CADENCE) };
-        case 'overIV': { const e = pickOne(OVER_IV); return { degs: e.n, chords: [[e.c, 0]] }; }
-        case 'subdominant': return { degs: pickOne(Math.random() < 0.7 ? SUBDOM : DOMINANT_3.concat(TONIC_3)) };
-        case 'four': return { degs: (Math.random() < 0.5 ? null : stitchDegs(CELLS2, CELLS2)) || pickOne(FOUR) };
-        case 'five': return { degs: (Math.random() < 0.6 ? null : stitchDegs(TONIC_3.concat(DOMINANT_3, SUBDOM.filter(x => x.length === 3)), CELLS2)) || pickOne(FIVE) };
-        case 'moving': {
-          for (let a = 0; a < 20; a++) {
-            const [c1, c2] = pickOne(CHORD_PAIRS);
-            const f1 = chordFigure(c1, lo, hi, null);
-            if (!f1) continue;
-            const f2 = chordFigure(c2, lo, hi, f1[2]);
-            if (!f2) continue;
-            return { degs: f1.concat(f2), chords: [[c1, 0], [c2, 3]], rh: 0 };
-          }
-          return null;
-        }
-        case 'long': {
-          const p3 = CADENCE.filter(x => x.length === 3).concat(SUBDOM.filter(x => x.length === 3), TONIC_3, DOMINANT_3);
-          const p4 = FOUR.concat(SUBDOM.filter(x => x.length === 4), TONIC_4);
-          const shape = pickOne([[p3, p3], [p4, p3], [p3, p4], [p4, p4]]);
-          return { degs: stitchDegs(shape[0], shape[1]) || pickOne(FIVE).concat([0]) };
-        }
-        default: return null;
-      }
-    }
-
-    // One idiom realized in this key: notes must all be on the step's active keys
-    function generateBankPhrase(spec, t, activeSet) {
-      for (let a = 0; a < 30; a++) {
-        const p = drawBankDegs(spec);
-        if (!p || !p.degs) continue;
-        const notes = p.degs.map(d => degToMidi(t, d));
-        if (!notes.every(n => activeSet.has(n))) continue;
-        const pats = RHYTHMS[notes.length];
-        const rh = spec.rhythm && pats ? (typeof p.rh === 'number' ? p.rh : Math.floor(Math.random() * pats.length)) : -1;
-        const out = { notes, rh };
-        if (p.chords) out.bk = p.chords;
-        return out;
-      }
-      return null;
-    }
-
-    // Natural phrasing (in beats; the last note lands long). Only notes are checked, never timing.
-    const RHYTHM_BEAT = 0.44;
-    const RHYTHMS = {
-      3: [[1, 1, 2], [0.5, 0.5, 2], [1.5, 0.5, 2]],
-      4: [[1, 1, 1, 2], [0.5, 0.5, 1, 2], [1, 0.5, 0.5, 2], [1.5, 0.5, 1, 2]],
-      5: [[0.5, 0.5, 1, 1, 2], [1, 0.5, 0.5, 1, 2], [1, 1, 0.5, 0.5, 2], [1.5, 0.5, 1, 1, 2]],
-      6: [[1, 1, 2, 1, 1, 2], [0.5, 0.5, 1, 0.5, 0.5, 2], [1, 0.5, 0.5, 1, 1, 2]],
-      7: [[0.5, 0.5, 1, 1, 0.5, 0.5, 2], [1, 1, 2, 0.5, 0.5, 1, 2], [1, 0.5, 0.5, 2, 1, 1, 2]],
-      8: [[0.5, 0.5, 1, 2, 0.5, 0.5, 1, 2], [1, 0.5, 0.5, 2, 1, 0.5, 0.5, 2], [1, 1, 1, 1, 0.5, 0.5, 1, 2]]
-    };
-
-    function phraseTiming(len, rh) {
-      const pats = RHYTHMS[len];
-      if (typeof rh === 'number' && rh >= 0 && pats) {
-        const pat = pats[rh % pats.length];
-        const times = [];
-        const durs = [];
-        let acc = 0;
-        pat.forEach((b, i) => {
-          times.push(Math.round(acc * RHYTHM_BEAT * 1000) / 1000);
-          durs.push(i === pat.length - 1 ? 1.15 : Math.max(0.24, b * RHYTHM_BEAT * 0.95));
-          acc += b;
-        });
-        return { times, durs };
-      }
-      const even = MELODY_RHYTHMS[len]
-        ? MELODY_RHYTHMS[len][0].slice()
-        : Array.from({ length: len }, (_, i) => Math.round(i * 360) / 1000);
-      return { times: even, durs: [] };
-    }
-
-    // A mixed step serves one of its parts each question (melodies, chords, progressions...)
-    function resolveSpec(spec) {
-      if (!spec || spec.kind !== 'mixed' || !Array.isArray(spec.mix)) return spec;
-      if (!spec._subs) {
-        spec._subs = spec.mix.map((sub, i) => Object.assign({}, spec, sub, {
-          kind: sub.kind, mix: null, _subs: null, parentKind: 'mixed', deckId: `${spec.id}.${i}`
-        }));
-      }
-      const total = spec.mix.reduce((s, x) => s + (x.w || 1), 0);
-      let r = Math.random() * total;
-      for (let i = 0; i < spec.mix.length; i++) {
-        r -= (spec.mix[i].w || 1);
-        if (r <= 0) return spec._subs[i];
-      }
-      return spec._subs[spec._subs.length - 1];
-    }
-
-    // Move saved progress from the old step ids to this ladder (the old data is archived, never deleted)
-    function migrateStepData(src) {
-      const old = { stats: src.stats || {}, hist: src.hist || {}, ready: src.ready || {}, mastered: src.mastered || {}, reviews: src.reviews || {} };
-      const out = { stats: {}, hist: {}, ready: {}, mastered: {}, reviews: {}, quick: {}, keyHist: {}, phraseKeyClean: {}, phraseDecks: {}, fallback: null, struggle: null, items: src.items || {} };
-      const earned = id => !!(old.mastered[id] || old.ready[id]);
-      let furthest = -1;
-      FRONTIER.forEach((spec, i) => {
-        const m = LADDER_MAP[spec.id];
-        if (!m) return;
-        if (m.from && m.from.every(earned)) {
-          const srcId = m.from[0];
-          if (m.from.every(id => old.mastered[id])) {
-            out.mastered[spec.id] = m.from.map(id => old.mastered[id]).sort().pop();
-            if (old.reviews[srcId]) out.reviews[spec.id] = Object.assign({}, old.reviews[srcId]);
-          } else {
-            out.ready[spec.id] = m.from.map(id => old.ready[id] || old.mastered[id]).sort().pop();
-          }
-          if (old.stats[srcId]) out.stats[spec.id] = Object.assign({}, old.stats[srcId]);
-          if (Array.isArray(old.hist[srcId])) out.hist[spec.id] = old.hist[srcId].slice();
-          furthest = i;
-        } else if (m.partial && m.partial.some(earned)) {
-          out.quick[spec.id] = true;
-        }
-      });
-      FRONTIER.forEach((spec, i) => {
-        if (i < furthest && !spec.optional && !out.mastered[spec.id] && !out.ready[spec.id]) out.quick[spec.id] = true;
-      });
-      return out;
-    }
-
-    function migrateLadder(st) {
-      if (st.ladder === LADDER_VERSION) return;
-      const snap = d => ({ skill: d.skill || 0, stats: d.stats || {}, hist: d.hist || {}, ready: d.ready || {},
-        mastered: d.mastered || {}, reviews: d.reviews || {}, keyHist: d.keyHist || {} });
-      const hadAny = Object.keys(st.stats || {}).length > 0
-        || Object.values(st.modeStore || {}).some(d => d && Object.keys(d.stats || {}).length > 0);
-      const archive = { savedAt: Date.now(), modes: {} };
-      const curMode = st.mode || 'major';
-      archive.modes[curMode] = snap(st);
-      Object.assign(st, migrateStepData(st));
-      st.skill = 0;
-      Object.keys(st.modeStore || {}).forEach(mk => {
-        const d = st.modeStore[mk];
-        if (!d || mk === curMode) return;
-        archive.modes[mk] = snap(d);
-        st.modeStore[mk] = Object.assign({}, d, migrateStepData(d), { skill: 0 });
-      });
-      if (hadAny) {
-        st.ladderArchive = Object.assign({}, st.ladderArchive || {}, { v1: archive });
-        st.ladderNote = todayKey();
-      }
-      st.ladder = LADDER_VERSION;
-    }
 
     const STAGE_BY_ID = Object.fromEntries(FRONTIER.map(s => [s.id, s]));
 
@@ -3730,17 +3469,13 @@
 
     function masteryWindow(spec) {
       if (!spec) return 30;
-      if (typeof state !== 'undefined' && state && state.quick && state.quick[spec.id] && !(state.mastered && state.mastered[spec.id])) return QUICK_N;
-      const base = STAGE_BY_ID[spec.id] || spec;
-      return (base.kind === 'single' || (base.kind === 'phrase' && base.len <= 2)) ? 40 : 30;
+      return (spec.kind === 'single' || (spec.kind === 'phrase' && spec.len <= 2)) ? 40 : 30;
     }
 
     const DEFAULT_SETTINGS = {
       backing: false,
       warmup: true,
       phraseBridge: true,
-      listenMoments: true,
-      memPause: false,
       varyOctaves: true,
       keyboard: 'single',
       sharedC: false,
@@ -3784,8 +3519,6 @@
       phraseKeyClean: {},
       phraseDecks: {},
       keyHist: {},
-      quick: {},
-      ladder: LADDER_VERSION,
       fallback: null,
       struggle: null,
       daily: { day: todayKey(), rounds: 0, clean: 0, seconds: 0, celebrated: false },
@@ -3809,11 +3542,40 @@
       return st.daily;
     }
 
+    // Dec 18 2026: the trial C-first ladder (v2026-12-18.1) was undone. It saved everyone's earlier
+    // progress in ladderArchive.v1; put that back and drop the trial ladder's data.
+    function restoreFromLadderTrial(st) {
+      if (st.ladder === undefined && !st.ladderArchive) return;
+      const arc = st.ladderArchive && st.ladderArchive.v1;
+      if (arc && arc.modes) {
+        const pick = d => ({ skill: d.skill || 0, stats: d.stats || {}, hist: d.hist || {}, ready: d.ready || {},
+          mastered: d.mastered || {}, reviews: d.reviews || {}, keyHist: d.keyHist || {},
+          phraseKeyClean: {}, phraseDecks: {}, fallback: null, struggle: null });
+        const cur = st.mode || 'major';
+        if (arc.modes[cur]) Object.assign(st, pick(arc.modes[cur]));
+        Object.keys(arc.modes).forEach(mk => {
+          if (mk === cur) return;
+          st.modeStore[mk] = Object.assign({}, st.modeStore[mk] || {}, pick(arc.modes[mk]));
+        });
+      } else {
+        // Started on the trial ladder with no earlier progress: its step ids mean nothing now
+        const trialIds = obj => Object.keys(obj || {}).some(k => /^L\d/.test(k));
+        if (trialIds(st.stats) || trialIds(st.mastered) || trialIds(st.ready)) {
+          Object.assign(st, { skill: 0, stats: {}, hist: {}, ready: {}, mastered: {}, reviews: {}, keyHist: {},
+            phraseKeyClean: {}, phraseDecks: {}, fallback: null, struggle: null });
+        }
+      }
+      delete st.ladder;
+      delete st.ladderArchive;
+      delete st.ladderNote;
+      delete st.quick;
+      Object.values(st.modeStore || {}).forEach(d => { if (d) delete d.quick; });
+    }
+
     function hydrateMasteryState(st) {
       st.mode = SCALES[st.mode] ? st.mode : 'major';
       st.modeStore = st.modeStore || {};
-      migrateLadder(st);
-      st.quick = st.quick || {};
+      restoreFromLadderTrial(st);
       st.stats = st.stats || {};
       st.hist = st.hist || {};
       st.items = st.items || {};
@@ -3869,12 +3631,11 @@
         phraseKeyClean: state.phraseKeyClean || {},
         phraseDecks: state.phraseDecks || {},
         keyHist: state.keyHist || {},
-        quick: state.quick || {},
         fallback: state.fallback || null,
         struggle: state.struggle || null
       };
       state.mode = newMode;
-      const incoming = state.modeStore[newMode] || { skill: 0, stats: {}, hist: {}, items: {}, reviews: {}, ready: {}, mastered: {}, phraseKeyClean: {}, phraseDecks: {}, keyHist: {}, quick: {}, fallback: null, struggle: null };
+      const incoming = state.modeStore[newMode] || { skill: 0, stats: {}, hist: {}, items: {}, reviews: {}, ready: {}, mastered: {}, phraseKeyClean: {}, phraseDecks: {}, keyHist: {}, fallback: null, struggle: null };
       state.skill = incoming.skill || 0;
       state.stats = incoming.stats || {};
       state.hist = incoming.hist || {};
@@ -3885,7 +3646,6 @@
       state.phraseKeyClean = incoming.phraseKeyClean || {};
       state.phraseDecks = incoming.phraseDecks || {};
       state.keyHist = incoming.keyHist || {};
-      state.quick = incoming.quick || {};
       state.fallback = incoming.fallback || null;
       state.struggle = incoming.struggle || null;
       syncCadenceStyleOptions();
@@ -3930,10 +3690,8 @@
           phraseKeyClean: saved.phraseKeyClean || {},
           phraseDecks: saved.phraseDecks || {},
           keyHist: saved.keyHist || {},
-          quick: saved.quick || {},
           ladder: saved.ladder,
           ladderArchive: saved.ladderArchive,
-          ladderNote: saved.ladderNote,
           fallback: saved.fallback || null,
           struggle: saved.struggle || null,
           daily: saved.daily || null,
@@ -3994,8 +3752,6 @@
     const backingToggle = document.getElementById('backingToggle');
     const warmupToggle = document.getElementById('warmupToggle');
     const phraseBridgeToggle = document.getElementById('phraseBridgeToggle');
-    const listenMomentsToggle = document.getElementById('listenMomentsToggle');
-    const memPauseToggle = document.getElementById('memPauseToggle');
     const varyOctavesToggle = document.getElementById('varyOctavesToggle');
     const micOnToggle = document.getElementById('micOnToggle');
     const micAnyOctaveToggle = document.getElementById('micAnyOctaveToggle');
@@ -4167,7 +3923,7 @@
       goalModal.classList.add('hidden');
     }
 
-    // Populate Level dropdown in Portrait Settings directly from FRONTIER so every step stays in sync
+    // Populate Level dropdown in Portrait Settings directly from FRONTIER so all 26 steps stay in sync
     FRONTIER.forEach((spec, i) => {
       const opt = document.createElement('option');
       opt.value = spec.id;
@@ -4245,8 +4001,6 @@
     backingToggle.checked = !!state.settings.backing;
     warmupToggle.checked = state.settings.warmup !== false;
     phraseBridgeToggle.checked = state.settings.phraseBridge !== false;
-    listenMomentsToggle.checked = state.settings.listenMoments !== false;
-    memPauseToggle.checked = !!state.settings.memPause;
     varyOctavesToggle.checked = state.settings.varyOctaves !== false;
     micOnToggle.checked = !!state.settings.micOn;
     micAnyOctaveToggle.checked = state.settings.micAnyOctave !== false;
@@ -4293,11 +4047,6 @@
     let promptNotes = [];
     let promptTimes = [];
     let promptChords = [];
-    let promptBacking = [];   // soft chords under a melody: [{ deg, idx }] (idx = note where the chord starts)
-    let promptDurs = [];      // per-note lengths for natural phrasing
-    let answersSinceListen = 0;
-    const LISTEN_EVERY = 15;
-    const LISTEN_SECONDS = 20;
     let foundChordNotes = new Set();
     let stepIndex = 0;
     let missesThisPrompt = 0;
@@ -4425,7 +4174,6 @@
 
     // How far above the home key a step's notes reach
     function spanForSpec(spec) {
-      if (spec && spec.kind === 'phrase' && typeof spec.hi === 'number') return Math.max(12, degToMidi(0, spec.hi));
       if (!spec || spec.kind !== 'chord-build') return 12;
       const steps = currentScaleSteps();
       return (spec.chordDegs || [0, 3, 4]).reduce(
@@ -4436,8 +4184,7 @@
       let t = (oct + 1) * 12 + keyPc;
       const { minMidi, maxMidi } = visibleRangeBounds();
       const span = spanForSpec(spec);
-      const low = (spec && spec.kind === 'phrase' && typeof spec.lo === 'number') ? Math.min(0, degToMidi(0, spec.lo)) : 0;
-      while (t + low < minMidi) t += 12;
+      while (t < minMidi) t += 12;
       while (t + span > maxMidi) t -= 12;
       return t;
     }
@@ -4475,13 +4222,8 @@
         });
       } else {
         const degs = spec.degs || [0, 2, 4];
-        if (typeof spec.lo === 'number' && typeof spec.hi === 'number') {
-          for (let d = spec.lo; d <= spec.hi; d++) if (degs.includes(mod7(d))) out.add(degToMidi(t, d));
-        } else {
-          degs.forEach(d => out.add(t + steps[d]));
-          if (degs.includes(0) && degs.length >= 6) out.add(t + 12); // upper home key for full scale
-        }
-        if (Array.isArray(spec.chromatic)) spec.chromatic.forEach(off => { if (!steps.includes(off)) out.add(t + off); });
+        degs.forEach(d => out.add(t + steps[d]));
+        if (degs.includes(0) && degs.length >= 6) out.add(t + 12); // upper home key for full scale
       }
       const { minMidi, maxMidi } = visibleRangeBounds();
       return Array.from(out).filter(m => m >= minMidi && m <= maxMidi).sort((a, b) => a - b);
@@ -4735,7 +4477,6 @@
       const recentAcc = recentSlice.length > 0 ? Math.round((recentClean / recentSlice.length) * 100) : null;
       const keyGate = keyGateInfo(spec);
       const isMastered = !!state.mastered[spec.id];
-      const isQuick = !isMastered && !!(state.quick && state.quick[spec.id]);
       const readyDay = state.ready[spec.id] || null;
       const isReady = !isMastered && !!readyDay;
       const day2Needed = Math.ceil(win / 3);
@@ -4743,7 +4484,7 @@
       // Built-in Hunt -> Clean progression inside every step:
       // Starts in Hunt until >= 8 tries at >= 75% accuracy, tightens to Clean (one-shot),
       // and softens back to Hunt if the last 8 answers dip below 60%
-      const isCleanPhase = isQuick || isMastered || isReady || (tries >= 8 && acc >= 75 && (recentSlice.length < 8 || recentAcc >= 60));
+      const isCleanPhase = isMastered || isReady || (tries >= 8 && acc >= 75 && (recentSlice.length < 8 || recentAcc >= 60));
 
       let barPct = 0;
       let barCls = 'none';
@@ -4784,10 +4525,7 @@
         }
       }
 
-      if (isQuick) {
-        pctLabel = tries > 0 ? `Quick check · ${acc}% · ${Math.max(0, win - tries)} left` : `Quick check · ${win} questions`;
-      }
-      return { spec, win, tries, clean, acc, todayCount, todayAcc, day2Needed, keyGate, isMastered, isReady, isQuick, readyDay, needsDay2Today, isCleanPhase, barPct, barCls, pctLabel };
+      return { spec, win, tries, clean, acc, todayCount, todayAcc, day2Needed, keyGate, isMastered, isReady, readyDay, needsDay2Today, isCleanPhase, barPct, barCls, pctLabel };
     }
 
     function effectiveMode(spec) {
@@ -4803,7 +4541,6 @@
 
     function activeFrontierIndex() {
       for (let i = 0; i < FRONTIER.length; i++) {
-        if (FRONTIER[i].optional) continue;
         const id = FRONTIER[i].id;
         if (!state.mastered[id] && !state.ready[id]) return i;
       }
@@ -4922,9 +4659,7 @@
       let stepText = '—';
       if (activeSpec) {
         const info = skillMasteryInfo(activeSpec);
-        const suffix = info.isQuick
-          ? (info.tries > 0 ? `Quick check ${info.tries}/${info.win}` : 'Quick check')
-          : info.isMastered
+        const suffix = info.isMastered
           ? 'Mastered ✓'
           : (info.isReady
               ? (info.needsDay2Today
@@ -4979,19 +4714,6 @@
           text = text ? `${modeName} · ${text}` : `${modeName} mode`;
         }
         todaySummary.textContent = text;
-      }
-      let ladderNoteEl = document.getElementById('ladderNote');
-      if (!ladderNoteEl && progressList && progressList.parentNode) {
-        ladderNoteEl = document.createElement('div');
-        ladderNoteEl.id = 'ladderNote';
-        ladderNoteEl.className = 'p-muted';
-        ladderNoteEl.style.cssText = 'font-size:13px;margin:6px 0 10px;line-height:1.35;';
-        progressList.parentNode.insertBefore(ladderNoteEl, progressList);
-      }
-      if (ladderNoteEl) {
-        const showNote = !!state.ladderNote && todayKey() <= addDays(state.ladderNote, 14);
-        ladderNoteEl.classList.toggle('hidden', !showNote);
-        if (showNote) ladderNoteEl.textContent = 'New lesson steps: steps you had earned carried over, and a few new ones start with a quick 10-question check. Your old numbers are saved.';
       }
       const tried = FRONTIER.map(spec => skillMasteryInfo(spec));
       const totalBar = tried.reduce((s, x) => s + x.barPct, 0);
@@ -5121,11 +4843,6 @@
         if (activeFb && activeFb.id === item.spec.id) {
           addTag('Refreshing', 'refresh');
           addText(`${item.acc !== null ? `${item.acc}% accuracy · ` : ''}${item.tries >= item.win ? 'goal 85%' : `${item.win - item.tries} more rounds`}`);
-        } else if (item.isQuick) {
-          addTag('Quick check', 'clean');
-          addText(item.tries > 0
-            ? `${item.acc}% accuracy · ${Math.max(0, item.win - item.tries)} more rounds (85%+ marks it done)`
-            : `${item.win} rounds at 85%+ marks it done`);
         } else if (item.isMastered) {
           addText('Mastered', 'prog-detail-done');
           if (item.acc !== null) addText(`· ${item.acc}% accuracy`);
@@ -5154,7 +4871,7 @@
             addText(`${item.acc}% accuracy · ${item.win - item.tries} more rounds to advance`);
           }
         } else {
-          addText(item.spec.optional ? 'Optional · tap Practice to try it' : 'Not started yet');
+          addText('Not started yet');
         }
 
         wrap.appendChild(head);
@@ -5232,8 +4949,7 @@
       const frontierIdx = activeFrontierIndex();
 
       if (state.settings.warmup && warmupStepsLeft > 0 && frontierIdx >= 2) {
-        let idx = Math.max(0, frontierIdx - warmupStepsLeft);
-        while (idx > 0 && FRONTIER[idx].optional) idx--;
+        const idx = Math.max(0, frontierIdx - warmupStepsLeft);
         warmupStepsLeft--;
         confirmBlock = null;
         currentPromptSource = 'warmup';
@@ -5307,7 +5023,6 @@
         saveState();
         return;
       }
-      answersSinceListen++;
       questionsInKey++;
       questionsInOctave++;
 
@@ -5388,9 +5103,7 @@
             sinceCad = 999;
             sessionKeyChecked.clear();
             if (curIdx >= 0 && fromIdx > curIdx + 1) {
-              let upIdx = curIdx + 1;
-              while (upIdx < fromIdx && FRONTIER[upIdx].optional) upIdx++;
-              state.fallback.targetId = FRONTIER[upIdx].id;
+              state.fallback.targetId = FRONTIER[curIdx + 1].id;
               state.fallback.hist = [];
               lastMilestoneMsg = 'Warmed up · stepping back up';
             } else {
@@ -5399,33 +5112,12 @@
               lastMilestoneMsg = 'Warmed up · back on track';
             }
           } else if (fbAcc < 55 && curIdx > 0) {
-            let downIdx = curIdx - 1;
-            while (downIdx > 0 && FRONTIER[downIdx].optional) downIdx--;
-            state.fallback.targetId = FRONTIER[downIdx].id;
+            state.fallback.targetId = FRONTIER[curIdx - 1].id;
             state.fallback.hist = [];
             cadKeyPc = null;
             sinceCad = 999;
             sessionKeyChecked.clear();
             lastMilestoneMsg = 'Stepping back one more level';
-          }
-        }
-        state.skill = activeFrontierIndex();
-        saveState();
-        return;
-      }
-
-      if (state.quick && state.quick[id] && !state.mastered[id]) {
-        const qi = skillMasteryInfo(currentSpec);
-        if (qi.tries >= QUICK_N) {
-          delete state.quick[id];
-          if (qi.acc >= 85) {
-            state.mastered[id] = today;
-            delete state.ready[id];
-            if (!state.reviews) state.reviews = {};
-            state.reviews[id] = { stage: 0, nextDay: addDays(today, REVIEW_INTERVALS[0]) };
-            lastMilestoneMsg = 'Quick check passed ✓';
-          } else {
-            lastMilestoneMsg = 'Quick check · practicing this step';
           }
         }
         state.skill = activeFrontierIndex();
@@ -5476,10 +5168,10 @@
           if (stAcc < 55) {
             const curSpec = FRONTIER[fIdx];
             const curKey = (curSpec && Array.isArray(curSpec.keys) && curSpec.keys.length === 1) ? curSpec.keys[0] : currentKeyPc;
-            let fbTarget = FRONTIER[fIdx - 1].optional && fIdx > 1 ? FRONTIER[fIdx - 2] : FRONTIER[fIdx - 1];
+            let fbTarget = FRONTIER[fIdx - 1];
             for (let j = fIdx - 1; j >= 0; j--) {
               const cand = FRONTIER[j];
-              if (!cand.optional && Array.isArray(cand.keys) && cand.keys.includes(curKey)) { fbTarget = cand; break; }
+              if (Array.isArray(cand.keys) && cand.keys.includes(curKey)) { fbTarget = cand; break; }
             }
             state.fallback = { targetId: fbTarget.id, fromId: id, hist: [] };
             state.struggle = null;
@@ -5861,7 +5553,7 @@
       const steps = currentScaleSteps();
       const prevKey = currentKeyPc;
       const prevOct = currentOctave;
-      currentSpec = resolveSpec(pickSpecForPrompt());
+      currentSpec = pickSpecForPrompt();
       maybeRotateOctave();
       currentKeyPc = pickKeyForSpec(currentSpec);
       settleOctave();
@@ -5872,8 +5564,6 @@
       phraseTargetLen = 0;
       lastMissedIdx = -1;
       promptChords = [];
-      promptBacking = [];
-      promptDurs = [];
       foundChordNotes.clear();
       isKeyIntroSingle = false;
       currentShowIndices = [];
@@ -5945,27 +5635,6 @@
       }
 
       // 4. CHORD CHANGES (two-chord progression)
-      if (currentSpec.kind === 'chord-change' && currentSpec.progressions) {
-        const allowed = currentSpec.chordDegs || [0, 3, 4, 5];
-        const pool = PROGRESSIONS.filter(pr => pr.every(d => allowed.includes(d)));
-        let prog = pool[0];
-        for (let a = 0; a < 12; a++) {
-          prog = pickWeighted(pool, pr => [`chg:${pr.join('-')}`].concat(pr.map(d => `cdeg:${d}`)), undefined);
-          const sig = `cp:${currentKeyPc}-${prog.join('-')}`;
-          if (sig !== recentSignatures[recentSignatures.length - 1] && (!recentSignatures.includes(sig) || a >= 8)) break;
-        }
-        promptMeta.chordDegs = prog.slice();
-        promptMeta.chg = `chg:${prog.join('-')}`;
-        const roots = prog.map(d => tonicMidi + steps[d]);
-        currentRoot = roots[0];
-        promptChords = prog.map(d => diatonicTriad(tonicMidi, d, false));
-        promptNotes = roots;
-        promptTimes = prog.map((_, i) => Math.round(i * 1050) / 1000);
-        rememberSignature(`cp:${currentKeyPc}-${prog.join('-')}`);
-        stepIndex = 0;
-        return;
-      }
-
       if (currentSpec.kind === 'chord-change') {
         const degs = currentSpec.chordDegs || [0, 1, 2, 3, 4, 5];
         let d1 = degs[0], d2 = degs[degs.length - 1];
@@ -5991,7 +5660,7 @@
       }
 
       // 5. PHRASES & MELODIES (3-phrase working set + growing learned review pool)
-      const deckKey = `${currentSpec.deckId || currentSpec.id}:${currentKeyPc}`;
+      const deckKey = `${currentSpec.id}:${currentKeyPc}`;
       const deck = getPhraseDeckByKey(deckKey);
       const fitToActive = (notes) => {
         for (const shift of [0, 12, -12, 24, -24]) {
@@ -6019,11 +5688,7 @@
         for (let attempt = 0; attempt < 16; attempt++) {
           const startNote = currentActiveNotes[Math.floor(Math.random() * currentActiveNotes.length)];
           let seq = null;
-          let extra = null;
-          if (currentSpec.bank) {
-            const g = generateBankPhrase(currentSpec, tonicMidi, activeSet);
-            if (g) { seq = g.notes; extra = g; }
-          } else if (currentSpec.hooks && currentSpec.len <= 5 && Math.random() < 0.42) {
+          if (currentSpec.hooks && currentSpec.len <= 5 && Math.random() < 0.42) {
             const bank = currentSpec.len === 5 ? HOOKS_5 : (currentSpec.len === 4 ? HOOKS_4 : HOOKS_3);
             const valid = bank
               .map(h => h.map(off => startNote + off))
@@ -6033,7 +5698,7 @@
           if (!seq) seq = generateContourPhrase(currentActiveNotes, startNote, currentSpec.len);
           const pk = patKey(seq);
           if (!usedPats.has(pk) || attempt >= 12) {
-            cands.push({ seq, pk, extra });
+            cands.push({ seq, pk });
             if (cands.length >= 6) break;
           }
         }
@@ -6051,7 +5716,7 @@
         if (usedPats.has(best.pk) && deck.active.length > 0) break;
         usedPats.add(best.pk);
         for (let i = 1; i < best.seq.length; i++) coveredIntervals.add(Math.abs(best.seq[i] - best.seq[i - 1]));
-        deck.active.push(Object.assign({ notes: best.seq, pat: best.pk, clean: 0 }, best.extra ? { rh: best.extra.rh, bk: best.extra.bk } : {}));
+        deck.active.push({ notes: best.seq, pat: best.pk, clean: 0 });
       }
 
       const lastSig = recentSignatures[recentSignatures.length - 1];
@@ -6092,25 +5757,16 @@
       }
 
       if (!fittedNotes) {
-        const g = currentSpec.bank ? generateBankPhrase(currentSpec, tonicMidi, activeSet) : null;
-        if (g) {
-          fittedNotes = g.notes;
-          chosenEntry = { notes: fittedNotes, pat: patKey(fittedNotes), clean: 0, rh: g.rh, bk: g.bk };
-        } else {
-          const startNote = currentActiveNotes[Math.floor(Math.random() * currentActiveNotes.length)];
-          fittedNotes = generateContourPhrase(currentActiveNotes, startNote, currentSpec.len);
-          chosenEntry = { notes: fittedNotes, pat: patKey(fittedNotes), clean: 0 };
-        }
+        const startNote = currentActiveNotes[Math.floor(Math.random() * currentActiveNotes.length)];
+        fittedNotes = generateContourPhrase(currentActiveNotes, startNote, currentSpec.len);
+        chosenEntry = { notes: fittedNotes, pat: patKey(fittedNotes), clean: 0 };
       }
 
       currentRoot = fittedNotes[0];
       promptNotes = fittedNotes;
       promptMeta.phraseRef = { deckKey, pat: chosenEntry.pat };
       rememberSignature(`m:${fittedNotes.join('-')}`);
-      const timing = phraseTiming(fittedNotes.length, currentSpec.rhythm ? chosenEntry.rh : -1);
-      promptTimes = timing.times;
-      promptDurs = timing.durs;
-      promptBacking = Array.isArray(chosenEntry.bk) ? chosenEntry.bk.map(b => ({ deg: b[0], idx: b[1] })) : [];
+      promptTimes = (MELODY_RHYTHMS[fittedNotes.length] || MELODY_RHYTHMS[3])[0].slice();
       phraseTargetLen = isPhraseBuilding() ? 2 : 0;
       stepIndex = 0;
     }
@@ -6121,28 +5777,6 @@
         state.phraseDecks[deckKey] = { active: [], learned: [] };
       }
       return state.phraseDecks[deckKey];
-    }
-
-    function backingTriad(tonicMidi, deg) {
-      const s = currentScaleSteps();
-      let root = tonicMidi + s[deg] - 12;
-      while (root < 36) root += 12;
-      const base = root - s[deg];
-      return [root, base + s[(deg + 2) % 7] + (deg + 2 >= 7 ? 12 : 0), base + s[(deg + 4) % 7] + (deg + 4 >= 7 ? 12 : 0)];
-    }
-
-    // Soft chords under a melody (I, V, moving chords...). pace = tempo factor used for the notes.
-    function playPromptBacking(base, pace, nNotes) {
-      const t = tonicMidiFor(currentKeyPc, currentOctave);
-      promptBacking.forEach((b, i) => {
-        if (b.idx >= nNotes) return;
-        const start = (promptTimes[b.idx] || 0) / pace;
-        const nxt = promptBacking[i + 1];
-        const end = (nxt && nxt.idx < nNotes)
-          ? (promptTimes[nxt.idx] || 0) / pace
-          : (promptTimes[nNotes - 1] || 0) / pace + 1.2;
-        AudioEngine.chord(backingTriad(t, b.deg), base + start, Math.max(0.7, end - start + 0.2), 0.2);
-      });
     }
 
     function playLivingBacking(tonicMidi, when) {
@@ -6195,17 +5829,16 @@
           return;
         }
 
+        if (currentSpec.overChord || state.settings.backing) {
+          playLivingBacking(tonicMidiFor(currentKeyPc, currentOctave), base);
+        }
+
         const isSinglePrompt = currentSpec.kind === 'single' || isKeyIntroSingle;
         const playNotes = currentSpec && currentSpec.kind === 'phrase'
           ? promptNotes.slice(0, activePhraseLen())
           : promptNotes;
         const huntPace = (!isSinglePrompt && currentSpec && currentSpec.kind === 'phrase' && effectiveMode(currentSpec) === 'hunt') ? 0.82 : 1;
         const pnt = nt * huntPace;
-        if (promptBacking.length && !isSinglePrompt) {
-          playPromptBacking(base, pnt, playNotes.length);
-        } else if (currentSpec.overChord || state.settings.backing) {
-          playLivingBacking(tonicMidiFor(currentKeyPc, currentOctave), base);
-        }
         const lastIdx = Math.max(0, playNotes.length - 1);
         const lastDt = (promptTimes[lastIdx] || 0) / pnt;
         const listenMs = micActive ? Math.max(0, Math.round((lastDt + 0.05) * 1000)) : 0;
@@ -6214,7 +5847,7 @@
         PianoMic.updateButton();
         playNotes.forEach((midi, idx) => {
           const dt = (promptTimes[idx] || 0) / pnt;
-          AudioEngine.note(midi, base + dt, (isSinglePrompt ? 1.05 : (promptDurs[idx] || 0.74)) / pnt, 0.86);
+          AudioEngine.note(midi, base + dt, (isSinglePrompt ? 1.05 : 0.74) / pnt, 0.86);
           if (currentShowIndices.includes(idx)) {
             timers.push(setTimeout(() => flashKey(midi, 'hit', Math.round(240 / pnt)), dt * 1000 + 50));
           }
@@ -6225,139 +5858,19 @@
       });
     }
 
-    function memPauseApplies() {
-      return !!state.settings.memPause && !!currentSpec && currentSpec.kind === 'phrase'
-        && !isKeyIntroSingle && activePhraseLen() >= 5;
-    }
-
     function launchCurrentPrompt() {
       if (freePlay || jamActive || paused) return;
       waitingForNextRound = false;
       inOctaveCadence = false;
-      const usePause = memPauseApplies();
-      const startedAt = performance.now();
       playPromptSequence(() => {
-        const goListen = () => {
-          phase = 'listening';
-          stepIndex = 0;
-          foundChordNotes.clear();
-          renderDots();
-          updateActionButtons();
-          PianoMic.updateButton();
-          setListeningStatus();
-        };
-        if (!usePause) { goListen(); return; }
-        // Short silent "hear it in your head" moment after the melody ends
-        const pace = (Number(state.settings.noteTempo) || 1) * (effectiveMode(currentSpec) === 'hunt' ? 0.82 : 1);
-        const n = activePhraseLen();
-        const melodyEndMs = (((promptTimes[n - 1] || 0) + (promptDurs[n - 1] || 0.74)) / pace) * 1000 + 80;
-        const elapsed = performance.now() - startedAt;
-        phase = 'recall';
+        phase = 'listening';
+        stepIndex = 0;
+        foundChordNotes.clear();
+        renderDots();
         updateActionButtons();
-        timers.push(setTimeout(() => {
-          if (!paused && phase === 'recall') setStatus('Hear it in your head…', false, 'ear');
-        }, Math.max(0, melodyEndMs - elapsed)));
-        timers.push(setTimeout(() => {
-          if (!paused && phase === 'recall') goListen();
-        }, Math.max(400, melodyEndMs + 1500 - elapsed)));
+        PianoMic.updateButton();
+        setListeningStatus();
       });
-    }
-
-    // Listen-only moment: ~20 s of this step's patterns over soft chords, nothing to answer
-    function listenMomentDue() {
-      return state.settings.listenMoments !== false && answersSinceListen >= LISTEN_EVERY
-        && !confirmBlock && !state.fallback;
-    }
-
-    function listenMaterialSpec() {
-      const top = selectedMode === 'auto' ? activeAutoSpec() : (STAGE_BY_ID[selectedMode] || FRONTIER[0]);
-      let spec = top;
-      if (spec && spec.kind === 'mixed') {
-        resolveSpec(spec);
-        spec = (spec._subs || []).find(x => x.kind === 'phrase' && x.bank) || null;
-      }
-      if (spec && spec.kind === 'phrase' && spec.bank) return spec;
-      const idx = Math.max(0, FRONTIER.indexOf(top));
-      const early = idx < FRONTIER.findIndex(x => x.id === 'L06');
-      const mid = idx < FRONTIER.findIndex(x => x.id === 'L11');
-      return early
-        ? { id: '_listen', kind: 'phrase', bank: 'tonicRhythm', rhythm: true, degs: [0, 2, 4], lo: -3, hi: 7, len: 4 }
-        : (mid
-          ? { id: '_listen', kind: 'phrase', bank: 'overIV', rhythm: true, degs: [0, 1, 2, 4, 6], lo: -3, hi: 8, len: 3 }
-          : { id: '_listen', kind: 'phrase', bank: 'five', rhythm: true, degs: ALL7, lo: -3, hi: 8, len: 5 });
-    }
-
-    function chordForDegs(degs) {
-      const score = c => degs.filter(d => [mod7(c), mod7(c + 2), mod7(c + 4)].includes(mod7(d))).length;
-      return [0, 4, 3].reduce((best, c) => (score(c) > score(best) ? c : best), 0);
-    }
-
-    function startListenMoment() {
-      clearTimers();
-      const myRun = ++promptRunId;
-      phase = 'listenmoment';
-      paused = false;
-      promptChords = [];
-      promptBacking = [];
-      promptDurs = [];
-      currentShowIndices = [];
-      stepIndex = 0;
-      if (stepDots) stepDots.innerHTML = '';
-      const spec = listenMaterialSpec();
-      const t = tonicMidiFor(currentKeyPc, currentOctave, spec);
-      currentActiveNotes = activeMidisForSpec(spec, currentKeyPc, currentOctave);
-      const active = new Set(currentActiveNotes);
-      applySpotlight();
-      updateActionButtons();
-      playBtn.textContent = 'Skip';
-      setStatus('Just listen · nothing to answer', false, 'listen');
-      const items = [];
-      for (let i = 0; i < 12; i++) {
-        const g = generateBankPhrase(spec, t, active);
-        if (g) items.push(g);
-      }
-      if (!items.length) { endListenMoment(); return; }
-      const nt = Number(state.settings.noteTempo) || 1;
-      let elapsed = 0;
-      let i = 0;
-      const segment = () => {
-        if (myRun !== promptRunId || phase !== 'listenmoment' || paused) return;
-        if (elapsed >= LISTEN_SECONDS * 1000) { endListenMoment(); return; }
-        const g = items[i++ % items.length];
-        const timing = phraseTiming(g.notes.length, g.rh >= 0 ? g.rh : 0);
-        const ctx = AudioEngine.ensure();
-        const base = ctx.currentTime + 0.06;
-        const lastT = timing.times[timing.times.length - 1] / nt;
-        const segSec = lastT + 1.7;
-        const bk = g.bk || [[chordForDegs(g.notes.map(n => degreeOfMidi(n, t)).filter(d => d !== null)), 0]];
-        bk.forEach((b, j) => {
-          const start = (timing.times[b[1]] || 0) / nt;
-          const nx = bk[j + 1];
-          const end = nx ? (timing.times[nx[1]] || 0) / nt : segSec - 0.2;
-          AudioEngine.chord(backingTriad(t, b[0]), base + start, Math.max(0.7, end - start + 0.2), 0.18);
-        });
-        g.notes.forEach((m, k) => {
-          const dt = timing.times[k] / nt;
-          AudioEngine.note(m, base + dt, (timing.durs[k] || 0.74) / nt, 0.8);
-          timers.push(setTimeout(() => flashKey(m, 'hit', 260), dt * 1000 + 40));
-        });
-        if (typeof PianoMic !== 'undefined') PianoMic.muteFor(Math.round(segSec * 1000) + 400);
-        const left = Math.max(1, Math.ceil((LISTEN_SECONDS * 1000 - elapsed) / 1000));
-        setStatus(`Just listen · ${left}s · Skip anytime`, false, 'listen');
-        elapsed += segSec * 1000;
-        timers.push(setTimeout(segment, segSec * 1000));
-      };
-      AudioEngine.whenReady(() => segment());
-    }
-
-    function endListenMoment() {
-      if (phase !== 'listenmoment') return;
-      clearTimers();
-      promptRunId++;
-      phase = 'idle';
-      playBtn.textContent = 'Replay';
-      forceCadence = true;
-      startNewRound();
     }
 
     function scheduleNextRound(delayMs = 1850) {
@@ -6378,11 +5891,6 @@
       cadenceThen = null;
       trackPracticeTime();
       queueWarmupIfDue();
-      if (listenMomentDue()) {
-        answersSinceListen = 0;
-        startListenMoment();
-        return;
-      }
       buildPrompt();
 
       const cadEvery = Number(state.settings.cadenceEvery !== undefined ? state.settings.cadenceEvery : 5);
@@ -6486,8 +5994,6 @@
         flashKey(midi, 'hit', 220);
         return;
       }
-
-      if (phase === 'listenmoment' || phase === 'recall') return;
 
       if (paused) return;
 
@@ -6693,14 +6199,12 @@
         return;
       }
 
+      if (currentSpec.overChord || state.settings.backing) {
+        playLivingBacking(tonicMidiFor(currentKeyPc, currentOctave), base);
+      }
       const replayNotes = currentSpec && currentSpec.kind === 'phrase'
         ? promptNotes.slice(0, activePhraseLen())
         : promptNotes;
-      if (promptBacking.length) {
-        playPromptBacking(base, 1, replayNotes.length);
-      } else if (currentSpec.overChord || state.settings.backing) {
-        playLivingBacking(tonicMidiFor(currentKeyPc, currentOctave), base);
-      }
       const lastDt = promptTimes[Math.max(0, replayNotes.length - 1)] || 0;
       const listenMs = micActive ? Math.max(0, Math.round((lastDt + 0.05) * 1000)) : 0;
       const endMs = (lastDt + 0.9) * 1000;
@@ -6710,7 +6214,7 @@
       lastMissedIdx = -1;
       replayNotes.forEach((midi, idx) => {
         const dt = promptTimes[idx] || 0;
-        AudioEngine.note(midi, base + dt, promptDurs[idx] || 0.72, 0.82);
+        AudioEngine.note(midi, base + dt, 0.72, 0.82);
         const ms = idx === missedIdx ? 580 : 280;
         timers.push(setTimeout(() => flashKey(midi, 'hit', ms), dt * 1000 + 30));
       });
@@ -6963,10 +6467,8 @@
         phraseKeyClean: incoming.phraseKeyClean || {},
         phraseDecks: incoming.phraseDecks || {},
         keyHist: incoming.keyHist || {},
-        quick: incoming.quick || {},
         ladder: incoming.ladder,
         ladderArchive: incoming.ladderArchive,
-        ladderNote: incoming.ladderNote,
         fallback: incoming.fallback || null,
         struggle: incoming.struggle || null,
         daily: incoming.daily || null,
@@ -6989,8 +6491,6 @@
       backingToggle.checked = !!state.settings.backing;
       warmupToggle.checked = state.settings.warmup !== false;
       phraseBridgeToggle.checked = state.settings.phraseBridge !== false;
-      listenMomentsToggle.checked = state.settings.listenMoments !== false;
-      memPauseToggle.checked = !!state.settings.memPause;
       varyOctavesToggle.checked = state.settings.varyOctaves !== false;
       micOnToggle.checked = !!state.settings.micOn;
       micAnyOctaveToggle.checked = state.settings.micAnyOctave !== false;
@@ -7562,14 +7062,6 @@
       state.settings.phraseBridge = phraseBridgeToggle.checked;
       saveState();
     });
-    listenMomentsToggle.addEventListener('change', () => {
-      state.settings.listenMoments = listenMomentsToggle.checked;
-      saveState();
-    });
-    memPauseToggle.addEventListener('change', () => {
-      state.settings.memPause = memPauseToggle.checked;
-      saveState();
-    });
     varyOctavesToggle.addEventListener('change', () => {
       state.settings.varyOctaves = varyOctavesToggle.checked;
       if (!state.settings.varyOctaves) {
@@ -7933,7 +7425,6 @@
       state.phraseKeyClean = {};
       state.phraseDecks = {};
       state.keyHist = {};
-      state.quick = {};
       state.fallback = null;
       state.struggle = null;
       delete state.modeStore[state.mode];
@@ -7950,7 +7441,6 @@
 
     playBtn.addEventListener('click', () => {
       AudioEngine.ensure();
-      if (phase === 'listenmoment') { endListenMoment(); return; }
       stopJam();
       if (freePlay) {
         freePlay = false;
