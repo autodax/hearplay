@@ -2,6 +2,17 @@
 
 What changed in each version, in plain language. Newest first.
 
+## 2026-12-18.1
+
+- **New C-first lesson ladder (25 steps in 5 chapters):** You stay in the key of C much longer: home chord (1, 3, 5) → the pull toward home (7, 2) → color notes (4, 6) and all chords → real-style melodies and chord progressions. Then come quick "sprints" in F and G, a key tour around the circle of 4ths, and all 12 keys.
+- **Chords come early:** you pick out the I and V chords in Chapter 1, hear melodies over a soft I or V chord in Chapter 2, and work on 2–3 chord progressions and melodies over moving chords in Chapter 4.
+- **Melodies sound like music:** random note walks are gone. Every phrase is built from familiar musical patterns (1–3–5, 5–7–2, 3–2–1, 4–6–1 and more) and short tune-like motifs. They're built by scale number, so they work in all 7 modes.
+- **Natural rhythm:** phrases of 3 or more notes (from "with rhythm" steps onward) play with real timing, with longer landing notes. You still answer at your own pace, and only the notes are checked.
+- **Listen-only moments:** every 15 questions, HearPlay plays about 20 seconds of the current patterns over soft chords, with nothing to answer. Tap **Skip** to go straight back. There's a switch in Settings → Practice.
+- **"Hear it in your head" pause:** a new Settings switch (off to start) adds a short silent moment after melodies of 5 or more notes, before you answer.
+- **Your progress carried over:** steps you'd already earned count as earned on the new ladder. New steps below where you'd reached start with a quick 10-question check (85% marks them done), and your old numbers are saved, not deleted. Progress shows a short note about the change.
+- **Optional step:** "Outside color notes (♭7, ♯4, ♭3)" is optional. Tap **Practice** on it to try it; it never blocks your path.
+
 ## 2026-12-17.9
 
 - **Repeating 3-phrase sets & growing review:** 2- to 5-note phrases and melodies now work from a **3-phrase working set** instead of random melodies every round. Once you play a phrase cleanly twice, it graduates into a growing **learned pool** (and still comes back ~25% of the time for review), while a new phrase covering new intervals takes its place.
