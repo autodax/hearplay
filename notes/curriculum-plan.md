@@ -30,6 +30,7 @@ The first trial (`2026-12-18.1`, reverted in `2026-12-18.2`) felt too steep righ
 - **Stay centered around middle C (`C4`)** throughout Chapters 1–4 instead of throwing unexpected octave shifts across `C3–C5`.
 - **Explicit 2-note phrase steps** before 3-note phrases whenever new scale degrees enter.
 - **Always build new 3+ note phrases step by step** (`2 of N → ... → full`, even in Clean mode) while a phrase is still being learned in the 3-phrase working set.
+- **One-time preview for brand-new phrases and chords:** The very first time a new chord or working-set phrase appears, play and light it once (with an immediate echo/imitation tap-back) before fading straight into **Hunt → Clean** retrieval. Never leave lit-key previews on permanently (avoids the expertise reversal effect / visual-memory shortcut).
 - **Ease in carried-over reviews** after migrating so `3/7/21`-day checks don't ambush the learner on day 1 of the new ladder.
 
 ---
@@ -39,6 +40,7 @@ The first trial (`2026-12-18.1`, reverted in `2026-12-18.2`) felt too steep righ
 ### What You'll Notice
 - **Stay in C much longer (Chapters 1–4):** Master single notes, patterns, natural phrasing, 2-bar melodies, chords, and chord progressions in C before transferring to other keys in Chapter 5.
 - **Chords enter early:** `I` and `V` roots appear in Chapter 1; `I`/`V` triads and melodies over soft chords appear in Chapter 2; `I, IV, V, vi` appear in Chapter 3.
+- **One-time "hear & see it" preview on brand-new material:** When a brand-new phrase enters the 3-phrase working set or a brand-new chord/inversion is introduced, HearPlay plays and lights it once so you can echo it back; every round after that goes straight to **Hunt → Clean** by ear (with **Show Me** / **Watch & listen** on misses).
 - **100% musical patterns (no random contour walks):** Every phrase comes from functional idioms (`1–3–5`, `5–7–2`, `3–2–1`, `4–6–1`), stitched 2-chunk pairs, or curated real-tune motifs.
 - **Natural ungraded rhythm:** Phrases of 3+ notes play with musical phrasing (gentle bar grouping and longer landing notes). Only the notes are graded, never tap timing.
 - **Short listen-only moments:** Every ~8–10 answered questions, HearPlay can play ~20 seconds of current patterns over a soft groove with nothing to answer (one-tap Skip, toggleable in Settings, pauses `PianoMic` cleanly).
