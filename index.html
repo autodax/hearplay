@@ -1410,6 +1410,27 @@
             <span class="slider"></span>
           </label>
         </div>
+        <div class="p-row">
+          <label for="requireExactOctaveToggle">Require exact octave</label>
+          <label class="switch">
+            <input id="requireExactOctaveToggle" type="checkbox" />
+            <span class="slider"></span>
+          </label>
+        </div>
+        <div class="p-row">
+          <label for="listenMomentsToggle">Short listen-only moments</label>
+          <label class="switch">
+            <input id="listenMomentsToggle" type="checkbox" checked />
+            <span class="slider"></span>
+          </label>
+        </div>
+        <div class="p-row">
+          <label for="audiationPauseToggle">Silent pause before playing (Ch. 4)</label>
+          <label class="switch">
+            <input id="audiationPauseToggle" type="checkbox" />
+            <span class="slider"></span>
+          </label>
+        </div>
       </section>
 
       <section class="p-card">
@@ -1772,6 +1793,7 @@
       </div>
 
       <div class="top-right">
+        <button id="skipListenBtn" type="button" class="btn btn-subtle hidden">Skip</button>
         <button id="showBtn" type="button" class="btn btn-subtle hidden">Show Me</button>
         <button id="playBtn" type="button" class="btn btn-primary">Play</button>
         <button id="freeBtn" type="button" class="btn">Free Play</button>
@@ -1814,7 +1836,7 @@
   </div>
 
   <script>
-    const APP_VERSION = '2026-12-18.2';
+    const APP_VERSION = '2026-12-18.3';
 
     // =========================================================================
     // 1. Salamander Grand Piano & Synth Audio Engine + iOS Silent-Switch Bypass
@@ -3037,11 +3059,18 @@
       return hit ? hit.closest('.wkey, .bkey') : null;
     }
 
+    function midiMatchesTarget(playedMidi, targetMidi) {
+      if (state.settings && state.settings.requireExactOctave) return playedMidi === targetMidi;
+      return ((playedMidi % 12) + 12) % 12 === ((targetMidi % 12) + 12) % 12;
+    }
+
     function isKeyPlayable(midi) {
       if (freePlay || jamActive) return true;
       if (state.settings.showActive === false) return true;
       if (!currentActiveNotes || !currentActiveNotes.length) return true;
-      return currentActiveNotes.includes(midi);
+      if (state.settings && state.settings.requireExactOctave) return currentActiveNotes.includes(midi);
+      const pc = ((midi % 12) + 12) % 12;
+      return currentActiveNotes.some(m => ((m % 12) + 12) % 12 === pc);
     }
 
     pianoEl.addEventListener('pointerdown', (e) => {
@@ -3276,80 +3305,45 @@
     const KEY_NAMES = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'G♭', 'G', 'A♭', 'A', 'B♭', 'B'];
     const currentScaleSteps = () => (SCALES[state.mode || 'major'] || SCALES.major).steps;
 
+    // 28-step C-first hybrid Gordon/MLT + Karpinski curriculum (all chords, phrases & melodies stay in one octave C4–C5 until Ch. 5 L27–L28)
     const FRONTIER = [
-      // Chapter 1 · Key of C — Tonic (1, 3, 5) · C3–C5
-      { id: 'm01',  group: '1 · Key of C: Tonic (1, 3, 5) · C3–C5', label: 'Single notes: 1, 3, 5 · C4',      kind: 'single', degs: [0, 2, 4], keys: [0], octs: [4], len: 1 },
-      { id: 'm02',  group: '1 · Key of C: Tonic (1, 3, 5) · C3–C5', label: 'Single notes: 1, 3, 5 · C',       kind: 'single', degs: [0, 2, 4], keys: [0], octs: [3, 4, 5], multiOctave: true, len: 1 },
-      { id: 'm05',  group: '1 · Key of C: Tonic (1, 3, 5) · C3–C5', label: 'Two notes: 1, 3, 5 · C',          kind: 'phrase', degs: [0, 2, 4], keys: [0], octs: [3, 4, 5], len: 2 },
-      { id: 'm12',  group: '1 · Key of C: Tonic (1, 3, 5) · C3–C5', label: 'Three notes: 1, 3, 5 · C',        kind: 'phrase', degs: [0, 2, 4], keys: [0], octs: [3, 4, 5], len: 3 },
+      // Chapter 1 · Key of C: Home Chord (1, 3, 5) & Beat Feel
+      { id: 'L01', group: '1 · Key of C: Home Chord (1, 3, 5)', label: 'Single notes: 1, 3, 5 · C4',            kind: 'single',      degs: [0, 2, 4], keys: [0], octs: [4], len: 1 },
+      { id: 'L02', group: '1 · Key of C: Home Chord (1, 3, 5)', label: 'Single notes: 1, 3, 5 · C3–C5',         kind: 'single',      degs: [0, 2, 4], keys: [0], octs: [3, 4, 5], multiOctave: true, len: 1 },
+      { id: 'L03', group: '1 · Key of C: Home Chord (1, 3, 5)', label: 'Two-note home pairs · C',               kind: 'phrase',      degs: [0, 2, 4], keys: [0], octs: [4], len: 2, bank: 'home2' },
+      { id: 'L04', group: '1 · Key of C: Home Chord (1, 3, 5)', label: 'Three-note home idioms · C',            kind: 'phrase',      degs: [0, 2, 4], keys: [0], octs: [4], len: 3, bank: 'home3' },
+      { id: 'L05', group: '1 · Key of C: Home Chord (1, 3, 5)', label: 'Chord roots: I and V · C',              kind: 'chord-root',  chordDegs: [0, 4], keys: [0], octs: [4], len: 1 },
+      { id: 'L06', group: '1 · Key of C: Home Chord (1, 3, 5)', label: 'Home-chord patterns with rhythm · C',   kind: 'phrase',      degs: [0, 2, 4], keys: [0], octs: [4], len: 4, bank: 'home4', rhythm: true },
 
-      // Chapter 2 · Key of C — Dominant (7, 2), Subdominant (4, 6) & Melodies · C3–C5
-      { id: 'm13',   group: '2 · Key of C: Full Scale & Melodies · C3–C5', label: 'Single notes: add 7 & 2 · C',    kind: 'single', degs: [0, 1, 2, 4, 6], keys: [0], octs: [3, 4, 5], len: 1 },
-      { id: 'm15',   group: '2 · Key of C: Full Scale & Melodies · C3–C5', label: 'Two notes: 1, 2, 3, 5, 7 · C',   kind: 'phrase', degs: [0, 1, 2, 4, 6], keys: [0], octs: [3, 4, 5], len: 2 },
-      { id: 'm16',   group: '2 · Key of C: Full Scale & Melodies · C3–C5', label: 'Three notes: 1, 2, 3, 5, 7 · C', kind: 'phrase', degs: [0, 1, 2, 4, 6], keys: [0], octs: [3, 4, 5], len: 3, hooks: true },
-      { id: 'm18',   group: '2 · Key of C: Full Scale & Melodies · C3–C5', label: 'Single notes: add 4 & 6 · C',    kind: 'single', degs: [0, 1, 2, 3, 4, 5, 6], keys: [0], octs: [3, 4, 5], len: 1 },
-      { id: 'm19',   group: '2 · Key of C: Full Scale & Melodies · C3–C5', label: 'Two notes: full scale · C',      kind: 'phrase', degs: [0, 1, 2, 3, 4, 5, 6], keys: [0], octs: [3, 4, 5], len: 2 },
-      { id: 'm19c3', group: '2 · Key of C: Full Scale & Melodies · C3–C5', label: 'Three notes: full scale · C',    kind: 'phrase', degs: [0, 1, 2, 3, 4, 5, 6], keys: [0], octs: [3, 4, 5], len: 3, hooks: true },
-      { id: 'm19c4', group: '2 · Key of C: Full Scale & Melodies · C3–C5', label: 'Four-note melodies · C',         kind: 'phrase', degs: [0, 1, 2, 3, 4, 5, 6], keys: [0], octs: [3, 4, 5], len: 4, hooks: true },
-      { id: 'm19c5', group: '2 · Key of C: Full Scale & Melodies · C3–C5', label: 'Five-note melodies · C',         kind: 'phrase', degs: [0, 1, 2, 3, 4, 5, 6], keys: [0], octs: [3, 4, 5], len: 5, hooks: true },
+      // Chapter 2 · Key of C: Pull Toward Home (7, 2) & Cadences
+      { id: 'L07', group: '2 · Key of C: Pull Toward Home (7, 2)', label: 'Single notes: add 7 & 2 · C',        kind: 'single',      degs: [0, 1, 2, 4, 6], keys: [0], octs: [4], len: 1 },
+      { id: 'L08', group: '2 · Key of C: Pull Toward Home (7, 2)', label: 'Two-note pull pairs · C',            kind: 'phrase',      degs: [0, 1, 2, 4, 6], keys: [0], octs: [4], len: 2, bank: 'dom2' },
+      { id: 'L09', group: '2 · Key of C: Pull Toward Home (7, 2)', label: 'Three-note pull idioms · C',         kind: 'phrase',      degs: [0, 1, 2, 4, 6], keys: [0], octs: [4], len: 3, bank: 'dom3' },
+      { id: 'L10', group: '2 · Key of C: Pull Toward Home (7, 2)', label: 'Ending phrases with rhythm · C',     kind: 'phrase',      degs: [0, 1, 2, 4, 6], keys: [0], octs: [4], len: 3, bank: 'cadence3', rhythm: true },
+      { id: 'L11', group: '2 · Key of C: Pull Toward Home (7, 2)', label: 'Chord tones: I and V · C',           kind: 'chord-build', chordDegs: [0, 4], arpeggioMix: true, keys: [0], octs: [4], len: 3 },
+      { id: 'L12', group: '2 · Key of C: Pull Toward Home (7, 2)', label: '3-note melodies over I or V · C',    kind: 'phrase',      degs: [0, 1, 2, 4, 6], keys: [0], octs: [4], len: 3, bank: 'domMel3', overChord: true, rhythm: true },
 
-      // Chapter 3 · Double Back to F & G · C3–C5
-      { id: 'm03f',  group: '3 · Keys of F & G · C3–C5', label: 'Single notes: 1, 3, 5 · F',       kind: 'single', degs: [0, 2, 4], keys: [5], octs: [3, 4, 5], len: 1 },
-      { id: 'm18f',  group: '3 · Keys of F & G · C3–C5', label: 'Single notes: full scale · F',    kind: 'single', degs: [0, 1, 2, 3, 4, 5, 6], keys: [5], octs: [3, 4, 5], len: 1 },
-      { id: 'm19f',  group: '3 · Keys of F & G · C3–C5', label: 'Two notes: full scale · F',       kind: 'phrase', degs: [0, 1, 2, 3, 4, 5, 6], keys: [5], octs: [3, 4, 5], len: 2 },
-      { id: 'm19f3', group: '3 · Keys of F & G · C3–C5', label: 'Three notes: full scale · F',     kind: 'phrase', degs: [0, 1, 2, 3, 4, 5, 6], keys: [5], octs: [3, 4, 5], len: 3, hooks: true },
-      { id: 'm19f4', group: '3 · Keys of F & G · C3–C5', label: 'Four-note melodies · F',          kind: 'phrase', degs: [0, 1, 2, 3, 4, 5, 6], keys: [5], octs: [3, 4, 5], len: 4, hooks: true },
-      { id: 'm19f5', group: '3 · Keys of F & G · C3–C5', label: 'Five-note melodies · F',          kind: 'phrase', degs: [0, 1, 2, 3, 4, 5, 6], keys: [5], octs: [3, 4, 5], len: 5, hooks: true },
-      { id: 'm03g',  group: '3 · Keys of F & G · C3–C5', label: 'Single notes: 1, 3, 5 · G',       kind: 'single', degs: [0, 2, 4], keys: [7], octs: [3, 4, 5], len: 1 },
-      { id: 'm18g',  group: '3 · Keys of F & G · C3–C5', label: 'Single notes: full scale · G',    kind: 'single', degs: [0, 1, 2, 3, 4, 5, 6], keys: [7], octs: [3, 4, 5], len: 1 },
-      { id: 'm19g',  group: '3 · Keys of F & G · C3–C5', label: 'Two notes: full scale · G',       kind: 'phrase', degs: [0, 1, 2, 3, 4, 5, 6], keys: [7], octs: [3, 4, 5], len: 2 },
-      { id: 'm19g3', group: '3 · Keys of F & G · C3–C5', label: 'Three notes: full scale · G',     kind: 'phrase', degs: [0, 1, 2, 3, 4, 5, 6], keys: [7], octs: [3, 4, 5], len: 3, hooks: true },
-      { id: 'm19g4', group: '3 · Keys of F & G · C3–C5', label: 'Four-note melodies · G',          kind: 'phrase', degs: [0, 1, 2, 3, 4, 5, 6], keys: [7], octs: [3, 4, 5], len: 4, hooks: true },
-      { id: 'm19g5', group: '3 · Keys of F & G · C3–C5', label: 'Five-note melodies · G',          kind: 'phrase', degs: [0, 1, 2, 3, 4, 5, 6], keys: [7], octs: [3, 4, 5], len: 5, hooks: true },
+      // Chapter 3 · Key of C: Color Notes (4, 6) & Full Harmony
+      { id: 'L13', group: '3 · Key of C: Color Notes (4, 6) & Harmony', label: 'Single notes: add 4 & 6 · C',          kind: 'single',      degs: [0, 1, 2, 3, 4, 5, 6], keys: [0], octs: [4], len: 1 },
+      { id: 'L14', group: '3 · Key of C: Color Notes (4, 6) & Harmony', label: 'Two-note color pairs · C',             kind: 'phrase',      degs: [0, 1, 2, 3, 4, 5, 6], keys: [0], octs: [4], len: 2, bank: 'sub2' },
+      { id: 'L15', group: '3 · Key of C: Color Notes (4, 6) & Harmony', label: 'Three-note color idioms · C',          kind: 'phrase',      degs: [0, 1, 2, 3, 4, 5, 6], keys: [0], octs: [4], len: 3, bank: 'sub3', rhythm: true },
+      { id: 'L16', group: '3 · Key of C: Color Notes (4, 6) & Harmony', label: 'Chord roots: I, IV, V, vi · C',        kind: 'chord-root',  chordDegs: [0, 3, 4, 5], keys: [0], octs: [4], len: 1 },
+      { id: 'L17', group: '3 · Key of C: Color Notes (4, 6) & Harmony', label: 'Chord roots: all seven · C',           kind: 'chord-root',  chordDegs: [0, 1, 2, 3, 4, 5, 6], keys: [0], octs: [4], len: 1 },
+      { id: 'L18', group: '3 · Key of C: Color Notes (4, 6) & Harmony', label: '4-note melodies with rhythm · C',      kind: 'phrase',      degs: [0, 1, 2, 3, 4, 5, 6], keys: [0], octs: [4], len: 4, bank: 'full4', rhythm: true },
+      { id: 'L19', group: '3 · Key of C: Color Notes (4, 6) & Harmony', label: 'Chord tones & inversions · C',         kind: 'chord-build', chordDegs: [0, 3, 4, 5], inversions: true, keys: [0], octs: [4], len: 3 },
 
-      // Chapter 4 · All 12 Keys & Melodies — Full Octaves C2–C7 (MLT circle of 4ths: B♭ → E♭ → A♭ → D♭ → F♯ → B → E → A → D, then all 12)
-      { id: 'm20bb', group: '4 · All 12 Keys & Melodies · C2–C7', label: 'Single notes: full scale · B♭', kind: 'single', degs: [0, 1, 2, 3, 4, 5, 6], keys: [10], octs: [2, 3, 4, 5, 6], len: 1 },
-      { id: 'm20eb', group: '4 · All 12 Keys & Melodies · C2–C7', label: 'Single notes: full scale · E♭', kind: 'single', degs: [0, 1, 2, 3, 4, 5, 6], keys: [3],  octs: [2, 3, 4, 5, 6], len: 1 },
-      { id: 'm20ab', group: '4 · All 12 Keys & Melodies · C2–C7', label: 'Single notes: full scale · A♭', kind: 'single', degs: [0, 1, 2, 3, 4, 5, 6], keys: [8],  octs: [2, 3, 4, 5, 6], len: 1 },
-      { id: 'm20db', group: '4 · All 12 Keys & Melodies · C2–C7', label: 'Single notes: full scale · D♭', kind: 'single', degs: [0, 1, 2, 3, 4, 5, 6], keys: [1],  octs: [2, 3, 4, 5, 6], len: 1 },
-      { id: 'm20fs', group: '4 · All 12 Keys & Melodies · C2–C7', label: 'Single notes: full scale · F♯', kind: 'single', degs: [0, 1, 2, 3, 4, 5, 6], keys: [6],  octs: [2, 3, 4, 5, 6], len: 1 },
-      { id: 'm20b',  group: '4 · All 12 Keys & Melodies · C2–C7', label: 'Single notes: full scale · B',  kind: 'single', degs: [0, 1, 2, 3, 4, 5, 6], keys: [11], octs: [2, 3, 4, 5, 6], len: 1 },
-      { id: 'm20e',  group: '4 · All 12 Keys & Melodies · C2–C7', label: 'Single notes: full scale · E',  kind: 'single', degs: [0, 1, 2, 3, 4, 5, 6], keys: [4],  octs: [2, 3, 4, 5, 6], len: 1 },
-      { id: 'm20a',  group: '4 · All 12 Keys & Melodies · C2–C7', label: 'Single notes: full scale · A',  kind: 'single', degs: [0, 1, 2, 3, 4, 5, 6], keys: [9],  octs: [2, 3, 4, 5, 6], len: 1 },
-      { id: 'm20d',  group: '4 · All 12 Keys & Melodies · C2–C7', label: 'Single notes: full scale · D',  kind: 'single', degs: [0, 1, 2, 3, 4, 5, 6], keys: [2],  octs: [2, 3, 4, 5, 6], len: 1 },
-      { id: 'm20',   group: '4 · All 12 Keys & Melodies · C2–C7', label: 'Single notes: all 12 keys',         kind: 'single', degs: [0, 1, 2, 3, 4, 5, 6], keys: 'all', octs: [2, 3, 4, 5, 6], len: 1 },
-      { id: 'm21',   group: '4 · All 12 Keys & Melodies · C2–C7', label: 'Two notes: full scale, any key',    kind: 'phrase', degs: [0, 1, 2, 3, 4, 5, 6], keys: 'all', octs: [2, 3, 4, 5, 6], len: 2 },
-      { id: 'm22',   group: '4 · All 12 Keys & Melodies · C2–C7', label: 'Three notes: full scale, any key',  kind: 'phrase', degs: [0, 1, 2, 3, 4, 5, 6], keys: 'all', octs: [2, 3, 4, 5, 6], len: 3, hooks: true },
-      { id: 'm23',   group: '4 · All 12 Keys & Melodies · C2–C7', label: 'Four-note melodies',                kind: 'phrase', degs: [0, 1, 2, 3, 4, 5, 6], keys: 'all', octs: [2, 3, 4, 5, 6], len: 4, hooks: true },
-      { id: 'm24',   group: '4 · All 12 Keys & Melodies · C2–C7', label: 'Five-note melodies',                kind: 'phrase', degs: [0, 1, 2, 3, 4, 5, 6], keys: 'all', octs: [2, 3, 4, 5, 6], len: 5, hooks: true },
-      { id: 'm25',   group: '4 · All 12 Keys & Melodies · C2–C7', label: 'Six-note melodies',                 kind: 'phrase', degs: [0, 1, 2, 3, 4, 5, 6], keys: 'all', octs: [2, 3, 4, 5, 6], len: 6 },
+      // Chapter 4 · Key of C: Real-Style Melodies & Progressions
+      { id: 'L20', group: '4 · Key of C: Real Melodies & Progressions', label: '5-note real-tune motifs · C',          kind: 'phrase',       degs: [0, 1, 2, 3, 4, 5, 6], keys: [0], octs: [4], len: 5, bank: 'motifs5', rhythm: true, ch4: true },
+      { id: 'L21', group: '4 · Key of C: Real Melodies & Progressions', label: '2- & 3-chord progressions · C',        kind: 'chord-change', chordDegs: [0, 1, 3, 4, 5], progLen: [2, 3], keys: [0], octs: [4], len: 3, ch4: true },
+      { id: 'L22', group: '4 · Key of C: Real Melodies & Progressions', label: '6-note melodies over moving chords',   kind: 'phrase',       degs: [0, 1, 2, 3, 4, 5, 6], keys: [0], octs: [4], len: 6, bank: 'moving6', movingChords: true, rhythm: true, ch4: true },
+      { id: 'L23', group: '4 · Key of C: Real Melodies & Progressions', label: 'Longer 6–8 note melodies · C',         kind: 'phrase',       degs: [0, 1, 2, 3, 4, 5, 6], keys: [0], octs: [4], len: 7, bank: 'dictation68', rhythm: true, ch4: true },
+      { id: 'L24', group: '4 · Key of C: Real Melodies & Progressions', label: 'Outside color notes (♭7, ♯4, ♭3) · C', kind: 'phrase',       degs: [0, 1, 2, 3, 4, 5, 6], chromatics: [10, 6, 3], keys: [0], octs: [4], len: 4, bank: 'color4', rhythm: true, ch4: true },
 
-      // Chapter 5 · Chords & Harmony — Key of C first, then F & G, then All 12 Keys · C2–C7
-      { id: 'm26c', group: '5 · Chords & Harmony (Key of C) · C2–C7',   label: 'Chord roots: I and V · C',             kind: 'chord-root',   chordDegs: [0, 4], keys: [0], octs: [2, 3, 4, 5, 6], len: 1 },
-      { id: 'm27c', group: '5 · Chords & Harmony (Key of C) · C2–C7',   label: 'Chord roots: I, IV, V · C',            kind: 'chord-root',   chordDegs: [0, 3, 4], keys: [0], octs: [2, 3, 4, 5, 6], len: 1 },
-      { id: 'm28c', group: '5 · Chords & Harmony (Key of C) · C2–C7',   label: 'Chord roots: all seven · C',           kind: 'chord-root',   chordDegs: [0, 1, 2, 3, 4, 5, 6], keys: [0], octs: [2, 3, 4, 5, 6], len: 1 },
-      { id: 'm29c', group: '5 · Chords & Harmony (Key of C) · C2–C7',   label: 'Chord roots: inversions · C',          kind: 'chord-root',   chordDegs: [0, 1, 2, 3, 4, 5, 6], inversions: true, keys: [0], octs: [2, 3, 4, 5, 6], len: 1 },
-      { id: 'm30c', group: '5 · Chords & Harmony (Key of C) · C2–C7',   label: 'Chord tones: one at a time · C',       kind: 'chord-build',  chordDegs: [0, 3, 4], arpeggio: true, keys: [0], octs: [2, 3, 4, 5, 6], len: 3 },
-      { id: 'm31c', group: '5 · Chords & Harmony (Key of C) · C2–C7',   label: 'Chord tones: together, I IV V · C',    kind: 'chord-build',  chordDegs: [0, 3, 4], keys: [0], octs: [2, 3, 4, 5, 6], len: 3 },
-      { id: 'm32c', group: '5 · Chords & Harmony (Key of C) · C2–C7',   label: 'Chord tones: together, any chord · C', kind: 'chord-build',  chordDegs: [0, 1, 2, 3, 4, 5, 6], keys: [0], octs: [2, 3, 4, 5, 6], len: 3 },
-      { id: 'm33c', group: '5 · Chords & Harmony (Key of C) · C2–C7',   label: 'Chord changes · C',                    kind: 'chord-change', chordDegs: [0, 1, 2, 3, 4, 5], keys: [0], octs: [2, 3, 4, 5, 6], len: 2 },
-
-      { id: 'm27f', group: '6 · Chords in F, G & All 12 Keys · C2–C7',  label: 'Chord roots: I, IV, V · F',            kind: 'chord-root',   chordDegs: [0, 3, 4], keys: [5], octs: [2, 3, 4, 5, 6], len: 1 },
-      { id: 'm28f', group: '6 · Chords in F, G & All 12 Keys · C2–C7',  label: 'Chord roots: all seven · F',           kind: 'chord-root',   chordDegs: [0, 1, 2, 3, 4, 5, 6], keys: [5], octs: [2, 3, 4, 5, 6], len: 1 },
-      { id: 'm31f', group: '6 · Chords in F, G & All 12 Keys · C2–C7',  label: 'Chord tones: together, I IV V · F',    kind: 'chord-build',  chordDegs: [0, 3, 4], keys: [5], octs: [2, 3, 4, 5, 6], len: 3 },
-      { id: 'm33f', group: '6 · Chords in F, G & All 12 Keys · C2–C7',  label: 'Chord changes · F',                    kind: 'chord-change', chordDegs: [0, 1, 2, 3, 4, 5], keys: [5], octs: [2, 3, 4, 5, 6], len: 2 },
-      { id: 'm27g', group: '6 · Chords in F, G & All 12 Keys · C2–C7',  label: 'Chord roots: I, IV, V · G',            kind: 'chord-root',   chordDegs: [0, 3, 4], keys: [7], octs: [2, 3, 4, 5, 6], len: 1 },
-      { id: 'm28g', group: '6 · Chords in F, G & All 12 Keys · C2–C7',  label: 'Chord roots: all seven · G',           kind: 'chord-root',   chordDegs: [0, 1, 2, 3, 4, 5, 6], keys: [7], octs: [2, 3, 4, 5, 6], len: 1 },
-      { id: 'm31g', group: '6 · Chords in F, G & All 12 Keys · C2–C7',  label: 'Chord tones: together, I IV V · G',    kind: 'chord-build',  chordDegs: [0, 3, 4], keys: [7], octs: [2, 3, 4, 5, 6], len: 3 },
-      { id: 'm33g', group: '6 · Chords in F, G & All 12 Keys · C2–C7',  label: 'Chord changes · G',                    kind: 'chord-change', chordDegs: [0, 1, 2, 3, 4, 5], keys: [7], octs: [2, 3, 4, 5, 6], len: 2 },
-
-      { id: 'm27',  group: '6 · Chords in F, G & All 12 Keys · C2–C7',  label: 'Chord roots: I, IV, V · all 12 keys',  kind: 'chord-root',   chordDegs: [0, 3, 4], keys: 'all', octs: [2, 3, 4, 5, 6], len: 1 },
-      { id: 'm28',  group: '6 · Chords in F, G & All 12 Keys · C2–C7',  label: 'Chord roots: all seven · all 12',      kind: 'chord-root',   chordDegs: [0, 1, 2, 3, 4, 5, 6], keys: 'all', octs: [2, 3, 4, 5, 6], len: 1 },
-      { id: 'm29',  group: '6 · Chords in F, G & All 12 Keys · C2–C7',  label: 'Chord roots: inversions · all 12',     kind: 'chord-root',   chordDegs: [0, 1, 2, 3, 4, 5, 6], inversions: true, keys: 'all', octs: [2, 3, 4, 5, 6], len: 1 },
-      { id: 'm30',  group: '6 · Chords in F, G & All 12 Keys · C2–C7',  label: 'Chord tones: one at a time · all 12',  kind: 'chord-build',  chordDegs: [0, 3, 4], arpeggio: true, keys: 'all', octs: [2, 3, 4, 5, 6], len: 3 },
-      { id: 'm31',  group: '6 · Chords in F, G & All 12 Keys · C2–C7',  label: 'Chord tones: together, I IV V · all 12', kind: 'chord-build', chordDegs: [0, 3, 4], keys: 'all', octs: [2, 3, 4, 5, 6], len: 3 },
-      { id: 'm32',  group: '6 · Chords in F, G & All 12 Keys · C2–C7',  label: 'Chord tones: together, any chord',     kind: 'chord-build',  chordDegs: [0, 1, 2, 3, 4, 5, 6], keys: 'all', octs: [2, 3, 4, 5, 6], len: 3 },
-      { id: 'm33',  group: '6 · Chords in F, G & All 12 Keys · C2–C7',  label: 'Chord changes · all 12 keys',          kind: 'chord-change', chordDegs: [0, 1, 2, 3, 4, 5], keys: 'all', octs: [2, 3, 4, 5, 6], len: 2 }
+      // Chapter 5 · Fast Transfer to Other Keys
+      { id: 'L25', group: '5 · Transfer to Other Keys', label: 'Key of F sprint (melodies & chords)', kind: 'mixed', degs: [0, 1, 2, 3, 4, 5, 6], chordDegs: [0, 1, 3, 4, 5], progLen: [2, 3], keys: [5], octs: [4], len: 4, bank: 'full4', rhythm: true },
+      { id: 'L26', group: '5 · Transfer to Other Keys', label: 'Key of G sprint (melodies & chords)', kind: 'mixed', degs: [0, 1, 2, 3, 4, 5, 6], chordDegs: [0, 1, 3, 4, 5], progLen: [2, 3], keys: [7], octs: [4], len: 4, bank: 'full4', rhythm: true },
+      { id: 'L27', group: '5 · Transfer to Other Keys', label: 'Circle-of-4ths key tour · C3–C6',     kind: 'mixed', degs: [0, 1, 2, 3, 4, 5, 6], chordDegs: [0, 1, 3, 4, 5], progLen: [2, 3], keys: [10, 3, 8, 1, 6, 11, 4, 9, 2], octs: [3, 4, 5], len: 4, bank: 'full4', rhythm: true },
+      { id: 'L28', group: '5 · Transfer to Other Keys', label: 'All 12 keys fluency · C2–C7',         kind: 'mixed', degs: [0, 1, 2, 3, 4, 5, 6], chordDegs: [0, 1, 3, 4, 5], progLen: [2, 3], keys: 'all', octs: [2, 3, 4, 5, 6], len: 5, bank: 'motifs5', rhythm: true }
     ];
 
     const STAGE_BY_ID = Object.fromEntries(FRONTIER.map(s => [s.id, s]));
@@ -3421,35 +3415,93 @@
       return [midi, off <= 6 ? baseTonic : baseTonic + 12];
     }
 
-    // Deep library of recognizable short melody fragments (semitone offsets from the starting note)
-    const HOOKS_3 = [
-      [0, 4, 7], [0, 7, 4], [0, 2, 4], [0, -2, -4], [0, 7, 9], [0, 4, 2],
-      [0, -2, 0], [0, 2, 0], [0, 5, 4], [0, 5, 7], [0, -3, 0], [0, -5, -3],
-      [0, 0, 7], [0, 0, 4], [0, 0, 2], [0, -2, -5], [0, 3, 5], [0, 3, 7],
-      [0, 7, 12], [0, -5, 0], [0, 4, 5], [0, -1, -3], [0, 2, 7], [0, 9, 7]
-    ];
+    // Functional tonal idiom banks (scale-degree indices 0..7 where 0 = 1, 7 = 1↑; works across all 7 modes)
+    // Two-note bridge banks (home2, dom2, sub2) contain strictly in-key functional & tendency pairs — never random intervals.
+    const IDIOM_BANKS = {
+      home2: [
+        [0, 2], [2, 4], [4, 0], [0, 4], [4, 2], [2, 0], [4, 7], [7, 4], [2, 7]
+      ],
+      home3: [
+        [0, 2, 4], [4, 2, 0], [0, 4, 2], [2, 0, 4], [2, 4, 7], [7, 4, 2],
+        [4, 7, 4], [0, 2, 0], [4, 2, 4], [0, 4, 7], [7, 4, 0]
+      ],
+      home4: [
+        [0, 2, 4, 0], [0, 2, 4, 7], [7, 4, 2, 0], [0, 4, 2, 0], [4, 2, 4, 0],
+        [0, 2, 4, 2], [4, 7, 4, 2], [0, 0, 2, 4], [4, 4, 2, 0], [0, 4, 7, 4]
+      ],
+      dom2: [
+        [6, 7], [1, 0], [4, 6], [4, 1], [1, 2], [2, 1], [6, 4], [0, 1], [7, 6]
+      ],
+      dom3: [
+        [4, 6, 7], [4, 1, 0], [6, 7, 4], [1, 2, 4], [2, 1, 0], [0, 1, 2],
+        [4, 2, 1], [4, 6, 4], [2, 4, 6], [7, 6, 4], [6, 7, 6], [4, 1, 2]
+      ],
+      cadence3: [
+        [2, 1, 0], [7, 6, 7], [4, 1, 0], [0, 1, 2], [4, 2, 0],
+        [6, 7, 4], [4, 6, 7], [1, 2, 0], [2, 4, 0], [7, 6, 4]
+      ],
+      domMel3: [
+        { degs: [0, 2, 4], chordDeg: 0 }, { degs: [4, 2, 0], chordDeg: 0 },
+        { degs: [0, 1, 2], chordDeg: 0 }, { degs: [2, 1, 0], chordDeg: 0 },
+        { degs: [4, 7, 4], chordDeg: 0 }, { degs: [4, 6, 7], chordDeg: 4 },
+        { degs: [4, 2, 1], chordDeg: 4 }, { degs: [6, 4, 1], chordDeg: 4 },
+        { degs: [1, 2, 4], chordDeg: 4 }, { degs: [7, 6, 4], chordDeg: 4 }
+      ],
+      sub2: [
+        [3, 2], [5, 4], [3, 5], [5, 7], [2, 3], [4, 5], [5, 3], [3, 0], [7, 5]
+      ],
+      sub3: [
+        [3, 5, 7], [5, 3, 0], [4, 5, 4], [2, 3, 2], [0, 3, 2], [3, 2, 0],
+        [4, 5, 7], [7, 5, 4], [5, 4, 2], [2, 3, 4], [3, 4, 5]
+      ],
+      full4: [
+        [0, 2, 3, 4], [4, 3, 2, 0], [0, 1, 2, 0], [2, 3, 4, 2], [4, 5, 4, 2],
+        [0, 2, 4, 5], [5, 4, 3, 2], [3, 2, 1, 0], [4, 5, 6, 7], [7, 6, 5, 4],
+        [0, 3, 2, 0], [4, 6, 7, 4], [2, 4, 5, 4], [0, 4, 3, 2], [5, 3, 2, 0], [0, 1, 2, 4]
+      ],
+      motifs5: [
+        [0, 0, 4, 4, 5], [4, 3, 2, 1, 0], [0, 1, 2, 0, 4], [2, 2, 3, 4, 4],
+        [4, 5, 4, 3, 2], [0, 2, 4, 5, 4], [7, 5, 4, 2, 0], [0, 2, 3, 4, 7],
+        [4, 2, 0, 1, 2], [2, 3, 4, 5, 4], [0, 4, 5, 4, 2], [5, 4, 2, 1, 0]
+      ],
+      moving6: [
+        { degs: [0, 2, 4, 4, 6, 7], prog: [0, 4] },
+        { degs: [3, 5, 3, 2, 1, 0], prog: [3, 0] },
+        { degs: [0, 2, 4, 5, 4, 2], prog: [0, 5] },
+        { degs: [4, 2, 1, 0, 2, 4], prog: [4, 0] },
+        { degs: [0, 1, 2, 4, 2, 1], prog: [0, 4] },
+        { degs: [5, 3, 5, 4, 2, 0], prog: [3, 0] },
+        { degs: [4, 2, 0, 5, 4, 2], prog: [0, 5] },
+        { degs: [0, 2, 3, 4, 6, 7], prog: [0, 4] }
+      ],
+      dictation68: [
+        [0, 1, 2, 3, 4, 2, 0], [0, 2, 4, 5, 4, 2, 1, 0], [4, 5, 4, 2, 3, 2, 1, 0],
+        [0, 2, 4, 7, 5, 4, 2], [2, 3, 4, 4, 5, 4, 2, 0], [0, 1, 2, 4, 5, 4, 2],
+        [7, 6, 5, 4, 3, 2, 1, 0], [0, 4, 2, 0, 3, 2, 1, 0], [4, 2, 0, 2, 4, 5, 4]
+      ],
+      color4: [
+        { semi: [0, 4, 7, 10] }, { semi: [10, 9, 7, 4] }, { semi: [7, 10, 9, 7] },
+        { semi: [0, 4, 6, 7] },  { semi: [7, 6, 7, 4] },  { semi: [4, 6, 7, 12] },
+        { semi: [0, 3, 4, 7] },  { semi: [7, 3, 4, 0] },  { semi: [0, 3, 5, 7] }
+      ]
+    };
 
-    const HOOKS_4 = [
-      [0, 2, 4, 0], [0, 4, 5, 7], [0, 2, 4, 7], [0, 7, 9, 7], [0, 4, 7, 4],
-      [0, -2, -4, -2], [0, -2, -4, -7], [0, 0, 2, 4], [0, 0, 7, 7], [0, 2, 4, 5],
-      [0, -1, -3, -5], [0, 4, 7, 9], [0, 7, 4, 0], [0, 5, 4, 2], [0, 2, 0, -3],
-      [0, 4, 2, 0], [0, -3, -5, -3], [0, 0, 4, 7], [0, 3, 5, 7], [0, 7, 5, 4],
-      [0, 2, 5, 4], [0, -2, 0, 4], [0, 4, 5, 4], [0, 9, 7, 4]
-    ];
+    function degToMidi(tonicMidi, d) {
+      const steps = currentScaleSteps();
+      const oct = Math.floor(d / 7);
+      const idx = ((d % 7) + 7) % 7;
+      return tonicMidi + oct * 12 + steps[idx];
+    }
 
-    const HOOKS_5 = [
-      [0, 0, 2, 4, 2], [0, 2, 4, 7, 4], [0, 4, 7, 9, 7], [0, -2, -4, -2, 0],
-      [0, 4, 5, 7, 5], [0, 2, 4, 2, 0], [0, 7, 9, 7, 4], [0, 0, 7, 9, 7],
-      [0, 5, 4, 2, 0], [0, 2, 0, -3, 0], [0, 4, 7, 4, 0], [0, 0, 2, 0, 5]
-    ];
-
-    // Natural melodic note spacing (even, calm phrasing — no rhythm grading)
+    // Natural ungraded melodic phrasing (even for early steps, musical bar grouping & landing notes for rhythm steps)
     const MELODY_RHYTHMS = {
       2: [[0, 0.44]],
-      3: [[0, 0.42, 0.84]],
-      4: [[0, 0.40, 0.80, 1.20]],
-      5: [[0, 0.38, 0.76, 1.14, 1.52]],
-      6: [[0, 0.36, 0.72, 1.08, 1.44, 1.80]]
+      3: [[0, 0.42, 0.84], [0, 0.34, 0.74], [0, 0.48, 0.84]],
+      4: [[0, 0.40, 0.80, 1.20], [0, 0.36, 0.72, 1.18], [0, 0.32, 0.64, 1.10]],
+      5: [[0, 0.38, 0.76, 1.14, 1.52], [0, 0.34, 0.68, 1.02, 1.46], [0, 0.30, 0.62, 1.06, 1.42]],
+      6: [[0, 0.36, 0.72, 1.08, 1.44, 1.80], [0, 0.32, 0.64, 1.06, 1.38, 1.72]],
+      7: [[0, 0.30, 0.60, 0.90, 1.32, 1.62, 1.94]],
+      8: [[0, 0.30, 0.60, 0.90, 1.30, 1.60, 1.90, 2.22]]
     };
 
     // Smart shuffle memory: prevents back-to-back repeats & cycles fresh material
@@ -3477,6 +3529,9 @@
       warmup: true,
       phraseBridge: true,
       varyOctaves: true,
+      requireExactOctave: false,
+      listenMoments: true,
+      audiationPause: false,
       keyboard: 'single',
       sharedC: false,
       cLabels: true,
@@ -3504,7 +3559,11 @@
     };
 
     const STORE_KEY = 'keys.state.v2';
+    function emptyDiagState() {
+      return { events: [], cooldown: 0, counts: {}, pairCounts: {} };
+    }
     var state = {
+      ladder: 2,
       mode: 'major',
       modeStore: {},
       skill: 0,
@@ -3519,6 +3578,8 @@
       phraseKeyClean: {},
       phraseDecks: {},
       keyHist: {},
+      seenPatterns: {},
+      diag: emptyDiagState(),
       fallback: null,
       struggle: null,
       daily: { day: todayKey(), rounds: 0, clean: 0, seconds: 0, celebrated: false },
@@ -3542,40 +3603,36 @@
       return st.daily;
     }
 
-    // Dec 18 2026: the trial C-first ladder (v2026-12-18.1) was undone. It saved everyone's earlier
-    // progress in ladderArchive.v1; put that back and drop the trial ladder's data.
-    function restoreFromLadderTrial(st) {
-      if (st.ladder === undefined && !st.ladderArchive) return;
-      const arc = st.ladderArchive && st.ladderArchive.v1;
-      if (arc && arc.modes) {
-        const pick = d => ({ skill: d.skill || 0, stats: d.stats || {}, hist: d.hist || {}, ready: d.ready || {},
-          mastered: d.mastered || {}, reviews: d.reviews || {}, keyHist: d.keyHist || {},
-          phraseKeyClean: {}, phraseDecks: {}, fallback: null, struggle: null });
-        const cur = st.mode || 'major';
-        if (arc.modes[cur]) Object.assign(st, pick(arc.modes[cur]));
-        Object.keys(arc.modes).forEach(mk => {
-          if (mk === cur) return;
-          st.modeStore[mk] = Object.assign({}, st.modeStore[mk] || {}, pick(arc.modes[mk]));
-        });
-      } else {
-        // Started on the trial ladder with no earlier progress: its step ids mean nothing now
-        const trialIds = obj => Object.keys(obj || {}).some(k => /^L\d/.test(k));
-        if (trialIds(st.stats) || trialIds(st.mastered) || trialIds(st.ready)) {
-          Object.assign(st, { skill: 0, stats: {}, hist: {}, ready: {}, mastered: {}, reviews: {}, keyHist: {},
-            phraseKeyClean: {}, phraseDecks: {}, fallback: null, struggle: null });
-        }
-      }
-      delete st.ladder;
+    // Fresh start on the 28-step C-first hybrid ladder (ladder: 2). Preserves settings, daily goals, sync & mic calibration.
+    function ensureLadderV2(st) {
+      if (st.ladder === 2) return;
+      Object.assign(st, {
+        ladder: 2,
+        skill: 0,
+        stats: {},
+        hist: {},
+        items: {},
+        reviews: {},
+        ready: {},
+        mastered: {},
+        phraseKeyClean: {},
+        phraseDecks: {},
+        keyHist: {},
+        seenPatterns: {},
+        diag: emptyDiagState(),
+        fallback: null,
+        struggle: null,
+        modeStore: {}
+      });
       delete st.ladderArchive;
       delete st.ladderNote;
       delete st.quick;
-      Object.values(st.modeStore || {}).forEach(d => { if (d) delete d.quick; });
     }
 
     function hydrateMasteryState(st) {
       st.mode = SCALES[st.mode] ? st.mode : 'major';
       st.modeStore = st.modeStore || {};
-      restoreFromLadderTrial(st);
+      ensureLadderV2(st);
       st.stats = st.stats || {};
       st.hist = st.hist || {};
       st.items = st.items || {};
@@ -3585,6 +3642,15 @@
       st.phraseKeyClean = st.phraseKeyClean || {};
       st.phraseDecks = st.phraseDecks || {};
       st.keyHist = st.keyHist || {};
+      st.seenPatterns = (st.seenPatterns && typeof st.seenPatterns === 'object') ? st.seenPatterns : {};
+      st.diag = (st.diag && typeof st.diag === 'object')
+        ? {
+            events: Array.isArray(st.diag.events) ? st.diag.events.slice(-24) : [],
+            cooldown: Math.max(0, Number(st.diag.cooldown) || 0),
+            counts: (st.diag.counts && typeof st.diag.counts === 'object') ? st.diag.counts : {},
+            pairCounts: (st.diag.pairCounts && typeof st.diag.pairCounts === 'object') ? st.diag.pairCounts : {}
+          }
+        : emptyDiagState();
       st.fallback = (st.fallback && typeof st.fallback === 'object' && STAGE_BY_ID[st.fallback.targetId])
         ? { targetId: st.fallback.targetId, fromId: st.fallback.fromId || null, hist: Array.isArray(st.fallback.hist) ? st.fallback.hist.slice(-12) : [] }
         : null;
@@ -3607,7 +3673,7 @@
           }
           st.hist[spec.id] = arr;
         }
-        if (spec.kind === 'phrase' && (st.mastered[spec.id] || st.ready[spec.id]) && Array.isArray(spec.keys)) {
+        if ((spec.kind === 'phrase' || spec.kind === 'mixed') && (st.mastered[spec.id] || st.ready[spec.id]) && Array.isArray(spec.keys)) {
           spec.keys.forEach(k => {
             const kid = `${spec.id}:${k}`;
             if (st.phraseKeyClean[kid] === undefined) st.phraseKeyClean[kid] = 2;
@@ -3631,11 +3697,13 @@
         phraseKeyClean: state.phraseKeyClean || {},
         phraseDecks: state.phraseDecks || {},
         keyHist: state.keyHist || {},
+        seenPatterns: state.seenPatterns || {},
+        diag: state.diag || emptyDiagState(),
         fallback: state.fallback || null,
         struggle: state.struggle || null
       };
       state.mode = newMode;
-      const incoming = state.modeStore[newMode] || { skill: 0, stats: {}, hist: {}, items: {}, reviews: {}, ready: {}, mastered: {}, phraseKeyClean: {}, phraseDecks: {}, keyHist: {}, fallback: null, struggle: null };
+      const incoming = state.modeStore[newMode] || { skill: 0, stats: {}, hist: {}, items: {}, reviews: {}, ready: {}, mastered: {}, phraseKeyClean: {}, phraseDecks: {}, keyHist: {}, seenPatterns: {}, diag: emptyDiagState(), fallback: null, struggle: null };
       state.skill = incoming.skill || 0;
       state.stats = incoming.stats || {};
       state.hist = incoming.hist || {};
@@ -3646,6 +3714,8 @@
       state.phraseKeyClean = incoming.phraseKeyClean || {};
       state.phraseDecks = incoming.phraseDecks || {};
       state.keyHist = incoming.keyHist || {};
+      state.seenPatterns = incoming.seenPatterns || {};
+      state.diag = incoming.diag || emptyDiagState();
       state.fallback = incoming.fallback || null;
       state.struggle = incoming.struggle || null;
       syncCadenceStyleOptions();
@@ -3753,6 +3823,9 @@
     const warmupToggle = document.getElementById('warmupToggle');
     const phraseBridgeToggle = document.getElementById('phraseBridgeToggle');
     const varyOctavesToggle = document.getElementById('varyOctavesToggle');
+    const requireExactOctaveToggle = document.getElementById('requireExactOctaveToggle');
+    const listenMomentsToggle = document.getElementById('listenMomentsToggle');
+    const audiationPauseToggle = document.getElementById('audiationPauseToggle');
     const micOnToggle = document.getElementById('micOnToggle');
     const micAnyOctaveToggle = document.getElementById('micAnyOctaveToggle');
     const micBoostSlider = document.getElementById('micBoostSlider');
@@ -3799,6 +3872,7 @@
     const importConfirmBtn = document.getElementById('importConfirmBtn');
     const versionLabel = document.getElementById('versionLabel');
     const playBtn = document.getElementById('playBtn');
+    const skipListenBtn = document.getElementById('skipListenBtn');
     const showBtn = document.getElementById('showBtn');
     const freeBtn = document.getElementById('freeBtn');
     const jamBtn = document.getElementById('jamBtn');
@@ -4002,6 +4076,9 @@
     warmupToggle.checked = state.settings.warmup !== false;
     phraseBridgeToggle.checked = state.settings.phraseBridge !== false;
     varyOctavesToggle.checked = state.settings.varyOctaves !== false;
+    if (requireExactOctaveToggle) requireExactOctaveToggle.checked = !!state.settings.requireExactOctave;
+    if (listenMomentsToggle) listenMomentsToggle.checked = state.settings.listenMoments !== false;
+    if (audiationPauseToggle) audiationPauseToggle.checked = !!state.settings.audiationPause;
     micOnToggle.checked = !!state.settings.micOn;
     micAnyOctaveToggle.checked = state.settings.micAnyOctave !== false;
     syncMicBoostUI();
@@ -4023,6 +4100,19 @@
     let isKeyIntroSingle = false; // temporary 1-note check when entering a phrase level or new key center
     let lastRoundWasKeyIntro = false;
     const sessionKeyChecked = new Set(); // `${spec.id}:${keyPc}` checked with a single note this session
+    let currentPromptKind = 'single'; // resolved kind for mixed steps: 'single' | 'phrase' | 'chord-root' | 'chord-build' | 'chord-change'
+    let isPreviewRound = false; // one-time unscored hear & see warm-up echo for brand-new phrases/chords
+    let previewPatternKey = null;
+    let promptBackingChords = []; // optional moving chords behind a melody (L12, L22)
+    let promptBackingTimes = [];
+    let listenMomentActive = false;
+    let roundsSinceListen = 0;
+    let nextListenAt = 8 + Math.floor(Math.random() * 3);
+    // Stage 2: inline non-punitive repair drills & first-tap diagnostic tracking
+    let activeDrill = null; // { type: 'swap' | 'late_slip', pair?: [d1, d2], rounds: 0, cleanStreak: 0, maxRounds: 6, specId, keyPc }
+    let promptDiagHits = new Set();
+    let promptSwapPair = null;
+    let promptMissedDegs = [];
     let cadKeyPc = null;
     let cadOct = null;
     let sinceCad = 999;
@@ -4109,29 +4199,57 @@
         : promptNotes.length;
     }
 
+    function isPhraseStillLearning() {
+      if (!currentSpec) return false;
+      if (effectiveMode(currentSpec) === 'hunt') return true;
+      if (promptMeta && promptMeta.phraseRef) {
+        const deck = getPhraseDeckByKey(promptMeta.phraseRef.deckKey);
+        return deck.active.some(e => e.pat === promptMeta.phraseRef.pat);
+      }
+      return false;
+    }
+
     function isPhraseBuilding() {
       return state.settings.phraseBridge !== false
-        && currentSpec
-        && currentSpec.kind === 'phrase'
+        && !isPreviewRound
+        && !listenMomentActive
+        && !activeDrill
+        && currentPromptKind === 'phrase'
         && !isKeyIntroSingle
         && promptNotes.length >= 3
-        && effectiveMode(currentSpec) === 'hunt';
+        && isPhraseStillLearning();
+    }
+
+    function isChordArpeggiated(spec = currentSpec) {
+      if (!spec) return false;
+      if (spec.arpeggio) return true;
+      if (spec.arpeggioMix) return effectiveMode(spec) === 'hunt' || isPreviewRound;
+      return false;
     }
 
     function listeningPromptState() {
+      if (isPreviewRound) {
+        return { text: 'Echo it back', icon: specIconKey(currentSpec), trail: null, rollHint: false };
+      }
+      if (activeDrill) {
+        const dLbl = activeDrill.type === 'swap'
+          ? `Drill · notes ${activeDrill.pair[0] + 1} & ${activeDrill.pair[1] + 1}`
+          : 'Drill · phrase ending';
+        return { text: dLbl, icon: 'phrase', trail: null, rollHint: false };
+      }
       const icon = specIconKey(currentSpec);
       const trail = effectiveMode(currentSpec) === 'hunt' ? 'hunt' : null;
-      const rollHint = !!(state.settings.micOn && currentSpec && currentSpec.kind === 'chord-build' && !currentSpec.arpeggio);
-      const total = currentSpec && currentSpec.kind === 'phrase'
+      const rollHint = !!(state.settings.micOn && currentPromptKind === 'chord-build' && !isChordArpeggiated(currentSpec));
+      const total = currentPromptKind === 'phrase'
         ? (activePhraseLen() || 1)
         : (promptNotes.length || 1);
-      if (currentSpec && currentSpec.kind === 'chord-build') {
+      if (currentPromptKind === 'chord-build') {
         const done = foundChordNotes.size;
         return { text: done > 0 ? `${done} of ${total} notes` : 'Play chord', icon, trail, rollHint };
       }
       if (total > 1) {
         const cur = Math.min(total, stepIndex + 1);
-        if (currentSpec && currentSpec.kind === 'phrase' && activePhraseLen() < promptNotes.length) {
+        if (currentPromptKind === 'phrase' && activePhraseLen() < promptNotes.length) {
           return { text: `Build ${cur} of ${total} (of ${promptNotes.length})`, icon, trail, rollHint };
         }
         return { text: `Note ${cur} of ${total}`, icon, trail, rollHint };
@@ -4146,6 +4264,7 @@
 
     function pauseSession() {
       if (paused && phase === 'idle') return;
+      if (listenMomentActive) stopListenMoment(false);
       paused = true;
       clearTimers();
       phase = 'idle';
@@ -4205,14 +4324,15 @@
       return raw;
     }
 
-    function activeMidisForSpec(spec, keyPc = currentKeyPc, oct = currentOctave) {
+    function activeMidisForSpec(spec, keyPc = currentKeyPc, oct = currentOctave, kindOverride = null) {
       const steps = currentScaleSteps();
       const t = tonicMidiFor(keyPc, oct, spec);
       const out = new Set();
-      if (spec.kind === 'chord-root' || spec.kind === 'chord-change') {
+      const effKind = kindOverride || (spec.kind === 'mixed' ? 'phrase' : spec.kind);
+      if (effKind === 'chord-root' || effKind === 'chord-change') {
         const degs = spec.chordDegs || [0, 3, 4];
         degs.forEach(d => out.add(t + steps[d]));
-      } else if (spec.kind === 'chord-build') {
+      } else if (effKind === 'chord-build') {
         const degs = spec.chordDegs || [0, 3, 4];
         degs.forEach(d => {
           const r = t + steps[d];
@@ -4223,7 +4343,10 @@
       } else {
         const degs = spec.degs || [0, 2, 4];
         degs.forEach(d => out.add(t + steps[d]));
-        if (degs.includes(0) && degs.length >= 6) out.add(t + 12); // upper home key for full scale
+        if (degs.includes(0) && (degs.length >= 6 || effKind === 'phrase')) out.add(t + 12); // upper home key for full scale & idioms
+        if (Array.isArray(spec.chromatics)) {
+          spec.chromatics.forEach(semi => out.add(t + semi));
+        }
       }
       const { minMidi, maxMidi } = visibleRangeBounds();
       return Array.from(out).filter(m => m >= minMidi && m <= maxMidi).sort((a, b) => a - b);
@@ -4585,13 +4708,24 @@
         const ok = arr.reduce((s, v) => s + v, 0);
         rows.push({ key, n: arr.length, acc: Math.round((ok / arr.length) * 100) });
       });
-      if (!rows.length) {
+      const diagNotes = [];
+      const dCounts = (state.diag && state.diag.counts) || {};
+      const dPairs = (state.diag && state.diag.pairCounts) || {};
+      const topPair = Object.entries(dPairs).sort((a, b) => b[1] - a[1])[0];
+      if (topPair && topPair[1] >= 2) {
+        const [a, b] = topPair[0].split('-').map(Number);
+        diagNotes.push(`Mixing up notes ${a + 1} and ${b + 1} — quick contrast drills pop in if this repeats.`);
+      }
+      if ((dCounts.late_slip || 0) >= 2) {
+        diagNotes.push('Memory slipping late in longer phrases — short ending drills pop in when needed.');
+      }
+      if (!rows.length && !diagNotes.length) {
         itemBox.classList.add('hidden');
         itemBox.innerHTML = '';
         return;
       }
       itemBox.classList.remove('hidden');
-      itemBox.innerHTML = '<div class="item-title">Skill breakdown (first tries)</div>';
+      itemBox.innerHTML = rows.length ? '<div class="item-title">Skill breakdown (first tries)</div>' : '';
 
       const degRows = [0, 1, 2, 3, 4, 5, 6].map(d => rows.find(r => r.key === `deg:${d}`) || null);
       if (degRows.some(Boolean)) {
@@ -4628,6 +4762,22 @@
         line.appendChild(pct);
         itemBox.appendChild(line);
       });
+      if (diagNotes.length) {
+        const dTitle = document.createElement('div');
+        dTitle.className = 'item-title';
+        if (rows.length) dTitle.style.marginTop = '10px';
+        dTitle.textContent = 'Patterns we’re watching';
+        itemBox.appendChild(dTitle);
+        diagNotes.forEach(txt => {
+          const p = document.createElement('div');
+          p.className = 'p-muted';
+          p.style.fontSize = '12.5px';
+          p.style.lineHeight = '1.4';
+          p.style.marginTop = '4px';
+          p.textContent = txt;
+          itemBox.appendChild(p);
+        });
+      }
     }
     // ADAPTIVE-UI-END
 
@@ -5005,6 +5155,101 @@
 
     let lastMilestoneMsg = null;
 
+    const SWAP_PAIRS = [[3, 5], [6, 1], [2, 4], [0, 4], [1, 3], [0, 2], [2, 3], [4, 5]];
+
+    function recordDiagTap(playedMidi, expectedMidi, idx) {
+      if (isPreviewRound || activeDrill || isKeyIntroSingle || currentPromptSource === 'warmup') return;
+      if (midiMatchesTarget(playedMidi, expectedMidi)) return;
+      const tonicMidi = (promptMeta && promptMeta.tonicMidi) || tonicMidiFor(currentKeyPc, currentOctave);
+      const expDeg = degreeOfMidi(expectedMidi, tonicMidi);
+      const playedDeg = degreeOfMidi(playedMidi, tonicMidi);
+      if (expDeg !== null) promptMissedDegs.push(expDeg);
+
+      // Active Pattern 1: Swapping two notes (functional confusion pairs or repeated degree pair)
+      if (expDeg !== null && playedDeg !== null && expDeg !== playedDeg) {
+        const lo = Math.min(expDeg, playedDeg);
+        const hi = Math.max(expDeg, playedDeg);
+        const isKnownPair = SWAP_PAIRS.some(([a, b]) => (a === lo && b === hi) || (a === hi && b === lo));
+        const pKey = `${lo}-${hi}`;
+        const seenBefore = (state.diag && state.diag.pairCounts && state.diag.pairCounts[pKey]) || 0;
+        if (isKnownPair || seenBefore >= 1) {
+          promptDiagHits.add('swap');
+          if (!promptSwapPair) promptSwapPair = [lo, hi];
+        }
+      }
+      // Active Pattern 2: Memory slipping late in a 4+ note phrase (note 3+)
+      if (currentPromptKind === 'phrase' && promptNotes.length >= 4 && idx >= 2) {
+        promptDiagHits.add('late_slip');
+      }
+      // Quietly logged background patterns (no drills or UI pop-ins yet)
+      const pcDiff = Math.min(((playedMidi - expectedMidi) % 12 + 12) % 12, ((expectedMidi - playedMidi) % 12 + 12) % 12);
+      if (pcDiff >= 1 && pcDiff <= 2) promptDiagHits.add('off_by_one');
+      if (currentPromptKind === 'phrase' && idx > 0 && Math.abs(promptNotes[idx] - promptNotes[idx - 1]) >= 5) {
+        promptDiagHits.add('leap_miss');
+      }
+      if (promptMeta && promptMeta.inversion && promptMeta.inversion > 0) {
+        promptDiagHits.add('inversion_miss');
+      }
+      if (currentKeyPc !== 0 && questionsInKey < 8) {
+        promptDiagHits.add('new_key_wobble');
+      }
+    }
+
+    function maybeTriggerRepairDrill() {
+      if (activeDrill || selectedMode !== 'auto' || currentPromptSource !== 'main') return false;
+      if (state.fallback || isConfirming() || isPreviewRound) return false;
+      if (!state.diag) state.diag = emptyDiagState();
+      if ((state.diag.cooldown || 0) > 0) return false;
+      const recent = (state.diag.events || [])
+        .filter(e => e && e.stepId === currentSpec.id && e.keyPc === currentKeyPc)
+        .slice(-8);
+      if (recent.length < 3) return false;
+      const swapEvents = recent.filter(e => Array.isArray(e.tags) && e.tags.includes('swap') && Array.isArray(e.pair));
+      if (swapEvents.length >= 3) {
+        const freq = {};
+        swapEvents.forEach(e => { const k = `${e.pair[0]}-${e.pair[1]}`; freq[k] = (freq[k] || 0) + 1; });
+        const bestKey = Object.entries(freq).sort((a, b) => b[1] - a[1])[0][0];
+        const pair = bestKey.split('-').map(Number);
+        activeDrill = { type: 'swap', pair, rounds: 0, cleanStreak: 0, maxRounds: 6, specId: currentSpec.id, keyPc: currentKeyPc };
+        lastMilestoneMsg = `Quick drill · notes ${pair[0] + 1} & ${pair[1] + 1}`;
+        return true;
+      }
+      const lateEvents = recent.filter(e => Array.isArray(e.tags) && e.tags.includes('late_slip'));
+      if (lateEvents.length >= 3) {
+        activeDrill = { type: 'late_slip', rounds: 0, cleanStreak: 0, maxRounds: 6, specId: currentSpec.id, keyPc: currentKeyPc };
+        lastMilestoneMsg = 'Quick drill · phrase endings';
+        return true;
+      }
+      return false;
+    }
+
+    function findTargetedFallbackStep(fIdx, curKey) {
+      const curSpec = FRONTIER[fIdx];
+      const recentMissed = [];
+      ((state.diag && state.diag.events) || []).slice(-10).forEach(e => {
+        if (e && Array.isArray(e.missedDegs)) recentMissed.push(...e.missedDegs);
+      });
+      let targetId = null;
+      if (curKey === 0 && recentMissed.length >= 3) {
+        const count = d => recentMissed.filter(x => x === d).length;
+        if (count(3) + count(5) >= 3 && fIdx > FRONTIER.findIndex(s => s.id === 'L14')) targetId = 'L14';
+        else if (count(6) + count(1) >= 3 && fIdx > FRONTIER.findIndex(s => s.id === 'L08')) targetId = 'L08';
+        else if (count(0) + count(2) + count(4) >= 3 && fIdx > FRONTIER.findIndex(s => s.id === 'L03')) targetId = 'L03';
+      }
+      if (targetId && STAGE_BY_ID[targetId] && FRONTIER.findIndex(s => s.id === targetId) < fIdx) {
+        return STAGE_BY_ID[targetId];
+      }
+      if (curSpec && (curSpec.kind === 'chord-build' || curSpec.kind === 'chord-change') && curKey === 0) {
+        const cIdx = FRONTIER.findIndex(s => s.id === 'L16');
+        if (cIdx >= 0 && cIdx < fIdx) return FRONTIER[cIdx];
+      }
+      for (let j = fIdx - 1; j >= 0; j--) {
+        const cand = FRONTIER[j];
+        if (Array.isArray(cand.keys) && cand.keys.includes(curKey)) return cand;
+      }
+      return FRONTIER[Math.max(0, fIdx - 1)];
+    }
+
     function recordOutcome(misses) {
       lastMilestoneMsg = null;
       trackPracticeTime();
@@ -5025,6 +5270,28 @@
       }
       questionsInKey++;
       questionsInOctave++;
+      roundsSinceListen++;
+
+      // Log Stage 2 diagnostic event for regular scored questions
+      if (!state.diag) state.diag = emptyDiagState();
+      if (currentPromptSource === 'main' && !activeDrill && !isPreviewRound) {
+        const tags = Array.from(promptDiagHits);
+        state.diag.events.push({
+          stepId: currentSpec.id,
+          keyPc: currentKeyPc,
+          misses,
+          tags,
+          pair: promptSwapPair,
+          missedDegs: promptMissedDegs.slice(0, 6)
+        });
+        if (state.diag.events.length > 24) state.diag.events.shift();
+        tags.forEach(t => { state.diag.counts[t] = (state.diag.counts[t] || 0) + 1; });
+        if (promptSwapPair) {
+          const pk = `${promptSwapPair[0]}-${promptSwapPair[1]}`;
+          state.diag.pairCounts[pk] = (state.diag.pairCounts[pk] || 0) + 1;
+        }
+        if ((state.diag.cooldown || 0) > 0) state.diag.cooldown--;
+      }
 
       if (misses > 0 && currentSpec.mode !== 'rhythm-echo' && promptNotes.length >= 2) {
         missedQueue.push(promptNotes.slice());
@@ -5032,7 +5299,7 @@
       }
 
       const id = currentSpec.id;
-      if (currentSpec.kind === 'phrase') {
+      if (currentPromptKind === 'phrase') {
         if (misses === 0) {
           if (!state.phraseKeyClean) state.phraseKeyClean = {};
           const pkId = `${id}:${currentKeyPc}`;
@@ -5156,8 +5423,11 @@
         }
       }
 
+      // Stage 2: try a short non-punitive repair drill before stepping back
+      if (!lastMilestoneMsg) maybeTriggerRepairDrill();
+
       // Automatic fallback if struggling for too long on the current Auto level (e.g. rusty after a break)
-      if (!lastMilestoneMsg && selectedMode === 'auto' && currentPromptSource === 'main' && !state.fallback) {
+      if (!lastMilestoneMsg && !activeDrill && selectedMode === 'auto' && currentPromptSource === 'main' && !state.fallback) {
         if (!state.struggle || state.struggle.id !== id) state.struggle = { id, hist: [] };
         state.struggle.hist.push(misses === 0 ? 1 : 0);
         if (state.struggle.hist.length > 12) state.struggle.hist.shift();
@@ -5168,11 +5438,7 @@
           if (stAcc < 55) {
             const curSpec = FRONTIER[fIdx];
             const curKey = (curSpec && Array.isArray(curSpec.keys) && curSpec.keys.length === 1) ? curSpec.keys[0] : currentKeyPc;
-            let fbTarget = FRONTIER[fIdx - 1];
-            for (let j = fIdx - 1; j >= 0; j--) {
-              const cand = FRONTIER[j];
-              if (Array.isArray(cand.keys) && cand.keys.includes(curKey)) { fbTarget = cand; break; }
-            }
+            const fbTarget = findTargetedFallbackStep(fIdx, curKey);
             state.fallback = { targetId: fbTarget.id, fromId: id, hist: [] };
             state.struggle = null;
             cadKeyPc = null;
@@ -5189,7 +5455,7 @@
     }
 
     function scoreOnce(misses) {
-      if (promptScored) return;
+      if (promptScored || isPreviewRound || activeDrill) return;
       promptScored = true;
       recordPromptFeatures(misses === 0);
       recordOutcome(misses);
@@ -5211,7 +5477,7 @@
           currentShowIndices.forEach(idx => {
             if (promptNotes[idx] !== undefined) litSet.add(promptNotes[idx]);
           });
-        } else if (currentSpec.kind === 'chord-build' && promptNotes.length > 0 && effectiveMode(currentSpec) === 'hunt') {
+        } else if (currentPromptKind === 'chord-build' && promptNotes.length > 0 && effectiveMode(currentSpec) === 'hunt') {
           litSet.add(promptNotes[0]); // softly light root while hunting a chord
         }
       }
@@ -5249,9 +5515,10 @@
     }
 
     function updateActionButtons() {
-      const showRescue = !freePlay && !jamActive && phase === 'listening';
+      if (skipListenBtn) skipListenBtn.classList.toggle('hidden', !listenMomentActive);
+      const showRescue = !freePlay && !jamActive && !listenMomentActive && phase === 'listening';
       showBtn.classList.toggle('hidden', !showRescue);
-      cadenceBtn.classList.toggle('hidden', freePlay);
+      cadenceBtn.classList.toggle('hidden', freePlay || listenMomentActive);
       const showOctBtns = freePlay;
       octShiftGroup.classList.toggle('hidden', !showOctBtns);
       updateStageProgressBadge();
@@ -5260,8 +5527,8 @@
     function renderDots() {
       if (!stepDots) return;
       stepDots.innerHTML = '';
-      if (freePlay || jamActive) return;
-      const total = currentSpec && currentSpec.kind === 'phrase'
+      if (freePlay || jamActive || listenMomentActive) return;
+      const total = currentPromptKind === 'phrase'
         ? (activePhraseLen() || 0)
         : (promptNotes.length || 0);
       for (let i = 0; i < total; i++) {
@@ -5541,7 +5808,7 @@
     }
 
     function shouldLightFirstPhraseKey(spec, keyPc) {
-      if (!spec || spec.kind !== 'phrase') return false;
+      if (!spec || currentPromptKind !== 'phrase') return false;
       if (currentPromptSource === 'review') return true; // light first key again in mixed-in confidence reviews
       if (effectiveMode(spec) === 'hunt') return true;
       if (state.mastered[spec.id] || state.ready[spec.id]) return false;
@@ -5549,10 +5816,78 @@
       return cleanInKey < 2;
     }
 
+    function pickRhythmForLength(len, useNaturalRhythm) {
+      const pool = MELODY_RHYTHMS[len] || MELODY_RHYTHMS[3];
+      if (!useNaturalRhythm || pool.length <= 1) return pool[0].slice();
+      return pool[Math.floor(Math.random() * pool.length)].slice();
+    }
+
+    function realizeIdiomItem(item, tonicMidi) {
+      if (Array.isArray(item)) {
+        return { notes: item.map(d => degToMidi(tonicMidi, d)), chordDeg: null, prog: null };
+      }
+      if (item && Array.isArray(item.semi)) {
+        return { notes: item.semi.map(s => tonicMidi + s), chordDeg: null, prog: null };
+      }
+      if (item && Array.isArray(item.degs)) {
+        return {
+          notes: item.degs.map(d => degToMidi(tonicMidi, d)),
+          chordDeg: item.chordDeg !== undefined ? item.chordDeg : null,
+          prog: Array.isArray(item.prog) ? item.prog.slice() : null
+        };
+      }
+      return { notes: [tonicMidi, degToMidi(tonicMidi, 2), degToMidi(tonicMidi, 4)], chordDeg: null, prog: null };
+    }
+
     function buildPrompt() {
       const steps = currentScaleSteps();
       const prevKey = currentKeyPc;
       const prevOct = currentOctave;
+      missesThisPrompt = 0;
+      phraseTargetLen = 0;
+      lastMissedIdx = -1;
+      promptChords = [];
+      promptBackingChords = [];
+      promptBackingTimes = [];
+      foundChordNotes.clear();
+      isKeyIntroSingle = false;
+      isPreviewRound = false;
+      previewPatternKey = null;
+      currentShowIndices = [];
+      triedPos = new Set();
+      promptDiagHits = new Set();
+      promptSwapPair = null;
+      promptMissedDegs = [];
+
+      // Stage 2: Inline non-punitive repair drill prompt
+      if (activeDrill) {
+        currentSpec = STAGE_BY_ID[activeDrill.specId] || currentSpec;
+        currentKeyPc = activeDrill.keyPc;
+        settleOctave();
+        const tonicMidi = tonicMidiFor(currentKeyPc, currentOctave);
+        currentPromptKind = 'phrase';
+        currentActiveNotes = activeMidisForSpec(currentSpec, currentKeyPc, currentOctave, 'phrase');
+        promptMeta = { kind: 'phrase', tonicMidi, keyPc: currentKeyPc, chordDegs: [], inversion: null, chg: null };
+        let degSeq;
+        if (activeDrill.type === 'swap') {
+          const [d1, d2] = activeDrill.pair;
+          const templates = [
+            [d1, d2], [d2, d1], [0, d1, d2], [0, d2, d1], [d1, d2, 0], [d2, d1, 0]
+          ];
+          degSeq = templates[activeDrill.rounds % templates.length];
+        } else {
+          const bank = IDIOM_BANKS[currentSpec.bank] || IDIOM_BANKS.full4;
+          const raw = bank[Math.floor(Math.random() * bank.length)];
+          const degs = Array.isArray(raw) ? raw : (raw && raw.degs ? raw.degs : [0, 2, 3, 4]);
+          degSeq = activeDrill.rounds < 2 && degs.length >= 4 ? degs.slice(-3) : degs.slice(0, Math.min(4, degs.length));
+        }
+        promptNotes = degSeq.map(d => degToMidi(tonicMidi, d));
+        currentRoot = promptNotes[0];
+        promptTimes = pickRhythmForLength(promptNotes.length, false);
+        stepIndex = 0;
+        return;
+      }
+
       currentSpec = pickSpecForPrompt();
       maybeRotateOctave();
       currentKeyPc = pickKeyForSpec(currentSpec);
@@ -5560,19 +5895,14 @@
       if (currentKeyPc !== prevKey) questionsInKey = 0;
       if (currentOctave !== prevOct) questionsInOctave = 0;
       const tonicMidi = tonicMidiFor(currentKeyPc, currentOctave);
-      missesThisPrompt = 0;
-      phraseTargetLen = 0;
-      lastMissedIdx = -1;
-      promptChords = [];
-      foundChordNotes.clear();
-      isKeyIntroSingle = false;
-      currentShowIndices = [];
-      currentActiveNotes = activeMidisForSpec(currentSpec, currentKeyPc, currentOctave);
+      currentPromptKind = currentSpec.kind === 'mixed'
+        ? (Math.random() < 0.30 ? 'chord-change' : 'phrase')
+        : currentSpec.kind;
+      currentActiveNotes = activeMidisForSpec(currentSpec, currentKeyPc, currentOctave, currentPromptKind);
       const activeSet = new Set(currentActiveNotes);
-      triedPos = new Set();
       const keyCheckId = `${currentSpec.id}:${currentKeyPc}`;
 
-      if (currentSpec.kind === 'phrase' && (currentPromptSource === 'main' || currentPromptSource === 'fallback') && !lastRoundWasKeyIntro && !sessionKeyChecked.has(keyCheckId)) {
+      if (currentPromptKind === 'phrase' && (currentPromptSource === 'main' || currentPromptSource === 'fallback') && !lastRoundWasKeyIntro && !sessionKeyChecked.has(keyCheckId)) {
         sessionKeyChecked.add(keyCheckId);
         isKeyIntroSingle = true;
         lastRoundWasKeyIntro = true;
@@ -5580,10 +5910,10 @@
         lastRoundWasKeyIntro = false;
       }
 
-      promptMeta = { kind: isKeyIntroSingle ? 'single' : currentSpec.kind, tonicMidi, keyPc: currentKeyPc, chordDegs: [], inversion: null, chg: null };
+      promptMeta = { kind: isKeyIntroSingle ? 'single' : currentPromptKind, tonicMidi, keyPc: currentKeyPc, chordDegs: [], inversion: null, chg: null };
 
       // 1. SINGLE-NOTE LESSONS (or single-note opener for a new key center on phrases)
-      if (currentSpec.kind === 'single' || isKeyIntroSingle) {
+      if (currentPromptKind === 'single' || isKeyIntroSingle) {
         const note = pickWeighted(currentActiveNotes, n => [`deg:${degreeOfMidi(n, tonicMidi)}`], lastSingleNote);
         lastSingleNote = note;
         currentRoot = tonicMidi;
@@ -5594,12 +5924,8 @@
         return;
       }
 
-      if (currentSpec.kind === 'phrase' && shouldLightFirstPhraseKey(currentSpec, currentKeyPc)) {
-        currentShowIndices = [0];
-      }
-
-      // 2. CHORD ROOTS (with optional inversions)
-      if (currentSpec.kind === 'chord-root') {
+      // 2. CHORD ROOTS (with optional inversions + one-time hear & see preview)
+      if (currentPromptKind === 'chord-root') {
         const degs = currentSpec.chordDegs || [0, 3, 4];
         const choices = degs.filter(d => `${currentKeyPc}-${d}` !== lastChordRootKeyDeg);
         const deg = pickWeighted(choices.length ? choices : degs, d => [`cdeg:${d}`], undefined);
@@ -5612,58 +5938,71 @@
         promptChords = [chord];
         promptNotes = [rootMidi];
         promptTimes = [0];
+        const cKey = `cr:${currentSpec.id}:${currentKeyPc}:${deg}:${lastPickedInversion || 0}`;
+        if (currentPromptSource === 'main' && state.seenPatterns && !state.seenPatterns[cKey]) {
+          isPreviewRound = true;
+          previewPatternKey = cKey;
+          currentShowIndices = [0];
+        }
         rememberSignature(`cr:${currentKeyPc}-${deg}`);
         stepIndex = 0;
         return;
       }
 
-      // 3. CHORD TONES / BUILD THE CHORD (one-at-a-time arpeggio OR together)
-      if (currentSpec.kind === 'chord-build') {
+      // 3. CHORD TONES / BUILD THE CHORD (arpeggiated in Hunt / together in Clean, optional inversions + one-time preview)
+      if (currentPromptKind === 'chord-build') {
         const degs = currentSpec.chordDegs || [0, 3, 4];
         const choices = degs.filter(d => `${currentKeyPc}-${d}` !== lastChordBuildKeyDeg);
         const deg = pickWeighted(choices.length ? choices : degs, d => [`cdeg:${d}`], undefined);
         lastChordBuildKeyDeg = `${currentKeyPc}-${deg}`;
-        const chord = diatonicTriad(tonicMidi, deg, false);
+        const chord = diatonicTriad(tonicMidi, deg, !!currentSpec.inversions);
         promptMeta.chordDegs = [deg];
+        promptMeta.inversion = lastPickedInversion;
         currentRoot = chord[0];
         promptChords = [chord];
         promptNotes = chord;
         promptTimes = [0];
+        const cKey = `cb:${currentSpec.id}:${currentKeyPc}:${deg}:${lastPickedInversion || 0}`;
+        if (currentPromptSource === 'main' && state.seenPatterns && !state.seenPatterns[cKey]) {
+          isPreviewRound = true;
+          previewPatternKey = cKey;
+          currentShowIndices = chord.map((_, i) => i);
+        }
         rememberSignature(`cb:${currentKeyPc}-${deg}`);
         stepIndex = 0;
         return;
       }
 
-      // 4. CHORD CHANGES (two-chord progression)
-      if (currentSpec.kind === 'chord-change') {
-        const degs = currentSpec.chordDegs || [0, 1, 2, 3, 4, 5];
-        let d1 = degs[0], d2 = degs[degs.length - 1];
-        for (let a = 0; a < 12; a++) {
-          const c1 = pickWeighted(degs, d => [`cdeg:${d}`], undefined);
-          const others = degs.filter(x => x !== c1);
-          const c2 = pickWeighted(others, x => [`cdeg:${x}`, `chg:${c1}-${x}`], undefined);
-          const sig = `cc:${currentKeyPc}-${c1}-${c2}`;
-          d1 = c1; d2 = c2;
-          if (sig !== recentSignatures[recentSignatures.length - 1] && (!recentSignatures.includes(sig) || a >= 8)) break;
+      // 4. CHORD PROGRESSIONS (2- and 3-chord musical progressions)
+      if (currentPromptKind === 'chord-change') {
+        const degs = currentSpec.chordDegs || [0, 1, 3, 4, 5];
+        const useThree = Array.isArray(currentSpec.progLen) && currentSpec.progLen.includes(3) && Math.random() < 0.55;
+        const PROGS_3 = [[0, 3, 4], [0, 4, 5], [1, 4, 0], [0, 5, 3], [3, 4, 0], [0, 3, 0], [5, 3, 4]];
+        const PROGS_2 = [[0, 4], [4, 0], [0, 3], [3, 0], [0, 5], [3, 4], [1, 4], [5, 3]];
+        const pool = (useThree ? PROGS_3 : PROGS_2).filter(p => p.every(d => degs.includes(d)));
+        let chosen = pool.length ? pool[Math.floor(Math.random() * pool.length)] : [degs[0], degs[degs.length - 1]];
+        for (let a = 0; a < 8 && pool.length > 1; a++) {
+          const cand = pool[Math.floor(Math.random() * pool.length)];
+          const sig = `cc:${currentKeyPc}-${cand.join('-')}`;
+          chosen = cand;
+          if (sig !== recentSignatures[recentSignatures.length - 1]) break;
         }
-        const r1 = tonicMidi + steps[d1];
-        const r2 = tonicMidi + steps[d2];
-        promptMeta.chordDegs = [d1, d2];
-        promptMeta.chg = `chg:${d1}-${d2}`;
-        currentRoot = r1;
-        promptChords = [diatonicTriad(tonicMidi, d1, false), diatonicTriad(tonicMidi, d2, false)];
-        promptNotes = [r1, r2];
-        promptTimes = [0, 0.95];
-        rememberSignature(`cc:${currentKeyPc}-${d1}-${d2}`);
+        promptMeta.chordDegs = chosen.slice();
+        promptMeta.chg = `chg:${chosen[0]}-${chosen[1]}`;
+        currentRoot = tonicMidi + steps[chosen[0]];
+        promptChords = chosen.map(d => diatonicTriad(tonicMidi, d, false));
+        promptNotes = chosen.map(d => tonicMidi + steps[d]);
+        promptTimes = chosen.map((_, i) => i * 0.95);
+        rememberSignature(`cc:${currentKeyPc}-${chosen.join('-')}`);
         stepIndex = 0;
         return;
       }
 
-      // 5. PHRASES & MELODIES (3-phrase working set + growing learned review pool)
+      // 5. PHRASES & MELODIES (100% functional idiom banks + 3-phrase working set + learned review pool)
       const deckKey = `${currentSpec.id}:${currentKeyPc}`;
       const deck = getPhraseDeckByKey(deckKey);
       const fitToActive = (notes) => {
-        for (const shift of [0, 12, -12, 24, -24]) {
+        for (const shift of [0, 12, -12]) {
           const shifted = notes.map(n => n + shift);
           if (shifted.every(n => activeSet.has(n))) return shifted;
         }
@@ -5674,49 +6013,21 @@
         const degPc = ((notes[0] - tonicMidi) % 12 + 12) % 12;
         return `${rel}@${degPc}`;
       };
-      const coveredIntervals = new Set();
-      [...deck.active, ...deck.learned].forEach(e => {
-        for (let i = 1; i < e.notes.length; i++) coveredIntervals.add(Math.abs(e.notes[i] - e.notes[i - 1]));
+      const bankItems = IDIOM_BANKS[currentSpec.bank] || IDIOM_BANKS.full4;
+      const realizedBank = bankItems.map(item => {
+        const r = realizeIdiomItem(item, tonicMidi);
+        const fitted = fitToActive(r.notes) || r.notes;
+        return { notes: fitted, pat: patKey(fitted), chordDeg: r.chordDeg, prog: r.prog };
       });
       const usedPats = new Set([...deck.active, ...deck.learned].map(e => e.pat));
 
-      // Keep 3 active phrases on the stand, drawing new ones that cover new intervals
-      let genTries = 0;
-      while (deck.active.length < 3 && genTries < 24) {
-        genTries++;
-        const cands = [];
-        for (let attempt = 0; attempt < 16; attempt++) {
-          const startNote = currentActiveNotes[Math.floor(Math.random() * currentActiveNotes.length)];
-          let seq = null;
-          if (currentSpec.hooks && currentSpec.len <= 5 && Math.random() < 0.42) {
-            const bank = currentSpec.len === 5 ? HOOKS_5 : (currentSpec.len === 4 ? HOOKS_4 : HOOKS_3);
-            const valid = bank
-              .map(h => h.map(off => startNote + off))
-              .filter(notes => notes.every(n => activeSet.has(n)));
-            if (valid.length) seq = valid[Math.floor(Math.random() * valid.length)];
-          }
-          if (!seq) seq = generateContourPhrase(currentActiveNotes, startNote, currentSpec.len);
-          const pk = patKey(seq);
-          if (!usedPats.has(pk) || attempt >= 12) {
-            cands.push({ seq, pk });
-            if (cands.length >= 6) break;
-          }
-        }
-        if (!cands.length) break;
-        // Prefer candidates that introduce intervals not yet covered in this step/key
-        let best = cands[0];
-        let bestNew = -1;
-        for (const c of cands) {
-          let newInts = 0;
-          for (let i = 1; i < c.seq.length; i++) {
-            if (!coveredIntervals.has(Math.abs(c.seq[i] - c.seq[i - 1]))) newInts++;
-          }
-          if (newInts > bestNew) { bestNew = newInts; best = c; }
-        }
-        if (usedPats.has(best.pk) && deck.active.length > 0) break;
-        usedPats.add(best.pk);
-        for (let i = 1; i < best.seq.length; i++) coveredIntervals.add(Math.abs(best.seq[i] - best.seq[i - 1]));
-        deck.active.push({ notes: best.seq, pat: best.pk, clean: 0 });
+      // Keep 3 active phrases on the stand drawn from this step's functional bank
+      let available = realizedBank.filter(x => !usedPats.has(x.pat));
+      while (deck.active.length < 3 && available.length > 0) {
+        const pickIdx = Math.floor(Math.random() * available.length);
+        const picked = available.splice(pickIdx, 1)[0];
+        usedPats.add(picked.pat);
+        deck.active.push({ notes: picked.notes, pat: picked.pat, clean: 0, chordDeg: picked.chordDeg, prog: picked.prog });
       }
 
       const lastSig = recentSignatures[recentSignatures.length - 1];
@@ -5726,7 +6037,7 @@
       // ~25% of the time, bring back a previously learned phrase for review
       if (deck.learned.length > 0 && (deck.active.length === 0 || Math.random() < 0.25)) {
         const revPool = deck.learned
-          .map(e => ({ e, fitted: fitToActive(e.notes) }))
+          .map(e => ({ e, fitted: fitToActive(e.notes) || e.notes }))
           .filter(x => x.fitted && `m:${x.fitted.join('-')}` !== lastSig);
         if (revPool.length) {
           const pick = revPool[Math.floor(Math.random() * revPool.length)];
@@ -5737,12 +6048,11 @@
 
       if (!fittedNotes && deck.active.length > 0) {
         const actPool = deck.active
-          .map(e => ({ e, fitted: fitToActive(e.notes) }))
+          .map(e => ({ e, fitted: fitToActive(e.notes) || e.notes }))
           .filter(x => x.fitted);
         const nonRepeat = actPool.filter(x => `m:${x.fitted.join('-')}` !== lastSig);
         const pool = nonRepeat.length ? nonRepeat : actPool;
         if (pool.length) {
-          // Slightly favor phrases with fewer clean tries so far
           const weights = pool.map(x => (x.e.clean || 0) === 0 ? 2.0 : 1.0);
           const totalW = weights.reduce((a, b) => a + b, 0);
           let r = Math.random() * totalW;
@@ -5757,17 +6067,40 @@
       }
 
       if (!fittedNotes) {
-        const startNote = currentActiveNotes[Math.floor(Math.random() * currentActiveNotes.length)];
-        fittedNotes = generateContourPhrase(currentActiveNotes, startNote, currentSpec.len);
-        chosenEntry = { notes: fittedNotes, pat: patKey(fittedNotes), clean: 0 };
+        const fb = realizedBank[Math.floor(Math.random() * realizedBank.length)];
+        fittedNotes = fb.notes;
+        chosenEntry = { notes: fb.notes, pat: fb.pat, clean: 0, chordDeg: fb.chordDeg, prog: fb.prog };
+      }
+
+      // Backing chord(s) for L12 (over I or V) and L22 (moving 2-chord progressions)
+      const backBase = tonicMidi - 12 >= 36 ? tonicMidi - 12 : tonicMidi;
+      if (chosenEntry && Array.isArray(chosenEntry.prog) && chosenEntry.prog.length >= 2) {
+        promptBackingChords = chosenEntry.prog.map(cd => diatonicTriad(backBase, cd, false));
+        promptBackingTimes = [0, 1.02];
+      } else if (chosenEntry && chosenEntry.chordDeg !== null && chosenEntry.chordDeg !== undefined) {
+        promptBackingChords = [diatonicTriad(backBase, chosenEntry.chordDeg, false)];
+        promptBackingTimes = [0];
       }
 
       currentRoot = fittedNotes[0];
       promptNotes = fittedNotes;
       promptMeta.phraseRef = { deckKey, pat: chosenEntry.pat };
       rememberSignature(`m:${fittedNotes.join('-')}`);
-      promptTimes = (MELODY_RHYTHMS[fittedNotes.length] || MELODY_RHYTHMS[3])[0].slice();
-      phraseTargetLen = isPhraseBuilding() ? 2 : 0;
+      promptTimes = pickRhythmForLength(fittedNotes.length, !!currentSpec.rhythm);
+
+      // One-time 'hear & see it' warm-up preview when a brand-new phrase first enters the working set
+      const pKey = `p:${deckKey}:${chosenEntry.pat}`;
+      if (currentPromptSource === 'main' && state.seenPatterns && !state.seenPatterns[pKey]) {
+        isPreviewRound = true;
+        previewPatternKey = pKey;
+        currentShowIndices = fittedNotes.map((_, i) => i);
+        phraseTargetLen = 0;
+      } else {
+        if (shouldLightFirstPhraseKey(currentSpec, currentKeyPc)) {
+          currentShowIndices = [0];
+        }
+        phraseTargetLen = isPhraseBuilding() ? 2 : 0;
+      }
       stepIndex = 0;
     }
 
@@ -5796,32 +6129,41 @@
       applySpotlight();
       renderDots();
       updateActionButtons();
-      setStatus('Listen…', false, 'listen');
+      setStatus(isPreviewRound ? 'Hear & see it…' : (activeDrill ? 'Listen (drill)…' : 'Listen…'), false, 'listen');
       playBtn.textContent = 'Replay';
 
       AudioEngine.whenReady((ctx) => {
         if (myRun !== promptRunId || phase !== 'playing' || paused) return;
         const base = ctx.currentTime + 0.08;
         const nt = Number(state.settings.noteTempo) || 1;
-
         const micActive = typeof PianoMic !== 'undefined' && PianoMic.wantSession();
+        const arp = isChordArpeggiated(currentSpec);
 
         if (promptChords.length > 0) {
-          const extra = (currentSpec.arpeggio ? 1.45 : 1.15) / nt;
+          const extra = (arp ? 1.45 : 1.15) / nt;
           const lastIdx = promptChords.length - 1;
           const lastDt = (promptTimes[lastIdx] || 0) / nt;
           const lastChord = promptChords[lastIdx] || [];
-          const lastToneSec = lastDt + (currentSpec.arpeggio && lastChord.length > 1 ? ((lastChord.length - 1) * 0.28) / nt : 0);
-          const listenMs = micActive ? Math.max(0, Math.round((lastToneSec + 0.05) * 1000)) : 0;
+          const lastToneSec = lastDt + (arp && lastChord.length > 1 ? ((lastChord.length - 1) * 0.28) / nt : 0);
+          const listenMs = (micActive || isPreviewRound) ? Math.max(0, Math.round((lastToneSec + 0.15) * 1000)) : 0;
           const endMs = (lastDt + extra) * 1000;
           PianoMic.muteFor(Math.round(endMs) + 420);
           PianoMic.updateButton();
           promptChords.forEach((ch, idx) => {
             const dt = (promptTimes[idx] || 0) / nt;
-            if (currentSpec.arpeggio) {
-              ch.forEach((m, j) => AudioEngine.note(m, base + dt + (j * 0.28) / nt, 0.9 / nt, 0.78));
+            if (arp) {
+              ch.forEach((m, j) => {
+                AudioEngine.note(m, base + dt + (j * 0.28) / nt, 0.9 / nt, 0.78);
+                if (isPreviewRound) {
+                  timers.push(setTimeout(() => flashKey(m, 'hit', Math.round(320 / nt)), (dt + (j * 0.28) / nt) * 1000 + 50));
+                }
+              });
             } else {
               AudioEngine.chord(ch, base + dt, 1.5 / nt, 0.62);
+              if (isPreviewRound) {
+                const toLight = currentPromptKind === 'chord-build' ? ch : [promptNotes[idx] || ch[0]];
+                toLight.forEach(m => timers.push(setTimeout(() => flashKey(m, 'hit', Math.round(480 / nt)), dt * 1000 + 50)));
+              }
             }
           });
           if (listenMs === 0) { if (onDone) onDone(); }
@@ -5829,37 +6171,52 @@
           return;
         }
 
-        if (currentSpec.overChord || state.settings.backing) {
+        const isSinglePrompt = currentPromptKind === 'single' || isKeyIntroSingle;
+        const playNotes = currentPromptKind === 'phrase'
+          ? promptNotes.slice(0, activePhraseLen())
+          : promptNotes;
+        const huntPace = (!isSinglePrompt && currentPromptKind === 'phrase' && effectiveMode(currentSpec) === 'hunt') ? 0.82 : 1;
+        const pnt = nt * huntPace;
+
+        if (promptBackingChords.length > 0) {
+          promptBackingChords.forEach((ch, bi) => {
+            const bdt = (promptBackingTimes[bi] || 0) / pnt;
+            AudioEngine.chord(ch, base + bdt, 1.45 / pnt, 0.23);
+          });
+        } else if (currentSpec.overChord || state.settings.backing) {
           playLivingBacking(tonicMidiFor(currentKeyPc, currentOctave), base);
         }
 
-        const isSinglePrompt = currentSpec.kind === 'single' || isKeyIntroSingle;
-        const playNotes = currentSpec && currentSpec.kind === 'phrase'
-          ? promptNotes.slice(0, activePhraseLen())
-          : promptNotes;
-        const huntPace = (!isSinglePrompt && currentSpec && currentSpec.kind === 'phrase' && effectiveMode(currentSpec) === 'hunt') ? 0.82 : 1;
-        const pnt = nt * huntPace;
         const lastIdx = Math.max(0, playNotes.length - 1);
         const lastDt = (promptTimes[lastIdx] || 0) / pnt;
-        const listenMs = micActive ? Math.max(0, Math.round((lastDt + 0.05) * 1000)) : 0;
+        const wantAudPause = !!(state.settings.audiationPause && currentSpec && currentSpec.ch4 && currentPromptKind === 'phrase' && !isPreviewRound && !activeDrill);
+        const listenMs = (micActive || isPreviewRound || wantAudPause) ? Math.max(0, Math.round((lastDt + 0.12) * 1000)) : 0;
         const endMs = (lastDt + (isSinglePrompt ? 0.65 : 0.56) / pnt) * 1000;
-        PianoMic.muteFor(Math.round(endMs) + 420);
+        PianoMic.muteFor(Math.round(endMs) + (wantAudPause ? 1650 : 420));
         PianoMic.updateButton();
         playNotes.forEach((midi, idx) => {
           const dt = (promptTimes[idx] || 0) / pnt;
           AudioEngine.note(midi, base + dt, (isSinglePrompt ? 1.05 : 0.74) / pnt, 0.86);
           if (currentShowIndices.includes(idx)) {
-            timers.push(setTimeout(() => flashKey(midi, 'hit', Math.round(240 / pnt)), dt * 1000 + 50));
+            timers.push(setTimeout(() => flashKey(midi, 'hit', Math.round(280 / pnt)), dt * 1000 + 50));
           }
         });
 
-        if (listenMs === 0) { if (onDone) onDone(); }
-        else timers.push(setTimeout(() => { if (onDone) onDone(); }, listenMs));
+        const finishPlay = () => {
+          if (wantAudPause) {
+            setStatus('Hear it in your head…', false, 'ear');
+            timers.push(setTimeout(() => { if (!paused && onDone) onDone(); }, 1500));
+          } else if (onDone) {
+            onDone();
+          }
+        };
+        if (listenMs === 0) finishPlay();
+        else timers.push(setTimeout(finishPlay, listenMs));
       });
     }
 
     function launchCurrentPrompt() {
-      if (freePlay || jamActive || paused) return;
+      if (freePlay || jamActive || paused || listenMomentActive) return;
       waitingForNextRound = false;
       inOctaveCadence = false;
       playPromptSequence(() => {
@@ -5870,6 +6227,65 @@
         updateActionButtons();
         PianoMic.updateButton();
         setListeningStatus();
+      });
+    }
+
+    function stopListenMoment(resumeNext = false) {
+      if (!listenMomentActive) return;
+      listenMomentActive = false;
+      clearTimers();
+      promptRunId++;
+      roundsSinceListen = 0;
+      nextListenAt = 8 + Math.floor(Math.random() * 3);
+      PianoMic.muteFor(250);
+      PianoMic.updateButton();
+      updateActionButtons();
+      if (resumeNext && !paused && !freePlay && !jamActive) {
+        startNewRound();
+      }
+    }
+
+    function startListenMoment() {
+      clearTimers();
+      const myRun = ++promptRunId;
+      listenMomentActive = true;
+      phase = 'playing';
+      paused = false;
+      roundsSinceListen = 0;
+      nextListenAt = 8 + Math.floor(Math.random() * 3);
+      const spec = activeAutoSpec();
+      const tonicMidi = tonicMidiFor(currentKeyPc, currentOctave, spec);
+      const backBase = tonicMidi - 12 >= 36 ? tonicMidi - 12 : tonicMidi;
+      currentActiveNotes = activeMidisForSpec(spec, currentKeyPc, currentOctave, 'phrase');
+      applySpotlight();
+      renderDots();
+      updateActionButtons();
+      setStatus('Just listen…', false, 'listen');
+      playBtn.textContent = 'Play';
+
+      AudioEngine.whenReady((ctx) => {
+        if (myRun !== promptRunId || !listenMomentActive || paused) return;
+        const base = ctx.currentTime + 0.12;
+        const prog = [0, 4, 0, 3, 4, 0]; // ~18–19 s gentle groove
+        const barSec = 3.0;
+        const totalMs = Math.round((prog.length * barSec + 0.4) * 1000);
+        PianoMic.muteFor(totalMs + 450);
+        PianoMic.updateButton();
+        const bank = IDIOM_BANKS[spec.bank] || IDIOM_BANKS.home3;
+        prog.forEach((cd, b) => {
+          const tBar = base + b * barSec;
+          const ch = diatonicTriad(backBase, cd, false);
+          AudioEngine.chord(ch, tBar, 1.4, 0.24);
+          AudioEngine.chord(ch, tBar + 1.5, 1.2, 0.18);
+          const item = bank[b % bank.length];
+          const notes = realizeIdiomItem(item, tonicMidi).notes;
+          notes.forEach((m, ni) => {
+            const nt = tBar + 0.35 + ni * 0.44;
+            AudioEngine.note(m, nt, 0.72, 0.72);
+            timers.push(setTimeout(() => { if (listenMomentActive) flashKey(m, 'res', 320); }, Math.round((nt - ctx.currentTime) * 1000)));
+          });
+        });
+        timers.push(setTimeout(() => { if (listenMomentActive) stopListenMoment(true); }, totalMs));
       });
     }
 
@@ -5884,6 +6300,7 @@
 
     function startNewRound() {
       if (freePlay || jamActive || paused) return;
+      if (listenMomentActive) stopListenMoment(false);
       clearTimers();
       waitingForNextRound = false;
       isRetryOfPrompt = false;
@@ -5891,6 +6308,13 @@
       cadenceThen = null;
       trackPracticeTime();
       queueWarmupIfDue();
+
+      // Short ~20 s listen-only groove every 8–10 answered questions (on by default, skippable)
+      if (state.settings.listenMoments !== false && !activeDrill && selectedMode === 'auto' && !state.fallback && !isConfirming() && roundsSinceListen >= nextListenAt) {
+        startListenMoment();
+        return;
+      }
+
       buildPrompt();
 
       const cadEvery = Number(state.settings.cadenceEvery !== undefined ? state.settings.cadenceEvery : 5);
@@ -5995,6 +6419,8 @@
         return;
       }
 
+      if (listenMomentActive) return;
+
       if (paused) return;
 
       if (phase === 'idle') {
@@ -6020,11 +6446,46 @@
 
       if (phase !== 'listening') return;
 
-      const curMode = effectiveMode(currentSpec);
+      const curMode = (isPreviewRound || activeDrill) ? 'hunt' : effectiveMode(currentSpec);
 
       const finishPromptSuccess = () => {
         phase = 'feedback';
         const hadMisses = missesThisPrompt > 0;
+
+        // One-time hear & see preview: unscored warm-up only
+        if (isPreviewRound) {
+          if (previewPatternKey) {
+            if (!state.seenPatterns) state.seenPatterns = {};
+            state.seenPatterns[previewPatternKey] = 1;
+            saveState();
+          }
+          isPreviewRound = false;
+          previewPatternKey = null;
+          updateActionButtons();
+          setStatus('Now by ear', false, 'check');
+          scheduleNextRound(1150);
+          return;
+        }
+
+        // Stage 2 non-punitive repair drill: unscored, exits at 3 clean in a row or 6 rounds max
+        if (activeDrill) {
+          activeDrill.rounds++;
+          activeDrill.cleanStreak = hadMisses ? 0 : (activeDrill.cleanStreak + 1);
+          updateActionButtons();
+          if (activeDrill.cleanStreak >= 3 || activeDrill.rounds >= activeDrill.maxRounds) {
+            activeDrill = null;
+            if (!state.diag) state.diag = emptyDiagState();
+            state.diag.cooldown = 15;
+            saveState();
+            setStatus('Back to your step', false, 'check');
+            scheduleNextRound(1500);
+          } else {
+            setStatus('', false, 'check');
+            scheduleNextRound(1150);
+          }
+          return;
+        }
+
         if (!promptScored) scoreOnce(missesThisPrompt);
         else if (!hadMisses) recentCleanStreak++;
         updateActionButtons();
@@ -6052,7 +6513,7 @@
         };
 
         // On single-note lessons (or single-note key openers), play & light up the stepwise resolution from the next note toward home!
-        if ((currentSpec.kind === 'single' || isKeyIntroSingle) && promptNotes.length === 1) {
+        if ((currentPromptKind === 'single' || isKeyIntroSingle) && promptNotes.length === 1) {
           if (lastMilestoneMsg) {
             setStatus(lastMilestoneMsg, false, 'single');
           } else {
@@ -6064,11 +6525,13 @@
         }
       };
 
-      // Chord-build mode: accept chord tones in ANY order (one-at-a-time OR pressed simultaneously!)
-      if (currentSpec.kind === 'chord-build') {
-        if (promptNotes.includes(midi)) {
-          if (!foundChordNotes.has(midi)) {
-            foundChordNotes.add(midi);
+      // Chord-build mode: accept chord tones in ANY order (and any octave unless requireExactOctave is on)
+      if (currentPromptKind === 'chord-build') {
+        const matchedTarget = promptNotes.find(m => midiMatchesTarget(midi, m));
+        if (matchedTarget !== undefined) {
+          if (!foundChordNotes.has(matchedTarget)) {
+            foundChordNotes.add(matchedTarget);
+            flashKey(midi, 'hit', 280);
             stepIndex = foundChordNotes.size;
             applySpotlight();
             renderDots();
@@ -6095,21 +6558,25 @@
       }
 
       const expected = promptNotes[stepIndex];
+      const isHit = midiMatchesTarget(midi, expected);
 
-      // Adaptive targeting: only the first try at each position counts
+      // Adaptive targeting & Stage 2 diagnostics: only the first try at each position counts
       if (!triedPos.has(stepIndex)) {
         triedPos.add(stepIndex);
-        positionFeatureKeys(stepIndex).forEach(k => recordItem(k, midi === expected));
+        if (!isPreviewRound && !activeDrill) {
+          positionFeatureKeys(stepIndex).forEach(k => recordItem(k, isHit));
+          recordDiagTap(midi, expected, stepIndex);
+        }
       }
 
-      if (midi === expected) {
+      if (isHit) {
         flashKey(midi, 'hit', 280);
         stepIndex++;
         renderDots();
 
-        const targetLen = currentSpec && currentSpec.kind === 'phrase' ? activePhraseLen() : promptNotes.length;
+        const targetLen = currentPromptKind === 'phrase' ? activePhraseLen() : promptNotes.length;
         if (stepIndex >= targetLen) {
-          if (currentSpec && currentSpec.kind === 'phrase' && targetLen < promptNotes.length) {
+          if (currentPromptKind === 'phrase' && targetLen < promptNotes.length) {
             phraseTargetLen = targetLen + 1;
             phase = 'playing';
             updateActionButtons();
@@ -6141,7 +6608,7 @@
           updateActionButtons();
           flashKey(midi, 'nudge', 360);
           setStatus('Watch & listen', false, 'ear');
-          if ((currentSpec.kind === 'single' || isKeyIntroSingle) && promptNotes.length === 1) {
+          if ((currentPromptKind === 'single' || isKeyIntroSingle) && promptNotes.length === 1) {
             timers.push(setTimeout(() => { if (!paused) AudioEngine.error(); }, 280));
             timers.push(setTimeout(() => revealAndRetry(), 780));
           } else {
@@ -6155,6 +6622,7 @@
       const ctx = AudioEngine.ensure();
       const base = ctx.currentTime + 0.05;
       foundChordNotes.clear();
+      const arp = isChordArpeggiated(currentSpec);
 
       const backToListening = () => {
         if (paused) return;
@@ -6172,19 +6640,19 @@
         const lastIdx = promptChords.length - 1;
         const lastDt = promptTimes[lastIdx] || 0;
         const lastChord = promptChords[lastIdx] || [];
-        const lastToneSec = lastDt + (currentSpec.arpeggio && lastChord.length > 1 ? (lastChord.length - 1) * 0.25 : 0);
+        const lastToneSec = lastDt + (arp && lastChord.length > 1 ? (lastChord.length - 1) * 0.25 : 0);
         const listenMs = micActive ? Math.max(0, Math.round((lastToneSec + 0.05) * 1000)) : 0;
         const endMs = (lastDt + 1.25) * 1000;
         PianoMic.muteFor(Math.round(endMs) + 350);
         PianoMic.updateButton();
         promptChords.forEach((ch, idx) => {
           const dt = promptTimes[idx] || 0;
-          if (currentSpec.arpeggio) {
+          if (arp) {
             ch.forEach((m, j) => AudioEngine.note(m, base + dt + j * 0.25, 0.85, 0.72));
           } else {
             AudioEngine.chord(ch, base + dt, 1.4, 0.62);
           }
-          const toLight = currentSpec.kind === 'chord-build' ? ch : [ch[0]];
+          const toLight = currentPromptKind === 'chord-build' ? ch : [promptNotes[idx] || ch[0]];
           toLight.forEach(m => timers.push(setTimeout(() => flashKey(m, 'hit', 520), dt * 1000 + 30)));
         });
         if (listenMs === 0) backToListening();
@@ -6193,16 +6661,20 @@
       }
 
       // Single-note miss: play the full stepwise resolution starting from the correct note!
-      if ((currentSpec.kind === 'single' || isKeyIntroSingle) && promptNotes.length === 1) {
+      if ((currentPromptKind === 'single' || isKeyIntroSingle) && promptNotes.length === 1) {
         const m = promptNotes[0];
         playResolution(m, tonicMidiFor(currentKeyPc, currentOctave), backToListening, { skipFirst: false, leadSec: 0.12 });
         return;
       }
 
-      if (currentSpec.overChord || state.settings.backing) {
+      if (promptBackingChords.length > 0) {
+        promptBackingChords.forEach((ch, bi) => {
+          AudioEngine.chord(ch, base + (promptBackingTimes[bi] || 0), 1.4, 0.22);
+        });
+      } else if (currentSpec.overChord || state.settings.backing) {
         playLivingBacking(tonicMidiFor(currentKeyPc, currentOctave), base);
       }
-      const replayNotes = currentSpec && currentSpec.kind === 'phrase'
+      const replayNotes = currentPromptKind === 'phrase'
         ? promptNotes.slice(0, activePhraseLen())
         : promptNotes;
       const lastDt = promptTimes[Math.max(0, replayNotes.length - 1)] || 0;
@@ -6229,6 +6701,9 @@
       selectedMode = val;
       portraitStageSelect.value = val;
       stopJam();
+      if (listenMomentActive) stopListenMoment(false);
+      activeDrill = null;
+      isPreviewRound = false;
       freePlay = false;
       freeBtn.classList.remove('btn-active');
       paused = false;
@@ -6467,8 +6942,9 @@
         phraseKeyClean: incoming.phraseKeyClean || {},
         phraseDecks: incoming.phraseDecks || {},
         keyHist: incoming.keyHist || {},
+        seenPatterns: incoming.seenPatterns || {},
+        diag: incoming.diag || emptyDiagState(),
         ladder: incoming.ladder,
-        ladderArchive: incoming.ladderArchive,
         fallback: incoming.fallback || null,
         struggle: incoming.struggle || null,
         daily: incoming.daily || null,
@@ -6492,6 +6968,9 @@
       warmupToggle.checked = state.settings.warmup !== false;
       phraseBridgeToggle.checked = state.settings.phraseBridge !== false;
       varyOctavesToggle.checked = state.settings.varyOctaves !== false;
+      if (requireExactOctaveToggle) requireExactOctaveToggle.checked = !!state.settings.requireExactOctave;
+      if (listenMomentsToggle) listenMomentsToggle.checked = state.settings.listenMoments !== false;
+      if (audiationPauseToggle) audiationPauseToggle.checked = !!state.settings.audiationPause;
       micOnToggle.checked = !!state.settings.micOn;
       micAnyOctaveToggle.checked = state.settings.micAnyOctave !== false;
       syncMicBoostUI();
@@ -7073,6 +7552,25 @@
       }
       saveState();
     });
+    if (requireExactOctaveToggle) {
+      requireExactOctaveToggle.addEventListener('change', () => {
+        state.settings.requireExactOctave = requireExactOctaveToggle.checked;
+        saveState();
+      });
+    }
+    if (listenMomentsToggle) {
+      listenMomentsToggle.addEventListener('change', () => {
+        state.settings.listenMoments = listenMomentsToggle.checked;
+        if (!state.settings.listenMoments && listenMomentActive) stopListenMoment(true);
+        saveState();
+      });
+    }
+    if (audiationPauseToggle) {
+      audiationPauseToggle.addEventListener('change', () => {
+        state.settings.audiationPause = audiationPauseToggle.checked;
+        saveState();
+      });
+    }
 
     micOnToggle.addEventListener('change', () => {
       setMicMode(micOnToggle.checked, 'settings');
@@ -7425,10 +7923,14 @@
       state.phraseKeyClean = {};
       state.phraseDecks = {};
       state.keyHist = {};
+      state.seenPatterns = {};
+      state.diag = emptyDiagState();
       state.fallback = null;
       state.struggle = null;
       delete state.modeStore[state.mode];
       sessionKeyChecked.clear();
+      activeDrill = null;
+      isPreviewRound = false;
       isKeyIntroSingle = false;
       lastRoundWasKeyIntro = false;
       warmupStepsLeft = 0;
@@ -7439,9 +7941,16 @@
       if (selectedMode === 'auto') applyModeSelection('auto');
     });
 
+    if (skipListenBtn) {
+      skipListenBtn.addEventListener('click', () => {
+        if (listenMomentActive) stopListenMoment(true);
+      });
+    }
+
     playBtn.addEventListener('click', () => {
       AudioEngine.ensure();
       stopJam();
+      if (listenMomentActive) { stopListenMoment(true); return; }
       if (freePlay) {
         freePlay = false;
         freeBtn.classList.remove('btn-active');
@@ -7560,6 +8069,7 @@
     freeBtn.addEventListener('click', () => {
       AudioEngine.ensure();
       stopJam();
+      if (listenMomentActive) stopListenMoment(false);
       paused = false;
       freePlay = !freePlay;
       freeBtn.classList.toggle('btn-active', freePlay);

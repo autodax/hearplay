@@ -2,6 +2,15 @@
 
 What changed in each version, in plain language. Newest first.
 
+## 2026-12-18.3
+
+- **New 28-step C-first hybrid curriculum (Stage 1):** Stay in C longer (Chapters 1–4) with single notes, functional 2-note pairs (never random intervals), 3-note idioms, early chords (`I, V`, then `I, IV, V, vi`, then all seven), natural ungraded phrasing, melodies over moving chords, and 6–8 note dictation before expanding to F, G, and all 12 keys in Chapter 5.
+- **Any-octave tapping by default:** Tapping the right note in any octave now counts as correct on the on-screen keyboard (matching real-piano mic mode), with a new **Require exact octave** toggle in **Settings → Practice** if you want strict octave matching. Single-note scale degrees span octaves early (`C3–C5`), then chords, phrases, and melodies stay strictly in one octave (`C4–C5`) until Chapter 5.
+- **Smoother entry into new phrases & chords:** Brand-new phrases and chords get a one-time unscored "hear & see it" echo preview before fading to ear-only Hunt → Clean, and new 3+ note phrases always build step by step while in your 3-phrase working set.
+- **Short listen-only moments & optional Ch. 4 pause:** Every 8–10 answered questions, HearPlay can play a ~20-second groove of your current patterns with a one-tap **Skip** button in the top bar (on by default; toggleable in Settings). Chapter 4 also adds an optional ~1.5-second silent pause before answering (**Silent pause before playing (Ch. 4)** in Settings, off by default).
+- **Mistake-spotting & gentle repair drills (Stage 2):** Automatically notices repeated **note swaps** (like mixing up `4` and `6`) and **memory slipping late in longer phrases**, offering brief unscored contrast or ending drills inline—and targeting step-backs directly to the step that teaches the missed notes if accuracy still drops below 55%.
+- **Clean fresh start:** Lesson progress starts fresh on Step 1 of the new 28-step ladder while keeping all your Settings, daily goals, synth presets, GitHub sync login, and 61-key piano mic calibration intact.
+
 ## 2026-12-18.2
 
 - **Back to the previous lessons:** undid the new C-first lesson ladder from 2026-12-18.1. Everything works as it did in 2026-12-17.9.

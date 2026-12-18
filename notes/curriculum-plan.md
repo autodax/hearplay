@@ -2,7 +2,7 @@
 
 This document captures the full, merged design for HearPlay's **Stage 1** (C-first hybrid step ladder) and **Stage 2** (mistake-spotting and repair drills), updated with Steve's feedback from the `2026-12-18.1` trial and Dec 18 design review.
 
-*Status: Design notes ready for implementation when Steve asks to start Stage 1. Nothing in `index.html` has been changed yet.*
+*Status: Implemented together (Stage 1 + Stage 2) in `v2026-12-18.3` with a fresh start on the 28-step ladder.*
 
 ---
 
@@ -90,11 +90,9 @@ The first trial (`2026-12-18.1`, reverted in `2026-12-18.2`) felt too steep righ
 - Two-day mastery (`85%` Day 1 → `90%` separate Day 2), expanding `3/7/21`-day reviews, per-key `keyHist` gates, 20+ question key lock (`MIN_KEY_QUESTIONS`), Hunt → Clean auto-tightening, stepwise resolution on single notes.
 - Real piano mic, two-tier 4-octave keyboard, iPad layout, Jam, cadences, Settings, backups, and GitHub gist sync.
 
-### Saved Progress Migration
-- Steps matching mastered old IDs carry over immediately.
-- Newly inserted steps sitting *below* the user's furthest carried-over step get a short **Quick Check** (~10 questions at 85%: pass → done; miss → normal step).
-- Old progress is archived in `ladderArchive` (never deleted), with a one-line note on Progress that the ladder was updated.
-- Carried-over review timers are given a short grace period (~1–2 days or ~15 regular rounds) before popping up.
+### Fresh Start on the New Ladder (Migration Dropped)
+- Per Steve's Dec 18 decision, **progress migration is dropped**: lesson progress starts fresh on Step 1 of the new 28-step ladder (`ladder: 2`) with no Quick Checks, no carried-over review grace period, and no old-ladder ID archive.
+- All user **Settings**, daily goals, synth presets, GitHub sync login, and 61-key piano mic calibration stay intact.
 
 ---
 
