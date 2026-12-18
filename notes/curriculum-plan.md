@@ -27,7 +27,7 @@ The first trial (`2026-12-18.1`, reverted in `2026-12-18.2`) felt too steep righ
 
 ### Confirmed Guardrails (Steve, Dec 18 2026)
 - **Accept any octave by default** on the on-screen keyboard (`midi % 12` pitch-class match, matching real-piano mic behavior), with an optional **"Require exact octave"** toggle in Settings (off by default).
-- **Stay centered around middle C (`C4`)** throughout Chapters 1–4 instead of throwing unexpected octave shifts across `C3–C5`.
+- **Single-octave chords, phrases & melodies first:** Single-note scale degrees can span octaves (`C3–C5` in Step 2), but all **chords, phrases, and melodies in Chapters 1–4 stay strictly inside one octave around middle C (`C4–C5`)** before expanding to additional octaves later in Chapter 5.
 - **Explicit 2-note phrase steps** before 3-note phrases whenever new scale degrees enter.
 - **Always build new 3+ note phrases step by step** (`2 of N → ... → full`, even in Clean mode) while a phrase is still being learned in the 3-phrase working set.
 - **One-time preview for brand-new phrases and chords:** The very first time a new chord or working-set phrase appears, play and light it once (with an immediate echo/imitation tap-back) before fading straight into **Hunt → Clean** retrieval. Never leave lit-key previews on permanently (avoids the expertise reversal effect / visual-memory shortcut).
@@ -79,10 +79,10 @@ The first trial (`2026-12-18.1`, reverted in `2026-12-18.2`) felt too steep righ
 | 23 | Longer 6–8 note dictation phrases | Optional ~1.5 s "hear it in your head" pause (Settings, off to start) | New |
 | 24 | Optional: outside color notes (`♭7, ♯4, ♭3`) | Chromatic embellishments in C | New (optional) |
 | **Ch. 5** | **Fast Transfer to Other Keys** | | |
-| 25 | Key of F sprint | Single-note scale → melodies over chords → progressions | `m19f5` + `m33f` |
+| 25 | Key of F sprint | Single-note scale → single-octave melodies over chords → progressions | `m19f5` + `m33f` |
 | 26 | Key of G sprint | Same in G | `m19g5` + `m33g` |
-| 27 | Circle-of-4ths key tour (`B♭ → E♭ → A♭ → D♭ → F♯ → B → E → A → D`) | Mixed melodies + progressions per key | `m20d` (partial / quick check) |
-| 28 | All 12 keys: rotating melodies and progressions | Full 12-key fluency | `m25` + `m33` |
+| 27 | Circle-of-4ths key tour (`B♭ → E♭ → A♭ → D♭ → F♯ → B → E → A → D`) | Mixed melodies + progressions per key; expands to additional octaves | `m20d` (partial / quick check) |
+| 28 | All 12 keys: rotating melodies and progressions | Full 12-key & multi-octave fluency (`C2–C7`) | `m25` + `m33` |
 
 ### What Stays From `2026-12-17.9`
 - 3-phrase working set graduating at 2 clean plays into ~25% learned review pool (`phraseDecks`).
