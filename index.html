@@ -1464,7 +1464,7 @@
           <select id="resStyleSelect" class="stage-select" style="max-width:230px;">
             <option value="nearest">Nearest home (stepwise)</option>
             <option value="down">Always down to 1</option>
-            <option value="up">Always up to 1↑</option>
+            <option value="up">Always up to 8</option>
             <option value="jump">Jump straight to home</option>
           </select>
         </div>
@@ -1829,7 +1829,7 @@
   </div>
 
   <script>
-    const APP_VERSION = '2026-12-19.1';
+    const APP_VERSION = '2026-12-19.2';
 
     // =========================================================================
     // 1. Salamander Grand Piano & Synth Audio Engine + iOS Silent-Switch Bypass
@@ -3407,7 +3407,7 @@
       return [midi, off <= 6 ? baseTonic : baseTonic + 12];
     }
 
-    // Functional tonal idiom banks (scale-degree indices 0..7 where 0 = 1, 7 = 1↑; works across all 7 modes)
+    // Functional tonal idiom banks (scale-degree indices 0..7 where 0 = 1, 7 = 8; works across all 7 modes)
     // Two-note bridge banks (home2, dom2, sub2) contain strictly in-key functional & tendency pairs — never random intervals.
     const IDIOM_BANKS = {
       home2: [

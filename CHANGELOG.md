@@ -2,6 +2,10 @@
 
 What changed in each version, in plain language. Newest first.
 
+## 2026-12-19.2
+
+- **Upper tonic labeled `8`:** Updated **Settings → Cadence & pacing → Resolution style** from **Always up to 1↑** to **Always up to 8** for cleaner reading.
+
 ## 2026-12-19.1
 
 - **Removed Jam mode:** Took out the **Jam** button and its looping groove so the top bar stays cleaner and focused on ear-training practice and **Free Play**.
