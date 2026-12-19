@@ -2,6 +2,10 @@
 
 What changed in each version, in plain language. Newest first.
 
+## 2026-12-18.7
+
+- **Chord progressions now enter in order too (most common → less common):** Starts with `I–V` and `V–I` first, unlocks one more 2-chord progression every 2 clean rounds, and begins blending in 3-chord progressions (`I–IV–V`, `I–V–vi`, `ii–V–I`, etc.) in order after your first 6 clean rounds in a key.
+
 ## 2026-12-18.6
 
 - **Phrases now enter in order (most common → least common):** When a slot opens in your 3-phrase working set, HearPlay now pulls the next pattern from the top of that step's bank instead of picking randomly—so you start with the most classic shapes first (like `1–3–5`, `5–3–1`, `7–1↑`, `2–1`, `4–3`, `6–5`). Within your 3 active phrases, rotation and ~25% learned review stay just as lively, and all progress is preserved.
