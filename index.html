@@ -1306,7 +1306,7 @@
           <li><span class="phone-inline" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="6" width="16" height="12" rx="2.5"></rect><path d="M17.5 11.5v1"></path></svg></span><strong>Turn sideways to play:</strong> Landscape is the pure keyboard; portrait holds your guide and settings. Lying down? Hold the phone upside down (cameras at the bottom) and iPhone keeps the full-size landscape keyboard open on either side.</li>
           <li><strong>Cadence &amp; resolution:</strong> A short chord cadence sets the home key. On single-note lessons, each note resolves stepwise back to the nearest home key—lighting up the piano keys as it walks home.</li>
           <li><strong>Hunt → Clean on every step:</strong> Every new skill opens in <em>Hunt</em> so you can tap around freely to find the sound by ear. Once it clicks, it automatically tightens to <em>Clean</em> (one-shot) for two-day 90% mastery.</li>
-          <li><strong>Jam &amp; Free Play:</strong> Tap <em>Jam</em> for a looping <strong>I – vi – IV – V</strong> backing groove in your current key (e.g. C – Am – F – G) over the active keys, or <em>Free Play</em> to explore the full keyboard with shift arrows and live note and chord names.</li>
+          <li><strong>Free Play:</strong> Explore the full keyboard with shift arrows and live note and chord names.</li>
         </ul>
         <div class="icon-legend-title">Prompt icons</div>
         <div id="iconLegendGrid" class="icon-legend-grid"></div>
@@ -1598,13 +1598,6 @@
           </div>
         </div>
         <div class="p-row">
-          <label for="backingToggle">Soft backing chord</label>
-          <label class="switch">
-            <input id="backingToggle" type="checkbox" checked />
-            <span class="slider"></span>
-          </label>
-        </div>
-        <div class="p-row">
           <label for="keyboardSelect">Keyboard</label>
           <select id="keyboardSelect" class="stage-select" style="max-width:230px;">
             <option value="single">2 Octaves (Single tier)</option>
@@ -1772,7 +1765,6 @@
   <div class="app">
     <header class="topbar">
       <div class="top-left">
-        <button id="jamBtn" type="button" class="btn">Jam</button>
         <button id="cadenceBtn" type="button" class="btn btn-subtle">Cadence</button>
         <button id="micBtn" type="button" class="btn btn-subtle mic-btn" aria-label="Listen to real piano" title="Listen to real piano">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a1 1 0 1 0-2 0 3 3 0 0 1-6 0 1 1 0 1 0-2 0 5 5 0 0 0 4 4.9V19H9a1 1 0 1 0 0 2h6a1 1 0 1 0 0-2h-2v-3.1A5 5 0 0 0 17 11z"/></svg>
@@ -1837,7 +1829,7 @@
   </div>
 
   <script>
-    const APP_VERSION = '2026-12-18.7';
+    const APP_VERSION = '2026-12-19.1';
 
     // =========================================================================
     // 1. Salamander Grand Piano & Synth Audio Engine + iOS Silent-Switch Bypass
@@ -3018,7 +3010,6 @@
     });
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) {
-        stopJam();
         if (typeof stopMicTestUI === 'function') stopMicTestUI(false);
         AudioEngine.release();
       } else {
@@ -3066,7 +3057,7 @@
     }
 
     function isKeyPlayable(midi) {
-      if (freePlay || jamActive) return true;
+      if (freePlay) return true;
       if (state.settings.showActive === false) return true;
       if (!currentActiveNotes || !currentActiveNotes.length) return true;
       if (state.settings && state.settings.requireExactOctave) return currentActiveNotes.includes(midi);
@@ -3082,7 +3073,7 @@
       if (!isKeyPlayable(midi)) return;
       PianoMic.muteFor(600);
       let voice = null;
-      if (freePlay || jamActive) {
+      if (freePlay) {
         voice = AudioEngine.noteOn(midi, 0.88);
       } else {
         AudioEngine.note(midi, 0, 0.75, 0.88);
@@ -3103,7 +3094,7 @@
       if (cur.voice) cur.voice.stop();
       PianoMic.muteFor(600);
       let nextVoice = null;
-      if (freePlay || jamActive) {
+      if (freePlay) {
         nextVoice = AudioEngine.noteOn(nextMidi, 0.88);
       } else {
         AudioEngine.note(nextMidi, 0, 0.75, 0.88);
@@ -3527,7 +3518,6 @@
     // Smart shuffle memory: prevents back-to-back repeats & cycles fresh material
     const recentSignatures = [];
     const missedQueue = [];
-    let backingStep = 0;
 
     function rememberSignature(sig) {
       recentSignatures.push(sig);
@@ -3545,7 +3535,6 @@
     }
 
     const DEFAULT_SETTINGS = {
-      backing: false,
       warmup: true,
       phraseBridge: true,
       varyOctaves: true,
@@ -3866,7 +3855,6 @@
     const sharedCToggle = document.getElementById('sharedCToggle');
     const labelsToggle = document.getElementById('labelsToggle');
     const activeKeysToggle = document.getElementById('activeKeysToggle');
-    const backingToggle = document.getElementById('backingToggle');
     const warmupToggle = document.getElementById('warmupToggle');
     const phraseBridgeToggle = document.getElementById('phraseBridgeToggle');
     const varyOctavesToggle = document.getElementById('varyOctavesToggle');
@@ -3922,7 +3910,6 @@
     const skipListenBtn = document.getElementById('skipListenBtn');
     const showBtn = document.getElementById('showBtn');
     const freeBtn = document.getElementById('freeBtn');
-    const jamBtn = document.getElementById('jamBtn');
     const cadenceBtn = document.getElementById('cadenceBtn');
     const micBtn = document.getElementById('micBtn');
     const octShiftGroup = document.getElementById('octShiftGroup');
@@ -4119,7 +4106,6 @@
     sharedCRow.classList.toggle('hidden', state.settings.keyboard === 'single');
     labelsToggle.checked = state.settings.cLabels !== false;
     activeKeysToggle.checked = state.settings.showActive !== false;
-    backingToggle.checked = !!state.settings.backing;
     warmupToggle.checked = state.settings.warmup !== false;
     phraseBridgeToggle.checked = state.settings.phraseBridge !== false;
     varyOctavesToggle.checked = state.settings.varyOctaves !== false;
@@ -4178,9 +4164,8 @@
     let inOctaveCadence = false;
     let pendingOctaveShift = null;
     let freePlay = false;
-    let jamActive = false;
     let paused = false;
-    let phase = 'idle'; // 'idle' | 'playing' | 'waiting' | 'listening' | 'feedback' | 'jam'
+    let phase = 'idle'; // 'idle' | 'playing' | 'waiting' | 'listening' | 'feedback'
     let promptNotes = [];
     let promptTimes = [];
     let promptChords = [];
@@ -4190,8 +4175,6 @@
     let phraseTargetLen = 0;
     let lastMissedIdx = -1;
     let timers = [];
-    let jamInterval = null;
-    let jamBeat = 0;
 
     const WARMUP_BREAK_MS = 10 * 60 * 1000;
     const DAY_MS = 24 * 60 * 60 * 1000;
@@ -4471,7 +4454,7 @@
       const myRun = ++promptRunId;
 
       AudioEngine.whenReady((ctx) => {
-        if (myRun !== promptRunId || paused || freePlay || jamActive) return;
+        if (myRun !== promptRunId || paused || freePlay) return;
         const totalMs = Math.round(((chords.length - 1) * stepSec + 1.05 / tempo) * 1000);
         PianoMic.muteFor(totalMs + 450);
         PianoMic.updateButton();
@@ -4510,7 +4493,7 @@
       const leadSec = opts.leadSec !== undefined ? opts.leadSec : 0.72;
       const stepSec = 0.42 / tempo; // matches Ear Trainer's calm stepwise resolution pace
       AudioEngine.whenReady((ctx) => {
-        if (paused || freePlay || jamActive) return;
+        if (paused || freePlay) return;
         const totalMs = Math.round((leadSec + (path.length - 1) * stepSec + 0.92 / tempo) * 1000);
         PianoMic.muteFor(totalMs + 350);
         PianoMic.updateButton();
@@ -4835,7 +4818,7 @@
 
     function updateStageProgressBadge() {
       const isTwoTier = (state.settings && state.settings.keyboard && state.settings.keyboard !== 'single');
-      const hideAll = freePlay || jamActive;
+      const hideAll = freePlay;
       const d = ensureTodayDaily();
       const targetRounds = normalizedGoalRounds();
       const pctStr = d.rounds > 0 ? `${Math.round((d.clean / d.rounds) * 100)}%` : '—';
@@ -5519,7 +5502,7 @@
       const showActive = !freePlay && state.settings.showActive !== false;
       const activeSet = showActive ? new Set(currentActiveNotes) : null;
       const litSet = new Set();
-      if (!freePlay && !jamActive) {
+      if (!freePlay) {
         if (currentShowIndices.length > 0) {
           currentShowIndices.forEach(idx => {
             if (promptNotes[idx] !== undefined) litSet.add(promptNotes[idx]);
@@ -5563,7 +5546,7 @@
 
     function updateActionButtons() {
       if (skipListenBtn) skipListenBtn.classList.toggle('hidden', !listenMomentActive);
-      const showRescue = !freePlay && !jamActive && !listenMomentActive && phase === 'listening';
+      const showRescue = !freePlay && !listenMomentActive && phase === 'listening';
       showBtn.classList.toggle('hidden', !showRescue);
       cadenceBtn.classList.toggle('hidden', freePlay || listenMomentActive);
       const showOctBtns = freePlay;
@@ -5574,7 +5557,7 @@
     function renderDots() {
       if (!stepDots) return;
       stepDots.innerHTML = '';
-      if (freePlay || jamActive || listenMomentActive) return;
+      if (freePlay || listenMomentActive) return;
       const total = currentPromptKind === 'phrase'
         ? (activePhraseLen() || 0)
         : (promptNotes.length || 0);
@@ -6165,12 +6148,6 @@
       return state.phraseDecks[deckKey];
     }
 
-    function playLivingBacking(tonicMidi, when) {
-      const steps = currentScaleSteps();
-      const base = tonicMidi - 12 >= 36 ? tonicMidi - 12 : tonicMidi;
-      AudioEngine.chord([base, base + steps[2], base + steps[4]], when, 2.0, 0.22);
-    }
-
     let promptRunId = 0;
 
     function playPromptSequence(onDone) {
@@ -6236,8 +6213,6 @@
             const bdt = (promptBackingTimes[bi] || 0) / pnt;
             AudioEngine.chord(ch, base + bdt, 1.45 / pnt, 0.23);
           });
-        } else if (currentSpec.overChord || state.settings.backing) {
-          playLivingBacking(tonicMidiFor(currentKeyPc, currentOctave), base);
         }
 
         const lastIdx = Math.max(0, playNotes.length - 1);
@@ -6269,7 +6244,7 @@
     }
 
     function launchCurrentPrompt() {
-      if (freePlay || jamActive || paused || listenMomentActive) return;
+      if (freePlay || paused || listenMomentActive) return;
       waitingForNextRound = false;
       inOctaveCadence = false;
       playPromptSequence(() => {
@@ -6293,7 +6268,7 @@
       PianoMic.muteFor(250);
       PianoMic.updateButton();
       updateActionButtons();
-      if (resumeNext && !paused && !freePlay && !jamActive) {
+      if (resumeNext && !paused && !freePlay) {
         startNewRound();
       }
     }
@@ -6352,7 +6327,7 @@
     }
 
     function startNewRound() {
-      if (freePlay || jamActive || paused) return;
+      if (freePlay || paused) return;
       if (listenMomentActive) stopListenMoment(false);
       clearTimers();
       waitingForNextRound = false;
@@ -6398,77 +6373,12 @@
     }
 
     // =========================================================================
-    // 5. On-Demand Jam Groove
-    // =========================================================================
-    function startJam() {
-      clearTimers();
-      if (freePlay) { freePlay = false; freeBtn.classList.remove('btn-active'); }
-      paused = false;
-      jamActive = true;
-      phase = 'jam';
-      jamBtn.classList.add('btn-active');
-      playBtn.textContent = 'Play';
-      currentSpec = selectedMode === 'auto' ? activeAutoSpec() : (STAGE_BY_ID[selectedMode] || FRONTIER[0]);
-      currentActiveNotes = activeMidisForSpec(currentSpec, currentKeyPc, currentOctave);
-      if (currentActiveNotes.length < 3) currentActiveNotes = [60, 62, 64, 67, 69];
-      promptNotes = [currentActiveNotes[0]];
-      promptChords = [];
-      foundChordNotes.clear();
-      applySpotlight();
-      updateActionButtons();
-      if (stepDots) stepDots.innerHTML = '<span id="beatDot" class="step-dot active"></span>';
-      statusText.textContent = 'Jam along';
-
-      const t = tonicMidiFor(currentKeyPc, 3);
-      // I – vi – IV – V built from the selected mode's own notes
-      const s = currentScaleSteps();
-      const chords = [
-        [t, t + s[2], t + s[4]],
-        [t + s[5] - 12, t, t + s[2]],
-        [t, t + s[3], t + s[5]],
-        [t + s[6] - 12, t + s[1], t + s[4]]
-      ];
-      jamBeat = 0;
-      const tick = () => {
-        const bar = Math.floor(jamBeat / 4) % chords.length;
-        const b = jamBeat % 4;
-        if (b === 0) AudioEngine.chord(chords[bar], 0, 2.0, 0.30);
-        else if (b === 2) AudioEngine.chord(chords[bar], 0, 0.95, 0.18);
-        const dot = document.getElementById('beatDot');
-        if (dot) {
-          dot.classList.remove('beat-flash');
-          void dot.offsetWidth;
-          dot.classList.add('beat-flash');
-        }
-        jamBeat++;
-      };
-      tick();
-      jamInterval = setInterval(tick, 520);
-    }
-
-    function stopJam() {
-      if (jamInterval) { clearInterval(jamInterval); jamInterval = null; }
-      if (!jamActive) return;
-      jamActive = false;
-      jamBtn.classList.remove('btn-active');
-      phase = 'idle';
-      if (stepDots) stepDots.innerHTML = '';
-      statusText.textContent = 'Tap Play';
-      updateActionButtons();
-    }
-
-    // =========================================================================
     // 6. Key Tap Handling (Hunt -> Clean, Stepwise Resolution & Chords)
     // =========================================================================
     function handleKeyTap(midi) {
       if (freePlay) {
         const held = Array.from(activePointers.values(), p => p.midi);
         setStatus(formatPressedNotes(held.length ? held : [midi]), true);
-        return;
-      }
-
-      if (jamActive) {
-        flashKey(midi, 'hit', 220);
         return;
       }
 
@@ -6641,7 +6551,7 @@
               'check'
             );
             timers.push(setTimeout(() => {
-              if (!paused && !freePlay && !jamActive) launchCurrentPrompt();
+              if (!paused && !freePlay) launchCurrentPrompt();
             }, 950));
           } else {
             finishPromptSuccess();
@@ -6724,8 +6634,6 @@
         promptBackingChords.forEach((ch, bi) => {
           AudioEngine.chord(ch, base + (promptBackingTimes[bi] || 0), 1.4, 0.22);
         });
-      } else if (currentSpec.overChord || state.settings.backing) {
-        playLivingBacking(tonicMidiFor(currentKeyPc, currentOctave), base);
       }
       const replayNotes = currentPromptKind === 'phrase'
         ? promptNotes.slice(0, activePhraseLen())
@@ -6753,7 +6661,6 @@
     function applyModeSelection(val) {
       selectedMode = val;
       portraitStageSelect.value = val;
-      stopJam();
       if (listenMomentActive) stopListenMoment(false);
       activeDrill = null;
       isPreviewRound = false;
@@ -7017,7 +6924,6 @@
       sharedCRow.classList.toggle('hidden', state.settings.keyboard === 'single');
       labelsToggle.checked = state.settings.cLabels !== false;
       activeKeysToggle.checked = state.settings.showActive !== false;
-      backingToggle.checked = !!state.settings.backing;
       warmupToggle.checked = state.settings.warmup !== false;
       phraseBridgeToggle.checked = state.settings.phraseBridge !== false;
       varyOctavesToggle.checked = state.settings.varyOctaves !== false;
@@ -7582,10 +7488,6 @@
       applySpotlight();
     });
 
-    backingToggle.addEventListener('change', () => {
-      state.settings.backing = backingToggle.checked;
-      saveState();
-    });
     warmupToggle.addEventListener('change', () => {
       state.settings.warmup = warmupToggle.checked;
       saveState();
@@ -8002,7 +7904,6 @@
 
     playBtn.addEventListener('click', () => {
       AudioEngine.ensure();
-      stopJam();
       if (listenMomentActive) { stopListenMoment(true); return; }
       if (freePlay) {
         freePlay = false;
@@ -8036,16 +7937,9 @@
       revealAndRetry();
     });
 
-    jamBtn.addEventListener('click', () => {
-      AudioEngine.ensure();
-      if (jamActive) stopJam();
-      else startJam();
-    });
-
     cadenceBtn.addEventListener('click', () => {
       if (freePlay) return;
       AudioEngine.ensure();
-      if (jamActive) stopJam();
       if (phase === 'feedback') {
         // Already answered: the cadence leads into the next question instead of re-asking this one
         forceCadence = true;
@@ -8063,7 +7957,7 @@
       paused = false;
       playCadence(tonicMidiFor(currentKeyPc, currentOctave), `Key of ${KEY_NAMES[currentKeyPc]}`, () => {
         cadenceThen = null;
-        if (paused || freePlay || jamActive) return;
+        if (paused || freePlay) return;
         if (then === 'question') { launchCurrentPrompt(); return; }
         paused = then === 'paused';
         phase = then === 'listening' ? 'listening' : 'idle';
@@ -8121,7 +8015,6 @@
 
     freeBtn.addEventListener('click', () => {
       AudioEngine.ensure();
-      stopJam();
       if (listenMomentActive) stopListenMoment(false);
       paused = false;
       freePlay = !freePlay;
@@ -8204,7 +8097,6 @@
         return;
       }
       if (e.matches) {
-        stopJam();
         if (!freePlay && phase !== 'idle') pauseSession();
         updateBackupReminder();
         checkForUpdate();
@@ -8248,7 +8140,6 @@
           stopMicTestUI(false);
           if (state.settings.micOn && !PianoMic.active) PianoMic.start();
         } else if (prev === 'keyboard') {
-          stopJam();
           if (!freePlay && phase !== 'idle') pauseSession();
           updateBackupReminder();
           checkForUpdate();
@@ -8316,7 +8207,7 @@
       } catch (e) {}
     }
     function busyForUpdate() {
-      return phase !== 'idle' || jamActive || (freePlay && isKeyboardVisible()) || activePointers.size > 0
+      return phase !== 'idle' || (freePlay && isKeyboardVisible()) || activePointers.size > 0
         || micMatchBusy || PianoMic.testActive || !!pendingImport || !goalModal.classList.contains('hidden');
     }
     function applyUpdateIfIdle() {
@@ -8341,7 +8232,7 @@
     }
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) {
-        if (!freePlay && !jamActive && phase !== 'idle') pauseSession();
+        if (!freePlay && phase !== 'idle') pauseSession();
         if (localSyncChanged()) syncPush({ keepalive: true }).catch(handleSyncErr);
       } else {
         checkForUpdate();

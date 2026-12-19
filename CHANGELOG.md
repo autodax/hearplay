@@ -2,6 +2,11 @@
 
 What changed in each version, in plain language. Newest first.
 
+## 2026-12-19.1
+
+- **Removed Jam mode:** Took out the **Jam** button and its looping groove so the top bar stays cleaner and focused on ear-training practice and **Free Play**.
+- **Removed Soft backing chord toggle:** Removed the optional background chord switch from **Settings → Sound & keyboard**. Lessons that teach melodies over chords (`L12` and `L22`) continue to play their built-in chord beds automatically.
+
 ## 2026-12-18.7
 
 - **Chord progressions now enter in order too (most common → less common):** Starts with `I–V` and `V–I` first, unlocks one more 2-chord progression every 2 clean rounds, and begins blending in 3-chord progressions (`I–IV–V`, `I–V–vi`, `ii–V–I`, etc.) in order after your first 6 clean rounds in a key.
