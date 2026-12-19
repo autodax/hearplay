@@ -2,6 +2,10 @@
 
 What changed in each version, in plain language. Newest first.
 
+## 2026-12-18.6
+
+- **Phrases now enter in order (most common → least common):** When a slot opens in your 3-phrase working set, HearPlay now pulls the next pattern from the top of that step's bank instead of picking randomly—so you start with the most classic shapes first (like `1–3–5`, `5–3–1`, `7–1↑`, `2–1`, `4–3`, `6–5`). Within your 3 active phrases, rotation and ~25% learned review stay just as lively, and all progress is preserved.
+
 ## 2026-12-18.5
 
 - **Expanded melody, motif & dictation banks (+51 phrases, 145 → 196 total):** Doubled **4-note melodies** (16 → 32), more than doubled **5-note real-tune motifs** (12 → 28), doubled **6-note melodies over moving chords** (8 → 16), and expanded **6–8 note dictation phrases** (9 → 20). All stay in one octave (`C4–C5`) until Chapter 5 and keep your existing progress intact.
