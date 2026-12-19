@@ -2,6 +2,10 @@
 
 What changed in each version, in plain language. Newest first.
 
+## 2026-12-18.5
+
+- **Expanded melody, motif & dictation banks (+51 phrases, 145 → 196 total):** Doubled **4-note melodies** (16 → 32), more than doubled **5-note real-tune motifs** (12 → 28), doubled **6-note melodies over moving chords** (8 → 16), and expanded **6–8 note dictation phrases** (9 → 20). All stay in one octave (`C4–C5`) until Chapter 5 and keep your existing progress intact.
+
 ## 2026-12-18.4
 
 - **Clearer daily accuracy readout:** Renamed the keyboard screen's **Accuracy** box to **Today's Accuracy** and cleared any pre-update rounds from earlier today so your daily percentage reflects only your fresh-start rounds and updates responsively.
