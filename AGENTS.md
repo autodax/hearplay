@@ -13,12 +13,16 @@ Never put personal details in the repo: no addresses, account numbers, balances,
 
 ## Working with Steve
 
-- Steve prefers plain language over code (he can read some code, but doesn't want to). Describe changes in plain language: what he'll see and do, not how it's built. Don't paste code into replies.
-- Use clickable choice buttons (via the question modal, which always includes a free-response write-in option) for **every** question (Steve asked for multiple choice always, Dec 18 2026)—including asking whether to push or make more tweaks.
+- Steve is not a GitHub expert and prefers plain language over code (he can read some code, but doesn't want to). Describe changes in plain language: what he'll see and do, not how it's built. Don't paste code into replies.
+- Always ask questions in multiple-choice format with a free-response option using the popup dialog (`ask_question`, which adds an "Other" free-response field automatically)—do not ask choice or confirmation questions in plain text, including asking whether to push or make more tweaks.
 - He uses an iPhone (Safari, and saved to the home screen as a web app), in **landscape orientation** for this app. Mobile-first.
-- When a choice is visual (icons, layouts, sounds), show a few options side by side before committing to one, and **always show a screenshot preview before pushing any visual or layout change**.
-- **Never push until Steve explicitly tells you to push.** Make the changes, test them, and show a screenshot preview for any visual/layout change—then offer clickable choice buttons (e.g. Push now / Make more tweaks) and wait for his go-ahead before committing and pushing.
-- Once he says to push: push it, then say briefly what changed and anything he must do (for example, swipe the app away and reopen it). Always put the version number (`APP_VERSION`) **at the very end** of that message so he can spot it easily, every time something is pushed.
+- When a choice is visual (icons, layouts, sounds), show mock-ups / a few options side by side and get his pick before applying them to the live app, and **always show a screenshot preview before pushing any visual or layout change**.
+- **Never push until Steve explicitly tells you to push.** Make the changes, test them, and show a screenshot preview for any visual/layout change—whenever changes are ready to commit/push, always call `ask_question` with clickable **Push** / **Make tweaks** buttons (never skip it) and wait for his go-ahead before committing and pushing.
+- Once he says to push: push it, then say briefly what changed and anything he must do (for example, swipe the app away and reopen it). End every update report with the current build time and the version number (`APP_VERSION`) **at the very end** so he can spot it easily, every time something is pushed.
+- If he reports a bug with a screenshot, find the root cause rather than patching symptoms (several "doesn't work" reports were really hidden error messages).
+- **Stack & preview rules:** HTML/CSS/JS only—no frameworks and no npm dependencies or packages (including Express). Keep `package.json` dependency-free, and use only Node's built-in `http` module in a minimal `server.js` when a local preview server is needed. Projects should not require a build step to be visible as working web apps from a browser (keep `index.html` built and committed).
+- **Previews & tools:** When asked for a preview, always show it in the preview pane instead of giving a link to an HTML file. Store any mock-ups or preview/tuning tools in `tools/` so they sync to GitHub without appearing in the live app.
+- **Keep `.gitignore` clean:** Keep `.gitignore` excluding local context/screenshot files (`_reference/`, `screenshots/`, `Screenshot*.png`, `Screen Shot*.png`, `IMG_*`, `.DS_Store`) as well as preview wrapper files (`package-lock.json`, `node_modules/`).
 
 ## Start here
 
@@ -39,9 +43,9 @@ Read `README.md` for the human overview and `CHANGELOG.md` for what changed in e
 
 1. `git fetch` and rebase onto `origin/main` before pushing.
 2. Test before pushing, using a landscape iPhone-sized viewport (e.g. `874 × 402` or home-screen landscape dimensions).
-3. Commit messages in plain language, describing what changed for the user.
+3. Commit messages in plain language, describing what changed for the user, and end with the co-author and session trailer lines your tooling asks for.
 4. Keep this `AGENTS.md` current in the same commit whenever a decision is made, a preference is learned, or an idea evolves. Only record Steve's stated decisions under **Decisions**; keep proposals and guesses separate.
-5. With every push: raise `APP_VERSION` in `index.html`, add a plain-language entry at the top of `CHANGELOG.md`, and if any saved offline file changed, raise the cache number in `keys-sw.js`.
+5. With every push: raise `APP_VERSION` in `index.html`, add a plain-language bullet at the top of `CHANGELOG.md` (under the new version or `## Latest`) describing what the player sees, and if any saved offline file changed, raise the cache number in `keys-sw.js`.
 
 ## Status, decisions, and open ideas
 
