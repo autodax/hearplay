@@ -1515,6 +1515,10 @@
                 <option value="guitar">Nylon guitar</option>
                 <option value="banjo">Banjo</option>
                 <option value="epiano">Electric keys</option>
+                <option value="marimba">Marimba</option>
+                <option value="vibraphone">Vibraphone</option>
+                <option value="brass">Warm brass</option>
+                <option value="reed">Warm reed</option>
                 <option value="custom">Custom</option>
               </select>
               <button id="synthTestBtn" type="button" class="btn btn-mini">Play</button>
@@ -1829,7 +1833,7 @@
   </div>
 
   <script>
-    const APP_VERSION = '2026-12-19.2';
+    const APP_VERSION = '2026-12-20.1';
 
     // =========================================================================
     // 1. Salamander Grand Piano & Synth Audio Engine + iOS Silent-Switch Bypass
@@ -4052,7 +4056,11 @@
       piano: { synthWaveform: 'triangle', synthAttack: 8, synthHold: 18, synthRelease: 35, synthBrightness: 60, synthReverb: 18 },
       guitar: { synthWaveform: 'plucked', synthAttack: 6, synthHold: 13, synthRelease: 25, synthBrightness: 52, synthReverb: 22 },
       banjo: { synthWaveform: 'twang', synthAttack: 2, synthHold: 4, synthRelease: 15, synthBrightness: 82, synthReverb: 14 },
-      epiano: { synthWaveform: 'sine', synthAttack: 10, synthHold: 41, synthRelease: 40, synthBrightness: 48, synthReverb: 26 }
+      epiano: { synthWaveform: 'sine', synthAttack: 10, synthHold: 41, synthRelease: 40, synthBrightness: 48, synthReverb: 26 },
+      marimba: { synthWaveform: 'triangle', synthAttack: 2, synthHold: 5, synthRelease: 20, synthBrightness: 34, synthReverb: 18 },
+      vibraphone: { synthWaveform: 'sine', synthAttack: 4, synthHold: 22, synthRelease: 65, synthBrightness: 56, synthReverb: 32 },
+      brass: { synthWaveform: 'sawtooth', synthAttack: 28, synthHold: 41, synthRelease: 35, synthBrightness: 62, synthReverb: 22 },
+      reed: { synthWaveform: 'square', synthAttack: 22, synthHold: 41, synthRelease: 25, synthBrightness: 32, synthReverb: 20 }
     };
 
     function applySynthPreset(name) {

@@ -2,6 +2,10 @@
 
 What changed in each version, in plain language. Newest first.
 
+## 2026-12-20.1
+
+- **Four new Synth presets:** Added **Marimba**, **Vibraphone**, **Warm brass**, and **Warm reed** to **Settings → Sound & keyboard → Preset** (joining Warm piano, Nylon guitar, Banjo, and Electric keys). Your chosen preset and slider settings sync automatically via GitHub Gist.
+
 ## 2026-12-19.2
 
 - **Upper tonic labeled `8`:** Updated **Settings → Cadence & pacing → Resolution style** from **Always up to 1↑** to **Always up to 8** for cleaner reading.

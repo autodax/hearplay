@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HearPlay — Synth Preset Audition</title>
+  <style>
+    :root {
+      --bg: #0f131a;
+      --panel: #171d27;
+      --card: #1d2533;
+      --card-active: #232f42;
+      --border: #2c374b;
+      --text: #eef2f8;
+      --muted: #98a4b8;
+      --accent: #5fa8ff;
+      --accent-soft: rgba(95, 168, 255, 0.16);
+      --green: #4fd18b;
+      --green-soft: rgba(79, 209, 139, 0.16);
+      --amber: #f5b54a;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 20px 16px 88px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    .wrap { max-width: 980px; margin: 0 auto; }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+    h1 { margin: 0; font-size: 1.4rem; letter-spacing: -0.01em; }
+    .sub { color: var(--muted); font-size: 0.92rem; margin: 4px 0 0; }
+    .live-box {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+      margin-bottom: 22px;
+      position: sticky;
+      top: 10px;
+      z-index: 10;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+    .live-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .live-label { font-size: 0.88rem; color: var(--muted); }
+    .live-label strong { color: var(--text); font-size: 0.98rem; }
+    .kbd {
+      display: flex;
+      position: relative;
+      height: 76px;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+      gap: 3px;
+    }
+    .key-white {
+      flex: 1;
+      background: #f4f6fa;
+      color: #232b38;
+      border: 1px solid #aeb8c9;
+      border-radius: 0 0 8px 8px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding-bottom: 6px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .key-white.down { background: #cfe4ff; border-color: var(--accent); }
+    .key-black {
+      position: absolute;
+      top: 0;
+      width: 7.4%;
+      height: 46px;
+      background: #141923;
+      color: #a8b4c8;
+      border: 1px solid #090c12;
+      border-radius: 0 0 6px 6px;
+      z-index: 2;
+      cursor: pointer;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding-bottom: 4px;
+      font-size: 0.62rem;
+    }
+    .key-black.down { background: #2c5b9e; color: #fff; }
+    h2 {
+      font-size: 0.92rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin: 22px 0 10px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 12px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 13px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .card.active {
+      background: var(--card-active);
+      border-color: var(--accent);
+    }
+    .card.picked {
+      box-shadow: inset 0 0 0 1px var(--green);
+    }
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .card-title {
+      font-weight: 650;
+      font-size: 1.02rem;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .tag {
+      font-size: 0.68rem;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .tag.existing { background: rgba(152, 164, 184, 0.15); color: var(--muted); }
+    .desc { color: var(--muted); font-size: 0.85rem; margin: 0; }
+    .specs {
+      font-size: 0.74rem;
+      color: #8290a7;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .specs span {
+      background: rgba(255, 255, 255, 0.04);
+      padding: 2px 6px;
+      border-radius: 5px;
+    }
+    .btns {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 2px;
+    }
+    button {
+      font: inherit;
+      font-size: 0.82rem;
+      font-weight: 600;
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #253044;
+      color: var(--text);
+      cursor: pointer;
+    }
+    button:hover { background: #2d3b54; border-color: #415475; }
+    button:active { transform: translateY(1px); }
+    button.primary { background: var(--accent-soft); border-color: var(--accent); color: #cde4ff; }
+    .pick-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.8rem;
+      color: var(--muted);
+      cursor: pointer;
+      user-select: none;
+    }
+    .pick-toggle input { accent-color: var(--green); width: 15px; height: 15px; cursor: pointer; }
+    .card.picked .pick-toggle { color: var(--green); font-weight: 600; }
+    .summary-bar {
+      position: fixed;
+      left: 0; right: 0; bottom: 0;
+      background: rgba(15, 19, 26, 0.94);
+      backdrop-filter: blur(10px);
+      border-top: 1px solid var(--border);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      z-index: 20;
+    }
+    .summary-inner {
+      max-width: 980px;
+      width: 100%;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 0.88rem;
+    }
+    .summary-picks { color: var(--green); font-weight: 600; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>HearPlay — Synth Preset Audition</h1>
+        <p class="sub">Uses HearPlay's exact synth engine. Tap any demo button or play the mini-keyboard below, then check the ones you want to keep.</p>
+      </div>
+    </header>
+
+    <section class="live-box">
+      <div class="live-top">
+        <div class="live-label">Keyboard sound: <strong id="activeName">Pipe organ</strong></div>
+        <div style="display:flex; gap:6px;">
+          <button id="playScaleBtn">Play C major scale</button>
+          <button id="stopAllBtn">Stop sound</button>
+        </div>
+      </div>
+      <div class="kbd" id="miniKbd"></div>
+    </section>
+
+    <h2>New Candidate Presets (8)</h2>
+    <div class="grid" id="candidateGrid"></div>
+
+    <h2>Existing Presets (for comparison)</h2>
+    <div class="grid" id="existingGrid"></div>
+  </div>
+
+  <div class="summary-bar">
+    <div class="summary-inner">
+      <div>Selected to add: <span class="summary-picks" id="pickedList">None yet</span></div>
+      <button id="copyPicksBtn" class="primary">Copy picks</button>
+    </div>
+  </div>
+
+  <script>
+    const CANDIDATES = [
+      {
+        id: 'organ',
+        name: 'Pipe organ',
+        group: 'Keyboard',
+        desc: 'Sustained, hollow cathedral organ with steady hold and spacious tail.',
+        cfg: { synthWaveform: 'square', synthAttack: 14, synthHold: 41, synthRelease: 25, synthBrightness: 54, synthReverb: 38 }
+      },
+      {
+        id: 'harpsichord',
+        name: 'Harpsichord',
+        group: 'Keyboard',
+        desc: 'Crisp, bright plucked keyboard with immediate bite and fast decay.',
+        cfg: { synthWaveform: 'sawtooth', synthAttack: 2, synthHold: 11, synthRelease: 15, synthBrightness: 88, synthReverb: 18 }
+      },
+      {
+        id: 'marimba',
+        name: 'Marimba',
+        group: 'Mallet',
+        desc: 'Warm, woody mallet strike with a short, clean decay.',
+        cfg: { synthWaveform: 'triangle', synthAttack: 2, synthHold: 5, synthRelease: 20, synthBrightness: 34, synthReverb: 18 }
+      },
+      {
+        id: 'musicbox',
+        name: 'Music box',
+        group: 'Chime',
+        desc: 'Delicate, glassy bell chime with bright sparkle and lingering reverb.',
+        cfg: { synthWaveform: 'sine', synthAttack: 2, synthHold: 9, synthRelease: 45, synthBrightness: 85, synthReverb: 34 }
+      },
+      {
+        id: 'vibraphone',
+        name: 'Vibraphone',
+        group: 'Mallet',
+        desc: 'Smooth, resonant metal mallet tone that rings longer than marimba.',
+        cfg: { synthWaveform: 'sine', synthAttack: 4, synthHold: 22, synthRelease: 65, synthBrightness: 56, synthReverb: 32 }
+      },
+      {
+        id: 'strings',
+        name: 'Soft strings',
+        group: 'Pad',
+        desc: 'Slow, gentle bow swell with warm sustain and lush release.',
+        cfg: { synthWaveform: 'sawtooth', synthAttack: 68, synthHold: 41, synthRelease: 95, synthBrightness: 36, synthReverb: 40 }
+      },
+      {
+        id: 'brass',
+        name: 'Warm brass',
+        group: 'Horn',
+        desc: 'Rounded French-horn style swell with rich midrange body.',
+        cfg: { synthWaveform: 'sawtooth', synthAttack: 28, synthHold: 41, synthRelease: 35, synthBrightness: 62, synthReverb: 22 }
+      },
+      {
+        id: 'reed',
+        name: 'Warm reed',
+        group: 'Woodwind',
+        desc: 'Mellow clarinet-like hollow tone with smooth breathy attack.',
+        cfg: { synthWaveform: 'square', synthAttack: 22, synthHold: 41, synthRelease: 25, synthBrightness: 32, synthReverb: 20 }
+      }
+    ];
+
+    const EXISTING = [
+      {
+        id: 'piano',
+        name: 'Warm piano',
+        group: 'Existing',
+        desc: 'Current default synth piano.',
+        cfg: { synthWaveform: 'triangle', synthAttack: 8, synthHold: 18, synthRelease: 35, synthBrightness: 60, synthReverb: 18 }
+      },
+      {
+        id: 'guitar',
+        name: 'Nylon guitar',
+        group: 'Existing',
+        desc: 'Current plucked acoustic guitar preset.',
+        cfg: { synthWaveform: 'plucked', synthAttack: 6, synthHold: 13, synthRelease: 25, synthBrightness: 52, synthReverb: 22 }
+      },
+      {
+        id: 'banjo',
+        name: 'Banjo',
+        group: 'Existing',
+        desc: 'Current bright twang preset.',
+        cfg: { synthWaveform: 'twang', synthAttack: 2, synthHold: 4, synthRelease: 15, synthBrightness: 82, synthReverb: 14 }
+      },
+      {
+        id: 'epiano',
+        name: 'Electric keys',
+        group: 'Existing',
+        desc: 'Current smooth sine-bell electric piano preset.',
+        cfg: { synthWaveform: 'sine', synthAttack: 10, synthHold: 41, synthRelease: 40, synthBrightness: 48, synthReverb: 26 }
+      }
+    ];
+
+    const ALL = [...CANDIDATES, ...EXISTING];
+    let activePreset = CANDIDATES[0];
+    const picked = new Set();
+    let scheduledTimers = [];
+
+    // Mirror of HearPlay AudioEngine.playSynthVoice
+    const Engine = {
+      ctx: null,
+      master: null,
+      reverbNode: null,
+      reverbWet: null,
+      liveVoices: new Map(),
+
+      init() {
+        if (!this.ctx || this.ctx.state === 'closed') {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          this.ctx = new AC();
+          this.master = this.ctx.createGain();
+          this.master.gain.value = 0.85;
+          this.master.connect(this.ctx.destination);
+          this.reverbNode = null;
+          this.reverbWet = null;
+        }
+        if (this.ctx.state === 'suspended') this.ctx.resume();
+        return this.ctx;
+      },
+
+      initReverb() {
+        const ctx = this.init();
+        if (this.reverbNode) return this.reverbNode;
+        const sr = ctx.sampleRate;
+        const len = Math.floor(sr * 1.65);
+        const buf = ctx.createBuffer(2, len, sr);
+        for (let ch = 0; ch < 2; ch++) {
+          const data = buf.getChannelData(ch);
+          for (let i = 0; i < len; i++) {
+            const decay = Math.pow(1 - i / len, 2.6);
+            data[i] = (Math.random() * 2 - 1) * decay;
+          }
+        }
+        const conv = ctx.createConvolver();
+        conv.buffer = buf;
+        const wet = ctx.createGain();
+        wet.gain.value = 0.2;
+        conv.connect(wet);
+        wet.connect(this.master);
+        this.reverbNode = conv;
+        this.reverbWet = wet;
+        return conv;
+      },
+
+      midiToFreq(m) { return 440 * Math.pow(2, (m - 69) / 12); },
+
+      parseCfg(s) {
+        const waveform = s.synthWaveform;
+        const attackSec = s.synthAttack / 1000;
+        const holdStep = s.synthHold;
+        const holdMode = holdStep === 0 ? 'none' : (holdStep >= 41 ? 'infinite' : 'timed');
+        const holdSec = holdMode === 'none' ? 0 : (holdMode === 'infinite' ? Infinity : Number((holdStep * 0.2).toFixed(1)));
+        const releaseSec = s.synthRelease / 100;
+        const brightness = s.synthBrightness / 100;
+        const reverb = s.synthReverb / 100;
+        return { waveform, attackSec, holdMode, holdSec, releaseSec, brightness, reverb };
+      },
+
+      playVoice(cfg, midi, t0, velocity, durationSec, releaseSec = null) {
+        const ctx = this.init();
+        const freq = this.midiToFreq(midi);
+        const { waveform, attackSec, holdMode, holdSec, releaseSec: userRelSec, brightness: b, reverb } = this.parseCfg(cfg);
+        const rel = releaseSec !== null ? Math.max(0.05, releaseSec * 1.3) : userRelSec;
+        const liveSpan = holdMode === 'infinite' ? 60.0 : (holdMode === 'none' ? (attackSec + userRelSec + 0.08) : (attackSec + holdSec + 0.08));
+        const totalSec = durationSec !== null
+          ? Math.max(durationSec + rel, attackSec + 0.15)
+          : liveSpan;
+
+        const env = ctx.createGain();
+        const releaseGain = ctx.createGain();
+        releaseGain.gain.setValueAtTime(1, t0);
+        const peakGain = (waveform === 'sawtooth' || waveform === 'square' || waveform === 'twang' ? 0.28 : 0.36) * velocity;
+        env.gain.setValueAtTime(0.0001, t0);
+        env.gain.linearRampToValueAtTime(peakGain, t0 + attackSec);
+        const atkEnd = t0 + attackSec;
+
+        if (durationSec === null) {
+          if (holdMode === 'none') env.gain.exponentialRampToValueAtTime(0.0004, atkEnd + userRelSec);
+          else if (holdMode === 'timed') env.gain.exponentialRampToValueAtTime(0.0004, atkEnd + holdSec);
+        } else if (releaseSec !== null) {
+          const sustainAmt = holdMode === 'none' ? 0.001 : (holdMode === 'infinite' ? peakGain * 0.92 : Math.max(0.001, peakGain * Math.max(0.15, 1 - durationSec / (holdSec + 0.4))));
+          env.gain.exponentialRampToValueAtTime(sustainAmt, Math.max(atkEnd + 0.02, t0 + durationSec));
+          env.gain.setTargetAtTime(0.0001, t0 + durationSec, Math.max(0.03, releaseSec / 4));
+        } else {
+          const ringSpan = holdMode === 'none' ? userRelSec : (holdMode === 'infinite' ? durationSec + rel : Math.min(durationSec + rel, holdSec));
+          const holdEnd = Math.max(atkEnd + 0.02, t0 + Math.min(durationSec * 0.65, ringSpan * 0.55));
+          const midAmt = holdMode === 'infinite' ? peakGain * 0.85 : Math.max(0.001, peakGain * 0.65);
+          env.gain.exponentialRampToValueAtTime(midAmt, holdEnd);
+          env.gain.exponentialRampToValueAtTime(0.0004, Math.max(holdEnd + 0.05, t0 + ringSpan));
+        }
+
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        const q = waveform === 'twang' ? 2.2 : (waveform === 'plucked' ? 1.4 : 1.0);
+        filter.Q.setValueAtTime(q, t0);
+        const startCutoff = Math.min(14000, freq * (2.2 + b * 8.5));
+        const settleCutoff = Math.max(240, freq * (1.0 + b * (waveform === 'twang' ? 2.2 : 1.4)));
+        const sweepSec = waveform === 'twang' ? 0.16 : (waveform === 'plucked' ? 0.30 : 0.45);
+        filter.frequency.setValueAtTime(startCutoff, t0);
+        filter.frequency.exponentialRampToValueAtTime(settleCutoff, t0 + Math.min(sweepSec, totalSec));
+
+        let voiceOut = filter;
+        if (waveform === 'twang') {
+          const body = ctx.createBiquadFilter();
+          body.type = 'peaking';
+          body.frequency.setValueAtTime(1650, t0);
+          body.Q.setValueAtTime(1.5, t0);
+          body.gain.setValueAtTime(4.5, t0);
+          filter.connect(body);
+          voiceOut = body;
+        }
+
+        let partials;
+        if (waveform === 'sine') {
+          partials = [
+            { r: 1, g: 1.00, t: 'sine', df: null },
+            { r: 2, g: 0.16 * (0.4 + b * 0.8), t: 'sine', df: 0.45 },
+            { r: 3, g: 0.05 * b, t: 'sine', df: 0.25 }
+          ];
+        } else if (waveform === 'plucked') {
+          partials = [
+            { r: 1, g: 0.90, t: 'triangle', df: null },
+            { r: 1, g: 0.28 * (0.5 + b * 0.7), t: 'sawtooth', df: 0.28 },
+            { r: 2, g: 0.34 * (0.5 + b * 0.6), t: 'sine', df: 0.55 },
+            { r: 3, g: 0.14 * (0.3 + b * 0.8), t: 'sine', df: 0.35 }
+          ];
+        } else if (waveform === 'twang') {
+          partials = [
+            { r: 1, g: 0.75, t: 'sawtooth', df: 0.55 },
+            { r: 1, g: 0.40, t: 'triangle', df: null },
+            { r: 2, g: 0.45 * (0.5 + b * 0.6), t: 'sine', df: 0.45 },
+            { r: 3, g: 0.30 * (0.4 + b * 0.7), t: 'triangle', df: 0.35 },
+            { r: 5, g: 0.16 * (0.3 + b * 0.8), t: 'sine', df: 0.24 }
+          ];
+        } else if (waveform === 'sawtooth' || waveform === 'square') {
+          partials = [
+            { r: 1, g: 0.85, t: waveform, df: null },
+            { r: 2, g: 0.18 * b, t: 'sine', df: 0.50 }
+          ];
+        } else {
+          partials = [
+            { r: 1, g: 1.00, t: 'triangle', df: null },
+            { r: 2, g: 0.42 * (0.6 + b * 0.6), t: 'sine', df: 0.72 },
+            { r: 3, g: 0.18 * (0.4 + b * 0.8), t: 'sine', df: 0.50 },
+            { r: 4, g: 0.09 * (0.2 + b * 1.0), t: 'sine', df: 0.34 }
+          ];
+        }
+
+        const oscs = partials.map(p => {
+          const osc = ctx.createOscillator();
+          const g = ctx.createGain();
+          osc.type = p.t;
+          osc.frequency.setValueAtTime(freq * p.r, t0);
+          g.gain.setValueAtTime(Math.max(0.0001, p.g), t0);
+          if (p.df !== null) {
+            const baseSpan = durationSec !== null ? totalSec : (holdMode === 'infinite' ? 4.0 : Math.max(0.25, liveSpan));
+            const hDecay = Math.max(0.14, baseSpan * p.df);
+            const hFloor = durationSec === null && holdMode === 'infinite' ? Math.max(0.0008, p.g * 0.30) : 0.0008;
+            g.gain.exponentialRampToValueAtTime(hFloor, t0 + hDecay);
+          }
+          osc.connect(g);
+          g.connect(filter);
+          osc.start(t0);
+          osc.stop(t0 + totalSec + 0.12);
+          return osc;
+        });
+
+        voiceOut.connect(env);
+        env.connect(releaseGain);
+        releaseGain.connect(this.master);
+        if (reverb > 0.01) {
+          const revSend = this.initReverb();
+          this.reverbWet.gain.cancelScheduledValues(t0);
+          this.reverbWet.gain.setValueAtTime(reverb * 0.9, t0);
+          releaseGain.connect(revSend);
+        }
+        return { releaseGain, oscs, userRelSec };
+      },
+
+      note(cfg, midi, delay = 0, duration = 0.85, vel = 0.85) {
+        const ctx = this.init();
+        this.playVoice(cfg, midi, ctx.currentTime + delay + 0.02, vel, duration);
+      },
+
+      chord(cfg, midis, delay = 0, duration = 0.85, vel = 0.52) {
+        midis.forEach(m => this.note(cfg, m, delay, duration, vel));
+      },
+
+      press(midi) {
+        this.release(midi);
+        const ctx = this.init();
+        const v = this.playVoice(activePreset.cfg, midi, ctx.currentTime + 0.005, 0.85, null);
+        this.liveVoices.set(midi, v);
+      },
+
+      release(midi) {
+        const v = this.liveVoices.get(midi);
+        if (!v || !this.ctx) return;
+        this.liveVoices.delete(midi);
+        const now = this.ctx.currentTime;
+        const rel = Math.max(0.05, v.userRelSec);
+        v.releaseGain.gain.cancelScheduledValues(now);
+        v.releaseGain.gain.setValueAtTime(Math.max(0.0001, v.releaseGain.gain.value), now);
+        v.releaseGain.gain.exponentialRampToValueAtTime(0.0001, now + rel);
+        v.oscs.forEach(o => { try { o.stop(now + rel + 0.05); } catch (e) {} });
+      },
+
+      stopAll() {
+        scheduledTimers.forEach(clearTimeout);
+        scheduledTimers = [];
+        if (this.ctx && this.ctx.state !== 'closed') {
+          this.ctx.close().catch(() => {});
+          this.ctx = null;
+          this.liveVoices.clear();
+        }
+      }
+    };
+
+    function setActive(preset) {
+      activePreset = preset;
+      document.getElementById('activeName').textContent = preset.name;
+      document.querySelectorAll('.card').forEach(el => {
+        el.classList.toggle('active', el.dataset.id === preset.id);
+      });
+    }
+
+    function playSingle(preset) {
+      setActive(preset);
+      Engine.note(preset.cfg, 60, 0, 0.95, 0.85);
+    }
+
+    function playCadence(preset) {
+      setActive(preset);
+      // I - IV - V - I in C major
+      Engine.chord(preset.cfg, [48, 60, 64, 67], 0.00, 0.65, 0.45);
+      Engine.chord(preset.cfg, [53, 60, 65, 69], 0.72, 0.65, 0.45);
+      Engine.chord(preset.cfg, [55, 59, 62, 67], 1.44, 0.65, 0.45);
+      Engine.chord(preset.cfg, [48, 60, 64, 67], 2.16, 1.05, 0.48);
+    }
+
+    function playMelody(preset) {
+      setActive(preset);
+      // Short ear-training phrase: 1 - 3 - 5 - 6 - 5 - 3 - 2 - 1
+      const notes = [60, 64, 67, 69, 67, 64, 62, 60];
+      notes.forEach((m, i) => {
+        const dur = i === notes.length - 1 ? 0.9 : 0.36;
+        Engine.note(preset.cfg, m, i * 0.38, dur, 0.82);
+      });
+    }
+
+    function formatHold(h) {
+      return h === 0 ? 'None' : (h >= 41 ? 'Infinite' : `${(h * 0.2).toFixed(1)}s`);
+    }
+
+    function updateSummary() {
+      const names = CANDIDATES.filter(c => picked.has(c.id)).map(c => c.name);
+      document.getElementById('pickedList').textContent = names.length ? names.join(', ') : 'None yet';
+    }
+
+    function makeCard(p, isExisting) {
+      const card = document.createElement('div');
+      card.className = 'card' + (p.id === activePreset.id ? ' active' : '');
+      card.dataset.id = p.id;
+      const c = p.cfg;
+      card.innerHTML = `
+        <div class="card-head">
+          <div class="card-title">${p.name} <span class="tag ${isExisting ? 'existing' : ''}">${p.group}</span></div>
+          ${isExisting ? '' : `<label class="pick-toggle"><input type="checkbox" data-pick="${p.id}"> Keep</label>`}
+        </div>
+        <p class="desc">${p.desc}</p>
+        <div class="specs">
+          <span>${c.synthWaveform}</span>
+          <span>Atk ${c.synthAttack}ms</span>
+          <span>Hold ${formatHold(c.synthHold)}</span>
+          <span>Rel ${(c.synthRelease / 100).toFixed(2)}s</span>
+          <span>Tone ${c.synthBrightness}%</span>
+          <span>Rev ${c.synthReverb}%</span>
+        </div>
+        <div class="btns">
+          <button data-act="note">Note (C4)</button>
+          <button data-act="cadence">Cadence</button>
+          <button data-act="melody">Melody</button>
+          <button data-act="use" class="primary">Use on keys</button>
+        </div>
+      `;
+      card.querySelector('[data-act="note"]').addEventListener('click', () => playSingle(p));
+      card.querySelector('[data-act="cadence"]').addEventListener('click', () => playCadence(p));
+      card.querySelector('[data-act="melody"]').addEventListener('click', () => playMelody(p));
+      card.querySelector('[data-act="use"]').addEventListener('click', () => setActive(p));
+      const chk = card.querySelector('[data-pick]');
+      if (chk) {
+        chk.addEventListener('change', () => {
+          if (chk.checked) picked.add(p.id);
+          else picked.delete(p.id);
+          card.classList.toggle('picked', chk.checked);
+          updateSummary();
+        });
+      }
+      return card;
+    }
+
+    const candGrid = document.getElementById('candidateGrid');
+    CANDIDATES.forEach(p => candGrid.appendChild(makeCard(p, false)));
+    const existGrid = document.getElementById('existingGrid');
+    EXISTING.forEach(p => existGrid.appendChild(makeCard(p, true)));
+
+    // Build 1-octave C4-C5 mini keyboard
+    const kbd = document.getElementById('miniKbd');
+    const whites = [
+      { m: 60, n: 'C4' }, { m: 62, n: 'D' }, { m: 64, n: 'E' }, { m: 65, n: 'F' },
+      { m: 67, n: 'G' }, { m: 69, n: 'A' }, { m: 71, n: 'B' }, { m: 72, n: 'C5' }
+    ];
+    const blacks = [
+      { m: 61, n: 'C#', left: '9.1%' },
+      { m: 63, n: 'D#', left: '21.8%' },
+      { m: 66, n: 'F#', left: '46.8%' },
+      { m: 68, n: 'G#', left: '59.4%' },
+      { m: 70, n: 'A#', left: '72.0%' }
+    ];
+    function bindKey(el, midi) {
+      const down = (e) => { e.preventDefault(); el.classList.add('down'); Engine.press(midi); };
+      const up = () => { el.classList.remove('down'); Engine.release(midi); };
+      el.addEventListener('pointerdown', down);
+      el.addEventListener('pointerup', up);
+      el.addEventListener('pointerleave', up);
+      el.addEventListener('pointercancel', up);
+    }
+    whites.forEach(k => {
+      const el = document.createElement('div');
+      el.className = 'key-white';
+      el.textContent = k.n;
+      bindKey(el, k.m);
+      kbd.appendChild(el);
+    });
+    blacks.forEach(k => {
+      const el = document.createElement('div');
+      el.className = 'key-black';
+      el.style.left = k.left;
+      el.textContent = k.n;
+      bindKey(el, k.m);
+      kbd.appendChild(el);
+    });
+
+    document.getElementById('playScaleBtn').addEventListener('click', () => {
+      const scale = [60, 62, 64, 65, 67, 69, 71, 72];
+      scale.forEach((m, i) => Engine.note(activePreset.cfg, m, i * 0.28, i === 7 ? 0.85 : 0.30, 0.82));
+    });
+    document.getElementById('stopAllBtn').addEventListener('click', () => Engine.stopAll());
+    document.getElementById('copyPicksBtn').addEventListener('click', () => {
+      const names = CANDIDATES.filter(c => picked.has(c.id)).map(c => c.name);
+      const text = names.length ? `Add these presets: ${names.join(', ')}` : 'No presets selected yet.';
+      navigator.clipboard?.writeText(text).catch(() => {});
+      const btn = document.getElementById('copyPicksBtn');
+      btn.textContent = names.length ? 'Copied!' : 'Pick some first';
+      setTimeout(() => { btn.textContent = 'Copy picks'; }, 1600);
+    });
+  </script>
+</body>
+</html>
