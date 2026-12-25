@@ -2,6 +2,11 @@
 
 What changed in each version, in plain language. Newest first.
 
+## 2026-12-24.2
+
+- **Bluetooth audio delay sync (MIDI mode):** Added a **Bluetooth audio delay** slider (`Off` to `450 ms`, default **`200 ms`**) under **Settings → MIDI keyboard** that delays on-screen key animations during cadences, previews, resolutions, and **Show Me** so the key lights match the Bluetooth audio coming from your keyboard speakers. Your own key presses stay instant.
+- **One-tap Bluetooth MIDI pairing (MIDIWeb Browser):** Added a **Bluetooth MIDI → Pair** button under **Settings → MIDI keyboard** (shown automatically in MIDIWeb Browser on iPhone/iPad) that opens Apple’s Bluetooth MIDI picker directly from HearPlay.
+
 ## 2026-12-24.1
 
 - **Web MIDI keyboard support (for MIDIWeb Browser on iPhone & Chrome/Edge on Mac):** Added a new **MIDI keyboard** section in **Settings** and a compact **MIDI** button in the top bar (shown automatically in browsers that support Web MIDI). Connect your Casio CT-S1-76 over Bluetooth MIDI while keeping HearPlay's audio playing cleanly over Bluetooth to the keyboard's speakers — no microphone needed.

@@ -1689,6 +1689,13 @@
             <option value="all">All MIDI inputs</option>
           </select>
         </div>
+        <div id="midiPairRow" class="p-row hidden">
+          <div>
+            <div style="font-size:16px;color:var(--text);">Bluetooth MIDI</div>
+            <div class="p-muted" style="font-size:12px;">Open Apple’s Bluetooth MIDI pairing picker</div>
+          </div>
+          <button id="midiPairBtn" type="button" class="btn btn-mini">Pair</button>
+        </div>
         <div class="p-row">
           <div>
             <label for="midiSoundToggle">Play app sound on MIDI notes</label>
@@ -1698,6 +1705,16 @@
             <input id="midiSoundToggle" type="checkbox" />
             <span class="slider"></span>
           </label>
+        </div>
+        <div class="p-row" style="flex-direction:column;align-items:stretch;gap:6px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <label for="midiLagSlider">Bluetooth audio delay</label>
+            <span id="midiLagVal" class="goal-val">200 ms</span>
+          </div>
+          <div class="p-muted" style="font-size:12px;">Delays on-screen key lights to match Bluetooth speakers</div>
+          <div class="goal-slider-wrap">
+            <input id="midiLagSlider" class="goal-slider" type="range" min="0" max="450" step="10" value="200" aria-label="Bluetooth audio delay" />
+          </div>
         </div>
         <div class="p-row">
           <div>
@@ -1913,7 +1930,7 @@
   </div>
 
   <script>
-    const APP_VERSION = '2026-12-24.1';
+    const APP_VERSION = '2026-12-24.2';
 
     // =========================================================================
     // 1. Salamander Grand Piano & Synth Audio Engine + iOS Silent-Switch Bypass
@@ -3089,6 +3106,13 @@
     };
 
     const midiHeldNotes = new Map();
+    function audioVisualLagMs() {
+      if (typeof state !== 'undefined' && state.settings && state.settings.midiOn && typeof PianoMidi !== 'undefined' && PianoMidi.active) {
+        const v = Number(state.settings.midiAudioLagMs);
+        return Number.isFinite(v) ? Math.max(0, Math.min(450, v)) : 200;
+      }
+      return 0;
+    }
     const PianoMidi = {
       access: null,
       active: false,
@@ -3116,16 +3140,23 @@
         return inputs.filter(i => i.id === sel);
       },
 
+      canOpenBluetooth() {
+        const mw = window.midiweb;
+        return !!(mw && typeof mw.openBluetoothMIDI === 'function' && mw.bluetoothMIDIAvailable !== false);
+      },
+
       updateUI() {
         const sup = this.supported();
         const btn = document.getElementById('midiBtn');
         const toggle = document.getElementById('midiOnToggle');
         const statusEl = document.getElementById('midiStatusMsg');
         const selectEl = document.getElementById('midiDeviceSelect');
+        const pairRow = document.getElementById('midiPairRow');
         const testBtn = document.getElementById('midiTestBtn');
         const on = !!(typeof state !== 'undefined' && state.settings && state.settings.midiOn);
         const inputs = this.inputList();
         const activeInputs = this.connectedInputs();
+        if (pairRow) pairRow.classList.toggle('hidden', !this.canOpenBluetooth());
 
         if (btn) {
           btn.classList.toggle('hidden', !sup);
@@ -3849,6 +3880,7 @@
       midiOn: false,
       midiSound: false,
       midiDeviceId: 'all',
+      midiAudioLagMs: 200,
       soundSource: 'piano',
       synthPreset: 'piano',
       synthWaveform: 'triangle',
@@ -4163,6 +4195,9 @@
     const midiSoundToggle = document.getElementById('midiSoundToggle');
     const midiTestBtn = document.getElementById('midiTestBtn');
     const midiTestMsg = document.getElementById('midiTestMsg');
+    const midiPairBtn = document.getElementById('midiPairBtn');
+    const midiLagSlider = document.getElementById('midiLagSlider');
+    const midiLagVal = document.getElementById('midiLagVal');
     const micMatchBtn = document.getElementById('micMatchBtn');
     const micMatchMsg = document.getElementById('micMatchMsg');
     const micTestBtn = document.getElementById('micTestBtn');
@@ -4768,13 +4803,14 @@
           const vel = notes.length === 1 ? 0.56 : (isLast ? 0.40 : 0.36);
           AudioEngine.chord(notes, base + i * stepSec, dur, vel, rel);
         });
-        const lastMs = Math.round(((chords.length - 1) * stepSec) * 1000 + 80);
+        const visLag = audioVisualLagMs();
+        const lastMs = Math.round(((chords.length - 1) * stepSec) * 1000 + 80 + visLag);
         timers.push(setTimeout(() => flashKey(tonicMidi, 'res', Math.round(520 / tempo)), lastMs));
         timers.push(setTimeout(() => {
           inOctaveCadence = false;
           PianoMic.updateButton();
           if (!paused && onDone) onDone();
-        }, totalMs));
+        }, totalMs + visLag));
       });
     }
 
@@ -4799,14 +4835,15 @@
         const totalMs = Math.round((leadSec + (path.length - 1) * stepSec + 0.92 / tempo) * 1000);
         PianoMic.muteFor(totalMs + 350);
         PianoMic.updateButton();
+        const visLag = audioVisualLagMs();
         const base = ctx.currentTime + leadSec;
         path.forEach((m, i) => {
           const isLast = i === path.length - 1;
           const flashCls = (!skipFirst && i === 0) ? 'hit' : 'res';
           AudioEngine.note(m, base + i * stepSec, (isLast ? 0.90 : 0.42) / tempo, isLast ? 0.76 : 0.68);
-          timers.push(setTimeout(() => flashKey(m, flashCls, Math.round((isLast ? 620 : 360) / tempo)), Math.round((leadSec + i * stepSec) * 1000)));
+          timers.push(setTimeout(() => flashKey(m, flashCls, Math.round((isLast ? 620 : 360) / tempo)), Math.round((leadSec + i * stepSec) * 1000) + visLag));
         });
-        timers.push(setTimeout(() => { PianoMic.updateButton(); if (!paused && onDone) onDone(); }, totalMs));
+        timers.push(setTimeout(() => { PianoMic.updateButton(); if (!paused && onDone) onDone(); }, totalMs + visLag));
       });
     }
 
@@ -6487,14 +6524,14 @@
               ch.forEach((m, j) => {
                 AudioEngine.note(m, base + dt + (j * 0.28) / nt, 0.9 / nt, 0.78);
                 if (isPreviewRound) {
-                  timers.push(setTimeout(() => flashKey(m, 'hit', Math.round(320 / nt)), (dt + (j * 0.28) / nt) * 1000 + 50));
+                  timers.push(setTimeout(() => flashKey(m, 'hit', Math.round(320 / nt)), (dt + (j * 0.28) / nt) * 1000 + 50 + audioVisualLagMs()));
                 }
               });
             } else {
               AudioEngine.chord(ch, base + dt, 1.5 / nt, 0.62);
               if (isPreviewRound) {
                 const toLight = currentPromptKind === 'chord-build' ? ch : [promptNotes[idx] || ch[0]];
-                toLight.forEach(m => timers.push(setTimeout(() => flashKey(m, 'hit', Math.round(480 / nt)), dt * 1000 + 50)));
+                toLight.forEach(m => timers.push(setTimeout(() => flashKey(m, 'hit', Math.round(480 / nt)), dt * 1000 + 50 + audioVisualLagMs())));
               }
             }
           });
@@ -6528,7 +6565,7 @@
           const dt = (promptTimes[idx] || 0) / pnt;
           AudioEngine.note(midi, base + dt, (isSinglePrompt ? 1.05 : 0.74) / pnt, 0.86);
           if (currentShowIndices.includes(idx)) {
-            timers.push(setTimeout(() => flashKey(midi, 'hit', Math.round(280 / pnt)), dt * 1000 + 50));
+            timers.push(setTimeout(() => flashKey(midi, 'hit', Math.round(280 / pnt)), dt * 1000 + 50 + audioVisualLagMs()));
           }
         });
 
@@ -6612,7 +6649,7 @@
           notes.forEach((m, ni) => {
             const nt = tBar + 0.35 + ni * 0.44;
             AudioEngine.note(m, nt, 0.72, 0.72);
-            timers.push(setTimeout(() => { if (listenMomentActive) flashKey(m, 'res', 320); }, Math.round((nt - ctx.currentTime) * 1000)));
+            timers.push(setTimeout(() => { if (listenMomentActive) flashKey(m, 'res', 320); }, Math.round((nt - ctx.currentTime) * 1000) + audioVisualLagMs()));
           });
         });
         timers.push(setTimeout(() => { if (listenMomentActive) stopListenMoment(true); }, totalMs));
@@ -6918,7 +6955,7 @@
             AudioEngine.chord(ch, base + dt, 1.4, 0.62);
           }
           const toLight = currentPromptKind === 'chord-build' ? ch : [promptNotes[idx] || ch[0]];
-          toLight.forEach(m => timers.push(setTimeout(() => flashKey(m, 'hit', 520), dt * 1000 + 30)));
+          toLight.forEach(m => timers.push(setTimeout(() => flashKey(m, 'hit', 520), dt * 1000 + 30 + audioVisualLagMs())));
         });
         if (listenMs === 0) backToListening();
         else timers.push(setTimeout(backToListening, listenMs));
@@ -6951,7 +6988,7 @@
         const dt = promptTimes[idx] || 0;
         AudioEngine.note(midi, base + dt, 0.72, 0.82);
         const ms = idx === missedIdx ? 580 : 280;
-        timers.push(setTimeout(() => flashKey(midi, 'hit', ms), dt * 1000 + 30));
+        timers.push(setTimeout(() => flashKey(midi, 'hit', ms), dt * 1000 + 30 + audioVisualLagMs()));
       });
       if (listenMs === 0) backToListening();
       else timers.push(setTimeout(backToListening, listenMs));
@@ -7889,6 +7926,19 @@
         setMidiMode(!(state.settings.midiOn && PianoMidi.active), 'bar');
       });
     }
+    if (midiPairBtn) {
+      midiPairBtn.addEventListener('click', () => {
+        if (!PianoMidi.canOpenBluetooth()) return;
+        const ok = !!window.midiweb.openBluetoothMIDI();
+        if (ok && state.settings.midiOn && !PianoMidi.active) {
+          PianoMidi.start();
+        }
+        if (!ok) {
+          const statusEl = document.getElementById('midiStatusMsg');
+          if (statusEl) statusEl.textContent = 'Could not open Bluetooth MIDI dialog — try MIDIWeb’s toolbar menu';
+        }
+      });
+    }
     if (midiDeviceSelect) {
       midiDeviceSelect.addEventListener('change', () => {
         state.settings.midiDeviceId = midiDeviceSelect.value || 'all';
@@ -7903,6 +7953,19 @@
         state.settings.midiSound = midiSoundToggle.checked;
         saveState();
       });
+    }
+    if (midiLagSlider && midiLagVal) {
+      const initLag = Number.isFinite(Number(state.settings.midiAudioLagMs)) ? Number(state.settings.midiAudioLagMs) : 200;
+      midiLagSlider.value = String(Math.max(0, Math.min(450, initLag)));
+      midiLagVal.textContent = initLag === 0 ? 'Off' : `${initLag} ms`;
+      const onMidiLag = () => {
+        const v = Math.max(0, Math.min(450, Math.round(Number(midiLagSlider.value) || 0)));
+        state.settings.midiAudioLagMs = v;
+        midiLagVal.textContent = v === 0 ? 'Off' : `${v} ms`;
+        saveState();
+      };
+      midiLagSlider.addEventListener('input', onMidiLag);
+      midiLagSlider.addEventListener('change', onMidiLag);
     }
     if (midiTestBtn) {
       midiTestBtn.addEventListener('click', async () => {
