@@ -2,6 +2,10 @@
 
 What changed in each version, in plain language. Newest first.
 
+## 2026-12-25.1
+
+- **Fixed stuck lit keys during Just listen:** Cleared the previous question's highlighted/found keys when a **Just listen** moment starts so no leftover keys stay lit during the listening break. Also waits for the Bluetooth audio delay before ending **Just listen** in MIDI mode.
+
 ## 2026-12-24.2
 
 - **Bluetooth audio delay sync (MIDI mode):** Added a **Bluetooth audio delay** slider (`Off` to `450 ms`, default **`200 ms`**) under **Settings → MIDI keyboard** that delays on-screen key animations during cadences, previews, resolutions, and **Show Me** so the key lights match the Bluetooth audio coming from your keyboard speakers. Your own key presses stay instant.

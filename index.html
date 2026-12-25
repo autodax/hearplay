@@ -1930,7 +1930,7 @@
   </div>
 
   <script>
-    const APP_VERSION = '2026-12-24.2';
+    const APP_VERSION = '2026-12-25.1';
 
     // =========================================================================
     // 1. Salamander Grand Piano & Synth Audio Engine + iOS Silent-Switch Bypass
@@ -5841,7 +5841,7 @@
       const showActive = !freePlay && state.settings.showActive !== false;
       const activeSet = showActive ? new Set(currentActiveNotes) : null;
       const litSet = new Set();
-      if (!freePlay) {
+      if (!freePlay && !listenMomentActive) {
         if (currentShowIndices.length > 0) {
           currentShowIndices.forEach(idx => {
             if (promptNotes[idx] !== undefined) litSet.add(promptNotes[idx]);
@@ -5854,7 +5854,7 @@
       keyEls.forEach((arr, midi) => {
         const isLit = litSet.has(midi);
         const isActive = activeSet !== null && activeSet.has(midi) && !isLit;
-        const isFound = foundChordNotes.has(midi);
+        const isFound = !listenMomentActive && foundChordNotes.has(midi);
         arr.forEach(el => {
           el.classList.remove('nudge');
           el.classList.toggle('hit', isFound);
@@ -6616,6 +6616,8 @@
       clearTimers();
       const myRun = ++promptRunId;
       listenMomentActive = true;
+      foundChordNotes.clear();
+      currentShowIndices = [];
       phase = 'playing';
       paused = false;
       roundsSinceListen = 0;
@@ -6652,7 +6654,7 @@
             timers.push(setTimeout(() => { if (listenMomentActive) flashKey(m, 'res', 320); }, Math.round((nt - ctx.currentTime) * 1000) + audioVisualLagMs()));
           });
         });
-        timers.push(setTimeout(() => { if (listenMomentActive) stopListenMoment(true); }, totalMs));
+        timers.push(setTimeout(() => { if (listenMomentActive) stopListenMoment(true); }, totalMs + audioVisualLagMs()));
       });
     }
 
