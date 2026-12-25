@@ -290,6 +290,45 @@
       0%, 100% { opacity: 1; transform: scale(1); }
       50% { opacity: 0.45; transform: scale(0.82); }
     }
+    .midi-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      transition: background 140ms ease, border-color 140ms ease, color 140ms ease, box-shadow 140ms ease;
+    }
+    .midi-btn.hidden {
+      display: none !important;
+    }
+    .midi-dot {
+      display: none;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #8ec5ff;
+      box-shadow: 0 0 6px #8ec5ff;
+    }
+    .midi-btn.midi-on {
+      background: rgba(126, 171, 255, 0.18);
+      border-color: #7eabff;
+      color: #bfe3ff;
+      box-shadow: 0 0 12px rgba(126, 171, 255, 0.28);
+    }
+    .midi-btn.midi-on .midi-dot {
+      display: inline-block;
+    }
+    .midi-btn.midi-wait {
+      background: rgba(240, 180, 141, 0.11);
+      border-color: rgba(240, 180, 141, 0.38);
+      color: #f0b48d;
+      box-shadow: none;
+    }
+    .midi-btn.midi-wait .midi-dot {
+      display: inline-block;
+      background: #f0b48d;
+      box-shadow: 0 0 6px rgba(240, 180, 141, 0.7);
+      animation: micPulse 1.8s ease-in-out infinite;
+    }
     .roll-tag {
       font-size: 12px;
       font-weight: 600;
@@ -1633,6 +1672,43 @@
       </section>
 
       <section class="p-card">
+        <h2>MIDI keyboard</h2>
+        <div class="p-row">
+          <div>
+            <label for="midiOnToggle">Listen to MIDI keyboard</label>
+            <div id="midiStatusMsg" class="p-muted" style="font-size:12px;">Use MIDIWeb Browser on iPhone or Chrome on Mac</div>
+          </div>
+          <label class="switch">
+            <input id="midiOnToggle" type="checkbox" />
+            <span class="slider"></span>
+          </label>
+        </div>
+        <div class="p-row">
+          <label for="midiDeviceSelect">Input device</label>
+          <select id="midiDeviceSelect" class="stage-select" style="max-width:230px;">
+            <option value="all">All MIDI inputs</option>
+          </select>
+        </div>
+        <div class="p-row">
+          <div>
+            <label for="midiSoundToggle">Play app sound on MIDI notes</label>
+            <div class="p-muted" style="font-size:12px;">Leave off so your keyboard plays its own sound</div>
+          </div>
+          <label class="switch">
+            <input id="midiSoundToggle" type="checkbox" />
+            <span class="slider"></span>
+          </label>
+        </div>
+        <div class="p-row">
+          <div>
+            <div style="font-size:16px;color:var(--text);">Test MIDI</div>
+            <div id="midiTestMsg" class="p-muted" style="font-size:12px;">Tap Test, then press any key</div>
+          </div>
+          <button id="midiTestBtn" type="button" class="btn btn-mini">Test</button>
+        </div>
+      </section>
+
+      <section class="p-card">
         <h2>Real piano mic</h2>
         <div class="p-row">
           <div>
@@ -1774,6 +1850,10 @@
           <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a1 1 0 1 0-2 0 3 3 0 0 1-6 0 1 1 0 1 0-2 0 5 5 0 0 0 4 4.9V19H9a1 1 0 1 0 0 2h6a1 1 0 1 0 0-2h-2v-3.1A5 5 0 0 0 17 11z"/></svg>
           <span class="mic-dot"></span>
         </button>
+        <button id="midiBtn" type="button" class="btn btn-subtle midi-btn hidden" aria-label="Listen to MIDI keyboard" title="Listen to MIDI keyboard">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="8" y1="5" x2="8" y2="13"/><line x1="12" y1="5" x2="12" y2="13"/><line x1="16" y1="5" x2="16" y2="13"/><line x1="8" y1="13" x2="8" y2="19" stroke-width="1.3"/><line x1="16" y1="13" x2="16" y2="19" stroke-width="1.3"/></svg>
+          <span class="midi-dot"></span>
+        </button>
         <div id="octShiftGroup" class="oct-pair hidden">
           <button id="octDownBtn" type="button" class="btn btn-icon" aria-label="Shift keyboard left (tap: 1 note, hold: 1 octave)" title="Tap: 1 note · Hold: 1 octave">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
@@ -1833,7 +1913,7 @@
   </div>
 
   <script>
-    const APP_VERSION = '2026-12-20.1';
+    const APP_VERSION = '2026-12-24.1';
 
     // =========================================================================
     // 1. Salamander Grand Piano & Synth Audio Engine + iOS Silent-Switch Bypass
@@ -3008,6 +3088,206 @@
       }
     };
 
+    const midiHeldNotes = new Map();
+    const PianoMidi = {
+      access: null,
+      active: false,
+      testActive: false,
+      slideTimer: null,
+      boundInputs: new Set(),
+
+      supported() {
+        return !!(navigator && typeof navigator.requestMIDIAccess === 'function');
+      },
+
+      inputList() {
+        if (!this.access) return [];
+        return Array.from(this.access.inputs.values()).filter(i => i && i.state === 'connected');
+      },
+
+      selectedDeviceId() {
+        return (typeof state !== 'undefined' && state.settings && state.settings.midiDeviceId) || 'all';
+      },
+
+      connectedInputs() {
+        const inputs = this.inputList();
+        const sel = this.selectedDeviceId();
+        if (sel === 'all') return inputs;
+        return inputs.filter(i => i.id === sel);
+      },
+
+      updateUI() {
+        const sup = this.supported();
+        const btn = document.getElementById('midiBtn');
+        const toggle = document.getElementById('midiOnToggle');
+        const statusEl = document.getElementById('midiStatusMsg');
+        const selectEl = document.getElementById('midiDeviceSelect');
+        const testBtn = document.getElementById('midiTestBtn');
+        const on = !!(typeof state !== 'undefined' && state.settings && state.settings.midiOn);
+        const inputs = this.inputList();
+        const activeInputs = this.connectedInputs();
+
+        if (btn) {
+          btn.classList.toggle('hidden', !sup);
+          const isReady = on && this.active && activeInputs.length > 0;
+          const isWait = on && this.active && activeInputs.length === 0;
+          btn.classList.toggle('midi-on', isReady);
+          btn.classList.toggle('midi-wait', isWait);
+          btn.title = isReady
+            ? `MIDI connected (${activeInputs.map(i => i.name || 'MIDI').join(', ')})`
+            : (isWait ? 'Waiting for MIDI keyboard…' : 'Listen to MIDI keyboard');
+        }
+        if (toggle) {
+          toggle.disabled = !sup;
+          if (toggle.checked !== on) toggle.checked = on;
+        }
+        if (testBtn) testBtn.disabled = !sup;
+        if (selectEl) {
+          const prevVal = this.selectedDeviceId();
+          const opts = [{ id: 'all', name: 'All MIDI inputs' }].concat(
+            inputs.map(i => ({ id: i.id, name: i.name || 'MIDI keyboard' }))
+          );
+          selectEl.innerHTML = opts.map(o => `<option value="${String(o.id).replace(/"/g, '&quot;')}">${String(o.name).replace(/</g, '&lt;')}</option>`).join('');
+          selectEl.value = opts.some(o => o.id === prevVal) ? prevVal : 'all';
+        }
+        if (statusEl) {
+          if (!sup) {
+            statusEl.textContent = 'Not supported here — open in MIDIWeb Browser on iPhone or Chrome on Mac';
+          } else if (!on && !this.testActive) {
+            statusEl.textContent = 'Keeps Bluetooth audio on your keyboard speakers';
+          } else if (activeInputs.length > 0) {
+            const names = activeInputs.map(i => i.name || 'MIDI keyboard').join(', ');
+            statusEl.textContent = `Connected: ${names}`;
+          } else {
+            statusEl.textContent = 'Waiting for MIDI device… pair in your browser’s Bluetooth MIDI menu';
+          }
+        }
+      },
+
+      bindInputs() {
+        this.boundInputs.forEach(inp => {
+          try { inp.onmidimessage = null; } catch (e) {}
+        });
+        this.boundInputs.clear();
+        if (!this.active || !this.access) return;
+        this.connectedInputs().forEach(inp => {
+          inp.onmidimessage = (ev) => this.handleMessage(ev);
+          this.boundInputs.add(inp);
+        });
+      },
+
+      clearHeld() {
+        midiHeldNotes.forEach((info, midi) => {
+          if (info && info.voice) {
+            try { info.voice.stop(); } catch (e) {}
+          }
+          const arr = keyEls.get(midi);
+          if (arr) arr.forEach(el => refreshPressedVisual(el));
+        });
+        midiHeldNotes.clear();
+      },
+
+      async start() {
+        if (!this.supported()) {
+          this.updateUI();
+          return { ok: false, reason: 'Web MIDI is not supported in this browser.' };
+        }
+        try {
+          if (!this.access) {
+            this.access = await navigator.requestMIDIAccess({ sysex: false });
+            this.access.onstatechange = () => {
+              this.bindInputs();
+              this.updateUI();
+            };
+          }
+          this.active = true;
+          this.bindInputs();
+          this.updateUI();
+          return { ok: true, count: this.connectedInputs().length };
+        } catch (err) {
+          this.active = false;
+          this.updateUI();
+          return { ok: false, reason: 'Could not access MIDI devices.' };
+        }
+      },
+
+      stop() {
+        this.active = false;
+        this.clearHeld();
+        this.boundInputs.forEach(inp => {
+          try { inp.onmidimessage = null; } catch (e) {}
+        });
+        this.boundInputs.clear();
+        this.updateUI();
+      },
+
+      handleMessage(ev) {
+        const d = ev && ev.data;
+        if (!d || d.length < 2) return;
+        const status = d[0];
+        if (status >= 0xF8) return; // ignore MIDI clock / active sensing
+        const cmd = status & 0xF0;
+        const midi = d[1];
+        const vel = d.length > 2 ? d[2] : 0;
+        if (cmd === 0x90 && vel > 0) {
+          this.onNoteOn(midi, vel);
+        } else if (cmd === 0x80 || (cmd === 0x90 && vel === 0)) {
+          this.onNoteOff(midi);
+        }
+      },
+
+      onNoteOn(midi, vel) {
+        if (this.testActive) {
+          const el = document.getElementById('midiTestMsg');
+          if (el) el.textContent = `Heard: ${noteLabel(midi)}`;
+          flashKey(midi, 'hit', 280);
+          return;
+        }
+        const playSound = !!(typeof state !== 'undefined' && state.settings && state.settings.midiSound);
+        const normVel = Math.max(0.2, Math.min(1, vel / 110));
+        if (freePlay) {
+          const prev = midiHeldNotes.get(midi);
+          if (prev && prev.voice) { try { prev.voice.stop(); } catch (e) {} }
+          const voice = playSound ? AudioEngine.noteOn(midi, normVel) : null;
+          midiHeldNotes.set(midi, { voice });
+          const arr = keyEls.get(midi);
+          if (arr) arr.forEach(el => el.classList.add('pressed'));
+          clearTimeout(this.slideTimer);
+          const pos = midiToWhitePos(midi);
+          if (pos < currentLeftKey || pos > currentLeftKey + 14) {
+            this.slideTimer = setTimeout(() => {
+              if (!freePlay) return;
+              const p = midiToWhitePos(midi);
+              if (p < currentLeftKey || p > currentLeftKey + 14) {
+                setTrackLeftKey(p - 7.0, true);
+              }
+            }, 140);
+          }
+          const held = [...Array.from(activePointers.values(), p => p.midi), ...midiHeldNotes.keys()];
+          setStatus(formatPressedNotes(held.length ? held : [midi]), true);
+          return;
+        }
+        if (!isKeyPlayable(midi)) return;
+        if (playSound) AudioEngine.note(midi, 0, 0.75, normVel);
+        flashKey(midi, 'pressed', 180);
+        handleKeyTap(midi);
+      },
+
+      onNoteOff(midi) {
+        const info = midiHeldNotes.get(midi);
+        if (info) {
+          if (info.voice) { try { info.voice.stop(); } catch (e) {} }
+          midiHeldNotes.delete(midi);
+        }
+        const arr = keyEls.get(midi);
+        if (arr) arr.forEach(el => refreshPressedVisual(el));
+        if (freePlay && midiHeldNotes.size > 0) {
+          const held = [...Array.from(activePointers.values(), p => p.midi), ...midiHeldNotes.keys()];
+          setStatus(formatPressedNotes(held), true);
+        }
+      }
+    };
+
     AudioEngine.preload();
     ['touchstart', 'pointerdown', 'touchend', 'click'].forEach(ev => {
       window.addEventListener(ev, () => AudioEngine.ensure(), { passive: true });
@@ -3019,7 +3299,9 @@
       } else {
         AudioEngine.initContext();
         AudioEngine.decodeCached();
-        if (typeof state !== 'undefined' && state.settings && state.settings.micOn) {
+        if (typeof state !== 'undefined' && state.settings && state.settings.midiOn && PianoMidi.supported()) {
+          PianoMidi.start();
+        } else if (typeof state !== 'undefined' && state.settings && state.settings.micOn) {
           PianoMic.start();
         }
       }
@@ -3045,8 +3327,11 @@
 
     function refreshPressedVisual(el) {
       if (!el) return;
-      let stillHeld = false;
-      activePointers.forEach(p => { if (p.el === el) stillHeld = true; });
+      const midi = Number(el.dataset.midi);
+      let stillHeld = midiHeldNotes.has(midi);
+      if (!stillHeld) {
+        activePointers.forEach(p => { if (p.el === el) stillHeld = true; });
+      }
       el.classList.toggle('pressed', stillHeld);
     }
 
@@ -3561,6 +3846,9 @@
       micOn: false,
       micAnyOctave: true,
       micBoost: 0.15,
+      midiOn: false,
+      midiSound: false,
+      midiDeviceId: 'all',
       soundSource: 'piano',
       synthPreset: 'piano',
       synthWaveform: 'triangle',
@@ -3869,6 +4157,12 @@
     const micAnyOctaveToggle = document.getElementById('micAnyOctaveToggle');
     const micBoostSlider = document.getElementById('micBoostSlider');
     const micBoostVal = document.getElementById('micBoostVal');
+    const midiBtn = document.getElementById('midiBtn');
+    const midiOnToggle = document.getElementById('midiOnToggle');
+    const midiDeviceSelect = document.getElementById('midiDeviceSelect');
+    const midiSoundToggle = document.getElementById('midiSoundToggle');
+    const midiTestBtn = document.getElementById('midiTestBtn');
+    const midiTestMsg = document.getElementById('midiTestMsg');
     const micMatchBtn = document.getElementById('micMatchBtn');
     const micMatchMsg = document.getElementById('micMatchMsg');
     const micTestBtn = document.getElementById('micTestBtn');
@@ -6385,7 +6679,7 @@
     // =========================================================================
     function handleKeyTap(midi) {
       if (freePlay) {
-        const held = Array.from(activePointers.values(), p => p.midi);
+        const held = [...Array.from(activePointers.values(), p => p.midi), ...midiHeldNotes.keys()];
         setStatus(formatPressedNotes(held.length ? held : [midi]), true);
         return;
       }
@@ -7331,10 +7625,59 @@
       if (clearMsg && micTestMsg) micTestMsg.textContent = '';
     }
 
+    async function setMidiMode(on, statusSource = 'bar') {
+      if (on) {
+        stopMidiTestUI(true);
+        // Turn mic off so iOS keeps Bluetooth audio routed to keyboard speakers
+        if (state.settings.micOn || PianoMic.active) {
+          await setMicMode(false, statusSource);
+        }
+        state.settings.midiOn = true;
+        if (midiOnToggle) midiOnToggle.checked = true;
+        saveState();
+        const res = await PianoMidi.start();
+        if (!res.ok) {
+          state.settings.midiOn = false;
+          if (midiOnToggle) midiOnToggle.checked = false;
+          saveState();
+          PianoMidi.updateUI();
+          if (statusSource === 'settings' && midiTestMsg) {
+            midiTestMsg.textContent = res.reason || 'MIDI unavailable.';
+          } else {
+            setStatus(res.reason || 'MIDI unavailable', false);
+          }
+          return false;
+        }
+        if (phase === 'listening') setListeningStatus();
+        return true;
+      } else {
+        stopMidiTestUI(true);
+        state.settings.midiOn = false;
+        if (midiOnToggle) midiOnToggle.checked = false;
+        PianoMidi.stop();
+        saveState();
+        if (phase === 'listening') setListeningStatus();
+        return true;
+      }
+    }
+
+    function stopMidiTestUI(clearMsg = false) {
+      if (PianoMidi.testActive) {
+        PianoMidi.testActive = false;
+        if (!state.settings.midiOn) PianoMidi.stop();
+        else PianoMidi.updateUI();
+      }
+      if (midiTestBtn) midiTestBtn.textContent = 'Test';
+      if (clearMsg && midiTestMsg) midiTestMsg.textContent = 'Tap Test, then press any key';
+    }
+
     async function setMicMode(on, statusSource = 'bar') {
       AudioEngine.ensure();
       if (on) {
         stopMicTestUI(true);
+        if (state.settings.midiOn || PianoMidi.active) {
+          await setMidiMode(false, statusSource);
+        }
         state.settings.micOn = true;
         micOnToggle.checked = true;
         saveState();
@@ -7538,6 +7881,49 @@
     micOnToggle.addEventListener('change', () => {
       setMicMode(micOnToggle.checked, 'settings');
     });
+    if (midiOnToggle) {
+      midiOnToggle.addEventListener('change', () => setMidiMode(midiOnToggle.checked, 'settings'));
+    }
+    if (midiBtn) {
+      midiBtn.addEventListener('click', () => {
+        setMidiMode(!(state.settings.midiOn && PianoMidi.active), 'bar');
+      });
+    }
+    if (midiDeviceSelect) {
+      midiDeviceSelect.addEventListener('change', () => {
+        state.settings.midiDeviceId = midiDeviceSelect.value || 'all';
+        saveState();
+        PianoMidi.bindInputs();
+        PianoMidi.updateUI();
+      });
+    }
+    if (midiSoundToggle) {
+      midiSoundToggle.checked = !!state.settings.midiSound;
+      midiSoundToggle.addEventListener('change', () => {
+        state.settings.midiSound = midiSoundToggle.checked;
+        saveState();
+      });
+    }
+    if (midiTestBtn) {
+      midiTestBtn.addEventListener('click', async () => {
+        if (PianoMidi.testActive) {
+          stopMidiTestUI(true);
+          return;
+        }
+        stopMicTestUI(true);
+        PianoMidi.testActive = true;
+        midiTestBtn.textContent = 'Stop';
+        midiTestMsg.textContent = 'Press any key on your MIDI keyboard…';
+        const res = await PianoMidi.start();
+        if (!res.ok) {
+          PianoMidi.testActive = false;
+          midiTestBtn.textContent = 'Test';
+          midiTestMsg.textContent = res.reason || 'MIDI unavailable.';
+        }
+      });
+    }
+    PianoMidi.updateUI();
+
     micAnyOctaveToggle.addEventListener('change', () => {
       state.settings.micAnyOctave = micAnyOctaveToggle.checked;
       saveState();
@@ -8110,7 +8496,8 @@
         checkForUpdate();
       } else {
         stopMicTestUI(false);
-        if (state.settings.micOn && !PianoMic.active) PianoMic.start();
+        if (state.settings.midiOn && PianoMidi.supported()) PianoMidi.start();
+        else if (state.settings.micOn && !PianoMic.active) PianoMic.start();
       }
       syncWakeLock();
     };
@@ -8188,7 +8575,9 @@
     applyModeSelection('auto');
     updateProgressSummary();
     syncWakeLock();
-    if (state.settings.micOn && isKeyboardVisible()) {
+    if (state.settings.midiOn && PianoMidi.supported()) {
+      PianoMidi.start();
+    } else if (state.settings.micOn && isKeyboardVisible()) {
       PianoMic.start().then(res => {
         if (!res.ok && !res.cancelled) micTestMsg.textContent = 'Mic is not listening yet. Tap the Mic button to start it.';
       });

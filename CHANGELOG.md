@@ -2,6 +2,12 @@
 
 What changed in each version, in plain language. Newest first.
 
+## 2026-12-24.1
+
+- **Web MIDI keyboard support (for MIDIWeb Browser on iPhone & Chrome/Edge on Mac):** Added a new **MIDI keyboard** section in **Settings** and a compact **MIDI** button in the top bar (shown automatically in browsers that support Web MIDI). Connect your Casio CT-S1-76 over Bluetooth MIDI while keeping HearPlay's audio playing cleanly over Bluetooth to the keyboard's speakers — no microphone needed.
+- **Silent MIDI pass-through by default:** **Play app sound on MIDI notes** defaults Off so your keyboard plays its own sound with no double-echo (turn it On if using a silent MIDI controller). Includes an input device picker, live connection status, **Test MIDI**, and full chord display in **Free Play**.
+- **Automatic Mic/MIDI handoff:** Turning MIDI on automatically turns the microphone off so iOS keeps Bluetooth audio routed to your keyboard speakers.
+
 ## 2026-12-20.1
 
 - **Four new Synth presets:** Added **Marimba**, **Vibraphone**, **Warm brass**, and **Warm reed** to **Settings → Sound & keyboard → Preset** (joining Warm piano, Nylon guitar, Banjo, and Electric keys). Your chosen preset and slider settings sync automatically via GitHub Gist.
